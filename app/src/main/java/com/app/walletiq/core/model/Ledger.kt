@@ -1,0 +1,35 @@
+﻿package com.app.walletiq.core.model
+
+internal data class Entry(
+    val id: Long,
+    val cents: Long,
+    val category: String,
+    val note: String,
+    val date: String,
+    val income: Boolean,
+    val description: String = ""
+)
+
+internal data class RecurringRule(
+    val id: Long,
+    val cents: Long,
+    val category: String,
+    val note: String,
+    val start: String,
+    val frequency: String,
+    val active: Boolean,
+    val endDate: String?,
+    val income: Boolean,
+    val effectiveOn: String? = null
+)
+
+internal data class RecurringOccurrence(val ruleId: Long, val date: String, val entryId: Long)
+
+internal data class Ledger(
+    val entries: List<Entry>,
+    val budgets: Map<String, Long>,
+    val rules: List<RecurringRule>,
+    val occurrences: List<RecurringOccurrence>,
+    val categories: List<String>,
+    val icons: Map<String, String>
+)

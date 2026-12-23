@@ -1,0 +1,25 @@
+﻿package com.app.walletiq.core.data.repository
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.app.walletiq.core.domain.repository.ChartPreferences
+import javax.inject.Inject
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+internal class DataStoreChartPreferences @Inject constructor(
+    private val preferences: DataStore<Preferences>
+) : ChartPreferences {
+    override fun observe(key: String) = preferences.data
+        .map { Result.success(it[stringPreferencesKey(key)]) }
+        .distinctUntilChanged()
+        .catch { emit(Result.failure(it)) }
+
+    override suspend fun select(key: String, mode: String) = attempt {
+        preferences.edit { it[stringPreferencesKey(key)] = mode }
+        Unit
+    }
+}

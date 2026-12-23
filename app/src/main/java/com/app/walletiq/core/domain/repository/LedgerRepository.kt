@@ -1,0 +1,30 @@
+﻿package com.app.walletiq.core.domain.repository
+
+import com.app.walletiq.core.model.*
+import java.time.LocalDate
+import kotlinx.coroutines.flow.Flow
+
+internal sealed interface SaveResult {
+    data class Saved(val id: Long) : SaveResult
+    data object PossibleDuplicate : SaveResult
+}
+
+internal interface LedgerRepository {
+    val ledger: Flow<Result<Ledger>>
+    suspend fun save(entry: Entry, acceptDuplicate: Boolean = false): Result<SaveResult>
+    suspend fun delete(id: Long): Result<Unit>
+    suspend fun budget(category: String, cents: Long): Result<Unit>
+    suspend fun postDue(today: LocalDate): Result<Unit>
+    suspend fun saveRule(rule: RecurringRule): Result<Unit>
+    suspend fun activate(id: Long, active: Boolean): Result<Unit>
+    suspend fun deleteRule(id: Long): Result<Unit>
+    suspend fun saveCategory(original: String?, name: String, icon: String): Result<Unit>
+    suspend fun deleteCategory(name: String, replacement: String?): Result<Unit>
+    suspend fun backup(): Result<String>
+    suspend fun restore(json: String): Result<Unit>
+}
+
+internal interface ChartPreferences {
+    fun observe(key: String): Flow<Result<String?>>
+    suspend fun select(key: String, mode: String): Result<Unit>
+}

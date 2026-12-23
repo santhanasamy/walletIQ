@@ -1,0 +1,56 @@
+﻿package com.app.walletiq.core.data
+
+import android.content.Context
+import android.net.Uri
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import com.app.walletiq.*
+import com.app.walletiq.core.data.repository.attempt
+
+internal class LedgerDocuments @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val io: CoroutineDispatcher
+) {
+    suspend fun read(destination: String) = attempt {
+        withContext(io) {
+            val json = requireNotNull(context.contentResolver.openInputStream(Uri.parse(destination)))
+                .bufferedReader().use { reader ->
+                    val buffer = CharArray(8192)
+                    buildString {
+                        while (true) {
+                            val size = reader.read(buffer)
+                            if (size < 0) break
+                            require(length + size < 20_000_000)
+                            append(buffer, 0, size)
+                        }
+                    }
+                }
+            JSONObject(json).getJSONArray("entries")
+            json
+        }
+    }
+
+    suspend fun write(destination: String, backup: String?, entries: List<Entry>, currency: String) = attempt {
+        withContext(io) {
+            requireNotNull(context.contentResolver.openOutputStream(Uri.parse(destination)))
+                .bufferedWriter().use { writer ->
+                    if (backup != null) writer.write(backup)
+                    else {
+                        writer.write("Date,Type,Category,Amount,Note,Currency,Description\n")
+                        fun csv(v: String) = "\"" + v.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ") + "\""
+                        entries.forEach { e -> writer.write(listOf(e.date, if(e.income) "Income" else "Expense", e.category, java.math.BigDecimal.valueOf(e.cents, 2).toPlainString(),e.note, currency, e.description).joinToString(",",transform=::csv)+"\n") }
+                    }
+                }
+        }
+    }
+
+    suspend fun rename(old: String, name: String) = attempt {
+        withContext(io) { renameReminderCategory(context, old, name) }
+    }
+
+    suspend fun reassign(names: Set<String>, replacement: String) = attempt {
+        withContext(io) { reassignReminderCategories(context, names, replacement) }
+    }
+}

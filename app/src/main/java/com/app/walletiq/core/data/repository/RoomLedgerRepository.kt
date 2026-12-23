@@ -1,0 +1,130 @@
+﻿package com.app.walletiq.core.data.repository
+
+import com.app.walletiq.*
+import com.app.walletiq.core.data.database.*
+import com.app.walletiq.core.domain.repository.*
+import com.app.walletiq.core.model.Ledger
+import com.app.walletiq.core.data.database.BudgetRow
+import com.app.walletiq.core.data.database.EntryRow
+import com.app.walletiq.core.data.database.ExpenseDatabase
+import java.time.LocalDate
+import java.util.concurrent.Callable
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.withContext
+
+internal suspend fun <T> attempt(block: suspend () -> T): Result<T> = try {
+    Result.success(block())
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (error: Exception) {
+    Result.failure(error)
+}
+
+internal class RoomLedgerRepository @Inject constructor(
+    private val database: ExpenseDatabase,
+    private val store: LedgerStore,
+    private val io: CoroutineDispatcher
+) : LedgerRepository {
+    private val dao get() = database.ledger()
+
+    private suspend fun <T> atomic(block: () -> T): Result<T> = attempt {
+        withContext(io) { database.runInTransaction(Callable { block() }) }
+    }
+
+    private fun categories(): List<String> {
+        val hidden = dao.hidden().toSet()
+        val deleted = dao.deleted().toSet()
+        return ((defaultCategories + utilityCategories).filterNot { it in hidden } +
+            dao.categories().map { it.name }).filterNot { categoryKey(it) in deleted }
+    }
+
+    override val ledger = database.invalidationTracker.createFlow(
+        "entries", "budgets", "recurring", "recurring_occurrences",
+        "custom_categories", "hidden_categories", "deleted_categories"
+    ).map {
+        atomic {
+            Ledger(dao.entries(), dao.budgets().associate { it.category to it.cents },
+                dao.rules(), dao.occurrences(), categories(), dao.categories().associate { it.name to it.icon })
+        }
+    }.distinctUntilChanged().catch { emit(Result.failure(it)) }
+
+    override suspend fun save(entry: Entry, acceptDuplicate: Boolean) = atomic<SaveResult> {
+        require(entry.cents > 0 && entry.category.isNotBlank())
+        LocalDate.parse(entry.date)
+        val id = entry.id.takeUnless { it == 0L }
+        if (!acceptDuplicate && dao.hasDuplicate(entry.date, entry.cents, id)) {
+            return@atomic SaveResult.PossibleDuplicate
+        }
+        val row = with(entry) {
+            EntryRow(
+                entry.id,
+                cents,
+                category,
+                note,
+                date,
+                income,
+                description
+            )
+        }
+        if (id == null) SaveResult.Saved(dao.insert(row)) else {
+            check(dao.update(row) == 1)
+            SaveResult.Saved(id)
+        }
+    }
+
+    override suspend fun delete(id: Long) = atomic { check(dao.delete(id) == 1) }
+
+    override suspend fun budget(category: String, cents: Long) = atomic {
+        require(category.isNotBlank() && cents >= 0)
+        dao.setBudget(BudgetRow(category, cents))
+    }
+
+    override suspend fun postDue(today: LocalDate) = atomic { store.generateDue(today) }
+
+    override suspend fun saveRule(rule: RecurringRule) = atomic {
+        with(rule) {
+            require(cents > 0 && category.isNotBlank())
+            require(frequency in (if (income) recurringIncomeFrequencies else recurringExpenseFrequencies))
+            val first = LocalDate.parse(start)
+            endDate?.let { require(!LocalDate.parse(it).isBefore(first)) }
+            if (id == 0L) store.addRule(cents, category, note, start, frequency, endDate, income)
+            else {
+                val old = dao.rules().single { it.id == id }
+                require(old.income == income)
+                store.updateRule(old, cents, category, note, start, frequency, endDate)
+            }
+        }
+        store.generateDue()
+    }
+
+    override suspend fun activate(id: Long, active: Boolean) = atomic {
+        store.toggleRule(id, active)
+        if (active) store.generateDue()
+    }
+
+    override suspend fun deleteRule(id: Long) = atomic { store.deleteRule(id) }
+
+    override suspend fun saveCategory(original: String?, name: String, icon: String) = atomic {
+        val names = categories()
+        require(isCategoryNameValid(name) && name == name.trim() && icon in categoryGlyphs)
+        require(names.none { it != original && categoryKey(it) == categoryKey(name) })
+        if (" â€º " in name) require(name.substringBefore(" â€º ") in names)
+        if (original == null) check(store.createCategory(name, icon))
+        else {
+            require(original in names)
+            check(store.renameCategory(original, name, icon, names, store.categoryIcons()))
+        }
+    }
+
+    override suspend fun deleteCategory(name: String, replacement: String?) = atomic {
+        val names = categories()
+        require(name in names)
+        store.deleteCategory(name, names, replacement)
+    }
+
+    override suspend fun backup() = atomic { store.backup() }
+    override suspend fun restore(json: String) = atomic { store.restore(json) }
+}
