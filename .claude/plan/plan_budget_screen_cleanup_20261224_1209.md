@@ -35,10 +35,15 @@
 - Electric ⚡, Gas 🔥, Internet 🌐, Mobile 📱, Water 💧, Trash 🗑️
 - Utilities › Other 🏷️
 
-**Location deviation from the design (my call):** the file goes in `app/src/main/resources/categories.json`, a Java resource, not `assets/`.
-- It loads through `CategoryCatalog::class.java.getResourceAsStream("/categories.json")`, with no `Context`.
-- So `LedgerStore`, the repository, previews and plain JVM unit tests can all use it without DI changes.
-- Everything else in approach A stays the same.
+**Location (revised 2026-12-24, matches the design):** the file is `app/src/main/assets/categories.json`.
+- The first build put it in `app/src/main/resources/` and read it with `getResourceAsStream`. Compose Preview (Layoutlib) can't see Java resources, so every Preview that touched the catalog crashed with `NoClassDefFoundError: CategoryCatalogKt`.
+- `CategoryCatalogSource` in `core/model/CategoryCatalog.kt` now reads it once through `AssetManager` and keeps it:
+  - **App:** `WalletIQApplication.onCreate` calls `CategoryCatalogSource.install(assets)`.
+  - **Preview:** `WalletIQTheme` installs it from `LocalContext.current.assets` when `LocalInspectionMode` is on, because Layoutlib serves assets but never runs the Application.
+  - **Fallback:** anything that reaches the catalog first (`HiltTestApplication` in instrumented tests) reads `assets/categories.json` from the APK through the class loader.
+  - **JVM unit tests:** `app/build.gradle.kts` adds `src/main/assets` to the `test` resources, so the same file is on the classpath.
+- No catalog work runs at class init: `defaultCategories` is a getter and `categoryGlyphs` is `by lazy`, so a load error can't poison the class.
+- Everything else in approach A stays the same, without DI changes.
 
 ## Review Focus
 
@@ -53,7 +58,7 @@
 ### Task 1: JSON catalog replaces hardcoded built-ins
 
 **Files:**
-- Create: `app/src/main/resources/categories.json`
+- Create: `app/src/main/assets/categories.json`
 - Modify: `app/src/main/java/com/app/walletiq/core/model/CategoryCatalog.kt`
 - Modify (call sites): `core/data/database/LedgerStore.kt` (lines ~82, 111, 115, 251), `core/data/repository/RoomLedgerRepository.kt:47`, `feature/categories/CategoryViewModel.kt:52`
 - Test: `app/src/test/java/com/app/walletiq/CategoryCatalogTest.kt`
@@ -69,11 +74,16 @@
     fun iconKey(name: String): String?      // JSON "icon" for a built-in key, else null
     companion object { fun parse(json: String): CategoryCatalog }
 }
-internal val categoryCatalog: CategoryCatalog   // by lazy from resource "/categories.json"
+internal object CategoryCatalogSource {          // holds the catalog read from assets/categories.json
+    val isInstalled: Boolean
+    fun install(assets: AssetManager)            // app start and Preview; idempotent
+    fun get(): CategoryCatalog                   // installed copy, else class-loader fallback
+}
+internal val categoryCatalog: CategoryCatalog get() = CategoryCatalogSource.get()
 ```
-- Keep `defaultCategories` (`= categoryCatalog.topLevel`) and `defaultCategoryIcon(name)` (`= categoryCatalog.defaultEmoji(name)`) as thin aliases, so previews and tests keep compiling.
+- Keep `defaultCategories` (getter: `categoryCatalog.topLevel`) and `defaultCategoryIcon(name)` (`= categoryCatalog.defaultEmoji(name)`) as thin aliases, so previews and tests keep compiling.
 - Delete `utilityCategories` and `builtInIcons`. Callers use `categoryCatalog.builtIn` / `categoryCatalog.subcategories`.
-- `categoryGlyphs` is built from `categoryCatalog` emoji values plus the existing extras.
+- `categoryGlyphs` is built `by lazy` from `categoryCatalog` emoji values plus the existing extras.
 - The JSON shape is the one in the design doc. `icon` keys: an `AppGlyph` name for Utilities and its children (with `Other` for `Utilities › Other`). For the rest, the `CategoryMark` key the alias map uses today: Groceries→`Groceries`, Housing→`Housing`, Dining→`Food`, Transport→`Transportation`, Shopping→`Shopping`, Health→`Healthcare`, Entertainment→`Entertainment`, Other→`Other`.
 
 - [ ] **Step 1: Write the failing tests** in `CategoryCatalogTest`:

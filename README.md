@@ -11,6 +11,8 @@ An offline personal finance app for Android 8.0 and newer, built with Kotlin, Je
 - **Budget** sets monthly limits that repeat every month. A limit is set either on a category or, for categories with subcategories, on each subcategory individually; spending booked directly to such a parent counts under its *Other* subcategory.
 - **Settings** groups appearance, security, data tools, budget and category management, recurring payments, and optional location reminders.
 
+Built-in categories, their subcategories, icons, and default emoji are defined in `app/src/main/assets/categories.json`. Edit that file to change the built-in list. The names are stored with each transaction and budget, so don't rename an existing entry: records keep the old name and lose its built-in icon.
+
 The currency preference changes formatting without converting stored amounts. Monetary values use integer cents. Currency, colors, ordering, and appearance preferences are local to the installation. A JSON backup contains transactions, budgets, recurring schedules, and category definitions. It is readable plaintext. Restoring it replaces the stored financial data.
 
 ## Authentication

@@ -62,7 +62,7 @@ parent/sub-category relationship is unclear (both `Utilities` and `Utilities ›
 
 | | Approach | Trade-off |
 |---|---|---|
-| **A (chosen)** | `assets/categories.json`, parsed at runtime with kotlinx-serialization into a Hilt singleton `CategoryCatalog` used by data layer and UI; customs merged on top | Simplest; one source of truth; malformed JSON only caught at runtime (mitigated by a unit test that parses the real file) |
+| **A (chosen)** | `assets/categories.json`, parsed at runtime with kotlinx-serialization into a `CategoryCatalog` (built as a process-wide holder, `CategoryCatalogSource`, rather than a Hilt singleton) used by data layer and UI; customs merged on top | Simplest; one source of truth; malformed JSON only caught at runtime (mitigated by a unit test that parses the real file) |
 | B | Gradle task generates Kotlin from JSON at build time | Compile-time safety, but adds build machinery for ~15 entries |
 | C | Only the Budget screen reads the JSON | Smallest, but leaves Kotlin lists as a second source of truth |
 
@@ -95,7 +95,7 @@ UI approach for sub-categories: compact rows with progress bar inside an expanda
   otherwise a `CategoryMark` icon key. `emoji` is the default icon value stored/edited for categories (today's `builtInIcons`).
 - `CategoryCatalog` exposes: `builtInNames` (replaces `defaultCategories + utilityCategories`), `defaultIcon(name)`
   (replaces `defaultCategoryIcon`), `iconFor(name)` (replaces `utilityGlyph` + `CategoryMark` alias lookup for built-ins), `fallback`.
-- Previews/tests get a catalog built from the same JSON (unit tests read the file from `src/main/assets`), or a small in-code sample.
+- Previews/tests get a catalog built from the same JSON: `WalletIQTheme` installs it from assets in Preview, and unit tests read `src/main/assets` as a test resource dir. No in-code sample.
 
 ## Dialog changes
 
@@ -129,5 +129,6 @@ UI approach for sub-categories: compact rows with progress bar inside an expanda
 
 ## Left to the builder
 
-Exact visual sizing, animation of expand/collapse, test-tag naming, where exactly the catalog is loaded (`DataModule` provider vs. lazy object),
-and how previews obtain a catalog.
+Exact visual sizing, animation of expand/collapse and test-tag naming.
+
+Resolved: the catalog is loaded through `CategoryCatalogSource` (not a `DataModule` provider). `WalletIQApplication` installs it from assets at start, and `WalletIQTheme` installs it for Compose Preview. See "Location" in `plan_budget_screen_cleanup_20261224_1209.md`.

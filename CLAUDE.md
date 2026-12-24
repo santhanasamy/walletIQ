@@ -86,12 +86,16 @@ Finance data never leaves the device. Firebase only confirms identity and collec
   - `PinStore` and `GoogleAccountStore`: the `app_lock` file.
   - `feature/reminders/PlaceReminders.kt`: the `expense_places` file.
 - **Chart preferences** use DataStore (`DataStoreChartPreferences`).
+- **Built-in categories** come from `app/src/main/assets/categories.json`, the single source of truth for names, sub-categories, icons and default emoji.
+  - `CategoryCatalogSource` (`core/model/CategoryCatalog.kt`) reads it once through `AssetManager`. `WalletIQApplication.onCreate` installs it, and `WalletIQTheme` installs it in Compose Preview, which never runs the Application.
+  - Tests reach the same file through the class loader. JVM unit tests get it because `src/main/assets` is a `test` resource dir in `app/build.gradle.kts`.
+  - Don't read it with `getResourceAsStream` from `src/main/resources` (Preview can't see Java resources), and don't compute catalog values in top-level initializers. Use getters or `by lazy`.
 - **DI wiring** is in `di/DataModule.kt`.
 
 **Domain conventions:**
 - Money is integer cents; `expenseMoney` handles currency formatting.
 - Subcategories are stored as `"Parent › Child"`, with the `›` separator. The ordering and budget helpers depend on that format.
-- Built-in category names (`core/model/CategoryCatalog.kt`), stored frequency values ("Weekly", …) and the palette's enum `.name` are **persisted data keys**. Never localize or rename them; map them to string resources only where they're displayed.
+- Built-in category names (`assets/categories.json`), stored frequency values ("Weekly", …) and the palette's enum `.name` are **persisted data keys**. Never localize or rename them; map them to string resources only where they're displayed.
 
 **Room:**
 - The schema is currently at version 10, with exported schemas in `app/schemas/`. Migrations live in `ExpenseDatabase.kt`.
