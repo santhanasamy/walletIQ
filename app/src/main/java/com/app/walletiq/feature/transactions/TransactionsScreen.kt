@@ -1,0 +1,108 @@
+﻿package com.app.walletiq.feature.transactions
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.app.walletiq.Entry
+import com.app.walletiq.R
+import com.app.walletiq.core.designsystem.SectionTitle
+import com.app.walletiq.core.designsystem.PanelCard
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.designsystem.ledgerContentPadding
+import com.app.walletiq.core.ui.components.TransactionRow
+import java.time.YearMonth
+
+@Composable
+internal fun TransactionsScreen(
+    insets: PaddingValues,
+    entries: List<Entry>,
+    search: String, onSearch: (String) -> Unit,
+    onExport: () -> Unit,
+    onEdit: (Entry) -> Unit,
+    onDelete: (Entry) -> Unit
+) {
+
+    val matches = entries
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = ledgerContentPadding(insets, topSpacing = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionTitle(stringResource(R.string.ledger_transactions_title))
+                OutlinedTextField(
+                    search, { onSearch(it) },
+                    label = { Text(stringResource(R.string.ledger_search_transactions)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(onClick = onExport) { Text(stringResource(R.string.ledger_export_csv)) }
+            }
+        }
+        if (matches.isEmpty()) {
+            item {
+                PanelCard {
+                    Text(stringResource(if (search.isBlank()) R.string.ledger_no_transactions_yet else R.string.ledger_no_matching))
+                }
+            }
+        }
+        items(matches, key = { it.id }) { entry ->
+            Surface(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Box(Modifier.padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp)) {
+                    TransactionRow(entry, onEdit = { onEdit(entry) }, onDelete = { onDelete(entry) })
+                }
+            }
+        }
+    }
+}
+
+private val previewMonth: YearMonth = YearMonth.of(2026, 12)
+
+private val previewEntries = listOf(
+    Entry(1, 12580, "Groceries", "Weekly shop", previewMonth.atDay(8).toString(), false),
+    Entry(2, 3875, "Dining", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
+    Entry(3, 6420, "Transport", "", previewMonth.atDay(4).toString(), false, description = "Fuel"),
+    Entry(4, 240000, "Income", "Paycheck", previewMonth.atDay(1).toString(), true)
+)
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 700, name = "Transactions")
+@Composable
+private fun TransactionsScreenPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        TransactionsScreen(PaddingValues(0.dp), previewEntries, search = "", onSearch = {}, onExport = {}, onEdit = {}, onDelete = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Transactions empty search")
+@Composable
+private fun TransactionsScreenEmptyPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        TransactionsScreen(PaddingValues(0.dp), emptyList(), search = "coffee", onSearch = {}, onExport = {}, onEdit = {}, onDelete = {})
+    }
+}

@@ -1,0 +1,110 @@
+﻿package com.app.walletiq.feature.home
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.app.walletiq.Entry
+import com.app.walletiq.R
+import com.app.walletiq.core.designsystem.ScreenContent
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.designsystem.SectionTitle
+import com.app.walletiq.core.designsystem.MonthSwitcher
+import com.app.walletiq.core.designsystem.PanelCard
+import com.app.walletiq.core.ui.components.TransactionRow
+import com.app.walletiq.core.ui.components.BudgetLine
+import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.dollars
+import com.app.walletiq.feature.home.components.HomeGreeting
+import com.app.walletiq.feature.home.components.HomeQuickActions
+import com.app.walletiq.feature.home.components.MonthlyBalance
+import com.app.walletiq.feature.home.components.SpendingDonut
+import com.app.walletiq.feature.main.MainScaffold
+import java.time.LocalDate
+import java.time.YearMonth
+
+@Composable
+internal fun HomeScreen(
+    insets: PaddingValues,
+    month: YearMonth,
+    onMonthChange: (YearMonth) -> Unit,
+    entries: List<Entry>,
+    categories: List<String>,
+    budgets: Map<String, Long>,
+    spending: Map<String, Long>,
+    forecast: @Composable () -> Unit,
+    onDay: (LocalDate) -> Unit,
+    total: Long, income: Long, limits: Long, used: Map<String, Long>,
+    previousSpending: Long = 0,
+    threshold: Int = 80,
+    onExpense: () -> Unit = {},
+    onIncome: () -> Unit = {},
+    onViewAll: () -> Unit = {},
+    onReports: () -> Unit = {},
+    onBudgets: () -> Unit = {}
+) {
+    ScreenContent(insets) {
+        HomeGreeting()
+        MonthSwitcher(month, onMonthChange)
+        MonthlyBalance(total, income, limits, previousSpending)
+        HomeQuickActions(onExpense, onIncome, onReports, onBudgets)
+        PanelCard {
+            SectionTitle(stringResource(R.string.ledger_spending_overview))
+            Text(dollars(total), style = MaterialTheme.typography.headlineSmall)
+            SpendingDonut(spending)
+        }
+        PanelCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.ledger_recent_transactions)) }
+                TextButton(onClick = onViewAll) { Text(stringResource(R.string.ledger_view_all)) }
+            }
+            if (entries.isEmpty()) Text(stringResource(R.string.ledger_no_transactions), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            entries.take(4).forEachIndexed { index, entry ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                TransactionRow(entry)
+            }
+        }
+        PanelCard {
+            SectionTitle(stringResource(R.string.ledger_budget_progress))
+            if (budgets.isEmpty()) Text(stringResource(R.string.ledger_set_budget_prompt))
+            categories.filter { it in budgets }.forEach { name ->
+                BudgetLine(name, used[name] ?: 0L, budgets[name], false, threshold)
+            }
+            TextButton(onClick = onBudgets) { Text(stringResource(R.string.ledger_manage_budgets)) }
+        }
+        forecast()
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, uiMode = Configuration.UI_MODE_NIGHT_NO, name = "Home")
+@Preview(showBackground = true, widthDp = 800, heightDp = 1024, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Home tablet")
+@Composable
+private fun HomeScreenPreview() {
+    val month = YearMonth.now()
+    val entries = listOf(
+        Entry(1, 12580, "Groceries", "Weekly shop", month.atDay(8).toString(), false),
+        Entry(2, 3875, "Dining", "Dinner", month.atDay(6).toString(), false),
+        Entry(3, 240000, "Income", "Paycheck", month.atDay(1).toString(), true)
+    )
+    WalletIQTheme(dark = androidx.compose.foundation.isSystemInDarkTheme(), palette = ExpensePalette.Emerald) {
+        MainScaffold(tab = 0, onTabChange = {}, onAdd = {}) { _, insets ->
+            HomeScreen(insets, month, {}, entries, defaultCategories, mapOf("Groceries" to 45000L),
+                mapOf("Groceries" to 12580L, "Dining" to 3875L),
+                used = mapOf("Groceries" to 12580L), total = 16455L, income = 240000L, limits = 45000L, forecast = {},
+                onDay = {}
+            )
+        }
+    }
+}

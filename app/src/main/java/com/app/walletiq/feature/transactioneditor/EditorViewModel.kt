@@ -2,6 +2,8 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.walletiq.R
+import com.app.walletiq.core.ui.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.*
@@ -18,7 +20,7 @@ internal data class Draft(
     val id: Long?, val amount: String, val category: String, val note: String,
     val date: String, val income: Boolean, val description: String,
     val saving: Boolean = false, val duplicate: Boolean = false,
-    val another: Boolean = false, val error: String? = null
+    val another: Boolean = false, val error: UiText? = null
 ) {
     val cents = parseCents(amount)
     val validDate = runCatching { LocalDate.parse(date) }.isSuccess
@@ -29,7 +31,7 @@ internal data class Draft(
 internal class EditorViewModel @Inject constructor(private val repository: LedgerRepository) : ViewModel() {
     private val draft = MutableStateFlow<Draft?>(null)
     val state = draft.asStateFlow()
-    private val notifications = Channel<String>(Channel.BUFFERED)
+    private val notifications = Channel<UiText>(Channel.BUFFERED)
     val events = notifications.receiveAsFlow()
 
     fun open(item: Entry?, income: Boolean, date: String?, category: String) {
@@ -59,9 +61,9 @@ internal class EditorViewModel @Inject constructor(private val repository: Ledge
                 is SaveResult.Saved -> {
                     draft.value = if (another) d.copy(id = null, amount = "", note = "", description = "",
                         duplicate = false, error = null, another = false) else null
-                    notifications.send("Transaction saved")
+                    notifications.send(UiText.Res(R.string.editor_transaction_saved))
                 }
-                null -> draft.value = d.copy(duplicate = false, error = "Save failed. Your draft is still here.")
+                null -> draft.value = d.copy(duplicate = false, error = UiText.Res(R.string.editor_error_save_failed))
             }
         }
     }
@@ -73,7 +75,7 @@ internal class EditorViewModel @Inject constructor(private val repository: Ledge
         draft.value = d.copy(saving = true)
         viewModelScope.launch {
             draft.value = if (repository.delete(d.id).isSuccess) null
-                else d.copy(duplicate = false, error = "Could not delete this transaction.")
+                else d.copy(duplicate = false, error = UiText.Res(R.string.editor_error_delete_failed))
         }
     }
 }

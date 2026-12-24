@@ -9,6 +9,8 @@ import androidx.room.Room
 import com.app.walletiq.core.data.database.ExpenseDatabase
 import com.app.walletiq.core.data.repository.*
 import com.app.walletiq.core.domain.repository.*
+import com.app.walletiq.feature.authentication.FirebaseGoogleAuthenticator
+import com.app.walletiq.feature.authentication.GoogleAuthenticator
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -29,6 +31,7 @@ private val Context.charts by preferencesDataStore(
 internal abstract class DataModule {
     @Binds @Singleton abstract fun ledger(repository: RoomLedgerRepository): LedgerRepository
     @Binds @Singleton abstract fun charts(repository: DataStoreChartPreferences): ChartPreferences
+    @Binds @Singleton abstract fun googleAuth(impl: FirebaseGoogleAuthenticator): GoogleAuthenticator
 
     companion object {
         @Provides @Singleton

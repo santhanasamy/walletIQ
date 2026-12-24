@@ -36,7 +36,7 @@ internal data class BudgetRow(@PrimaryKey val category: String, val cents: Long)
 @Entity(tableName = "custom_categories")
 internal data class CategoryRow(
     @PrimaryKey @ColumnInfo(name = "name_key") val key: String,
-    val name: String, @ColumnInfo(defaultValue = "'ðŸ·ï¸'") val icon: String
+    val name: String, @ColumnInfo(defaultValue = "'🏷️'") val icon: String
 )
 
 @Entity(tableName = "hidden_categories")
@@ -101,7 +101,7 @@ private fun upgradeLegacy(db: SupportSQLiteDatabase, oldVersion: Int) {
     if (oldVersion < 3) db.execSQL("ALTER TABLE recurring ADD COLUMN end_date TEXT")
     if (oldVersion < 4) createCustomCategories(db)
     if (oldVersion < 5) db.execSQL("ALTER TABLE recurring ADD COLUMN income INTEGER NOT NULL DEFAULT 0")
-    if (oldVersion in 4..5) db.execSQL("ALTER TABLE custom_categories ADD COLUMN icon TEXT NOT NULL DEFAULT 'ðŸ·ï¸'")
+    if (oldVersion in 4..5) db.execSQL("ALTER TABLE custom_categories ADD COLUMN icon TEXT NOT NULL DEFAULT '🏷️'")
     if (oldVersion < 7) db.execSQL("CREATE TABLE hidden_categories (name TEXT PRIMARY KEY)")
     if (oldVersion < 8) db.execSQL("CREATE TABLE deleted_categories (name_key TEXT PRIMARY KEY)")
     if (oldVersion < 9) {
@@ -140,5 +140,5 @@ private fun createRecurring(db: SupportSQLiteDatabase) {
 }
 
 private fun createCustomCategories(db: SupportSQLiteDatabase) {
-    db.execSQL("CREATE TABLE custom_categories (name_key TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT 'ðŸ·ï¸')")
+    db.execSQL("CREATE TABLE custom_categories (name_key TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT '🏷️')")
 }

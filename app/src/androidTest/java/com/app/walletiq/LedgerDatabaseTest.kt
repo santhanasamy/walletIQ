@@ -98,7 +98,7 @@ class LedgerDatabaseTest {
                 old.execSQL("CREATE TABLE budgets (category TEXT PRIMARY KEY, cents INTEGER NOT NULL)")
                 old.execSQL("CREATE TABLE hidden_categories (name TEXT PRIMARY KEY)")
                 old.execSQL("CREATE TABLE deleted_categories (name_key TEXT PRIMARY KEY)")
-                old.execSQL("CREATE TABLE custom_categories (name_key TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT 'ðŸ·ï¸')")
+                old.execSQL("CREATE TABLE custom_categories (name_key TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT '🏷️')")
                 old.execSQL("CREATE TABLE IF NOT EXISTS recurring (id INTEGER PRIMARY KEY AUTOINCREMENT, cents INTEGER NOT NULL, category TEXT NOT NULL, note TEXT NOT NULL, start_date TEXT NOT NULL, frequency TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)")
                 old.execSQL("CREATE TABLE IF NOT EXISTS recurring_occurrences (recurring_id INTEGER NOT NULL, date TEXT NOT NULL, entry_id INTEGER NOT NULL, PRIMARY KEY(recurring_id,date))")
                 old.execSQL("ALTER TABLE recurring ADD COLUMN end_date TEXT")

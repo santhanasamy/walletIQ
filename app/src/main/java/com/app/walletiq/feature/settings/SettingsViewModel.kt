@@ -2,6 +2,8 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.walletiq.R
+import com.app.walletiq.core.ui.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.*
@@ -16,9 +18,11 @@ import com.app.walletiq.core.data.*
 
 internal data class PinChange(
     val changing: Boolean = false, val current: String = "", val next: String = "",
-    val confirm: String = "", val message: String = "", val busy: Boolean = false
+    val confirm: String = "", val message: UiText? = null, val busy: Boolean = false,
+    /** No PIN exists yet, so the dialog sets one without asking for a current PIN. */
+    val setting: Boolean = false
 ) {
-    val canSave = !busy && current.length in 4..8 && next.length in 4..8 && next == confirm
+    val canSave = !busy && (setting || current.length in 4..8) && next.length in 4..8 && next == confirm
 }
 
 @HiltViewModel
@@ -45,8 +49,15 @@ internal class SettingsViewModel @Inject constructor(
 
     private val change = MutableStateFlow(PinChange())
     val pin = change.asStateFlow()
+    fun pinConfigured() = pins.configured()
+
     fun editPin(value: PinChange) {
-        if (!change.value.busy) change.value = value.copy(message = "")
+        if (change.value.busy) return
+        val opening = value.changing && !change.value.changing
+        change.value = value.copy(
+            message = null,
+            setting = if (opening) !pins.configured() else value.setting
+        )
     }
 
     fun changePin() {
@@ -55,15 +66,18 @@ internal class SettingsViewModel @Inject constructor(
         change.value = request.copy(busy = true)
         viewModelScope.launch {
             try {
+                // Setting a first PIN is safe here: the app is already unlocked.
+                val setting = request.setting && !pins.configured()
                 val changed = withContext(Dispatchers.Default) {
-                    if (!pins.verify(request.current)) false else { pins.set(request.next); true }
+                    if (setting) { pins.set(request.next); true }
+                    else if (!pins.verify(request.current)) false else { pins.set(request.next); true }
                 }
-                change.value = if (changed) PinChange(message = "PIN changed")
-                    else request.copy(message = "Current PIN did not match.")
+                change.value = if (changed) PinChange(message = if (setting) UiText.Res(R.string.settings_passcode_set) else UiText.Res(R.string.settings_pin_changed))
+                    else request.copy(message = UiText.Res(R.string.settings_error_pin_mismatch), busy = false, setting = false)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
-                change.value = PinChange(changing = true, message = "Could not change PIN. Please try again.")
+                change.value = PinChange(changing = true, message = UiText.Res(R.string.settings_error_change_pin), setting = request.setting)
             }
         }
     }

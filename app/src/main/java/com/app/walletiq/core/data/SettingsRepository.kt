@@ -5,6 +5,7 @@ import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
 import com.app.walletiq.*
+import com.app.walletiq.core.ui.currencyCodes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton

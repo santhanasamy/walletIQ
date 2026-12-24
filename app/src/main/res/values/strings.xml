@@ -1,4 +1,357 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WalletIQ</string>
+
+    <!-- Sign In / Authentication -->
+    <string name="signin_error_google_first">Sign in with Google first to set a passcode</string>
+    <string name="signin_error_pin_mismatch">PINs do not match</string>
+    <string name="signin_error_incorrect_pin">Incorrect PIN</string>
+    <string name="signin_error_check_pin">Could not check PIN. Try again.</string>
+    <string name="signin_error_google_unavailable">Google sign-in is unavailable. Connect to the internet and try again.</string>
+    <string name="signin_error_no_account">No Google account found on this device.</string>
+    <string name="signin_error_no_internet">No internet connection. Use Passcode login.</string>
+    <string name="signin_error_account_not_linked">This Google account isn\'t linked to WalletIQ</string>
+    <string name="signin_error_not_configured">Google sign-in not configured</string>
+    <string name="signin_error_interrupted">Sign-in was interrupted. Try again.</string>
+    <string name="signin_error_generic">Google sign-in failed. Try again.</string>
+    <string name="signin_biometric_subtitle">Use device biometrics</string>
+    <string name="signin_biometric_negative">Use PIN</string>
+    <string name="signin_title">Sign in</string>
+    <string name="signin_passcode_login">Passcode login</string>
+    <string name="signin_google">Sign in with Google</string>
+    <string name="signin_enter_pin">Enter your PIN</string>
+    <string name="signin_setup_pin">Set up app PIN</string>
+    <string name="signin_pin_label">PIN (4–8 digits)</string>
+    <string name="signin_confirm_pin">Confirm PIN</string>
+    <string name="signin_enter">Enter</string>
+    <string name="signin_create_pin">Create PIN</string>
+    <string name="signin_biometrics">Biometrics</string>
+    <string name="signin_pin_warning">Your PIN stays on this device. Keep it safe; there is no PIN recovery.</string>
+    <string name="signin_skip">Skip</string>
+    <string name="signin_back">Back</string>
+    <string name="signin_link_google">Enter your passcode to link Google</string>
+    <string name="signin_passcode_tip_title">Set a passcode too?</string>
+    <string name="signin_passcode_tip_message">Set a passcode too, so you can unlock offline.</string>
+    <string name="signin_setup_passcode">Set up passcode</string>
+    <string name="signin_not_now">Not now</string>
+
+    <!-- Settings / PIN Management -->
+    <string name="settings_passcode_set">Passcode set</string>
+    <string name="settings_pin_changed">PIN changed</string>
+    <string name="settings_error_pin_mismatch">Current PIN did not match.</string>
+    <string name="settings_error_change_pin">Could not change PIN. Please try again.</string>
+    <string name="settings_your_name">Your name</string>
+    <string name="settings_display_currency_label">Display currency</string>
+    <string name="settings_currency_notice">Currency changes the display unit. Existing amounts keep their values.</string>
+    <string name="settings_default_category_label">Default expense category</string>
+    <string name="settings_first_available">First available</string>
+    <string name="settings_budget_threshold">Budget alert threshold</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_light">Light</string>
+    <string name="settings_dark">Dark</string>
+    <string name="settings_system">System</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_change_pin">Change PIN</string>
+    <string name="settings_set_passcode">Set passcode</string>
+    <string name="settings_biometric_auth">Biometric authentication</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_dialog_set_passcode">Set passcode</string>
+    <string name="settings_dialog_change_pin">Change PIN</string>
+    <string name="settings_current_pin">Current PIN</string>
+    <string name="settings_new_pin">New PIN</string>
+    <string name="settings_confirm_new_pin">Confirm new PIN</string>
+    <string name="settings_save_pin">Save PIN</string>
+    <string name="settings_color_green">Green</string>
+    <string name="settings_color_blue">Blue</string>
+    <string name="settings_color_purple">Purple</string>
+    <string name="settings_color_amber">Amber</string>
+    <string name="settings_color_rose">Rose</string>
+    <string name="settings_color_teal">Teal</string>
+    <string name="settings_send_test_crash">Send test crash</string>
+
+    <!-- Ledger / Home -->
+    <string name="ledger_error_post_recurring">Could not post recurring payments.</string>
+    <string name="ledger_error_save_changes">Could not save changes. Please try again.</string>
+    <string name="ledger_category_deleted_reminder">Category deleted. Check your location reminders.</string>
+    <string name="ledger_error_backup_failed">Backup failed</string>
+    <string name="ledger_error_write_file">Could not write the file.</string>
+    <string name="ledger_csv_exported">CSV exported successfully</string>
+    <string name="ledger_backup_saved">Backup saved. Keep this unencrypted JSON file private.</string>
+    <string name="ledger_error_invalid_backup">Invalid or unreadable backup file</string>
+    <string name="ledger_restore_complete">Restore complete</string>
+    <string name="ledger_restore_failed">Restore failed. Existing data preserved.</string>
+
+    <!-- Location Reminders / Places -->
+    <string name="places_notification_channel">Expense reminders</string>
+    <string name="places_notification_home_title">Back home?</string>
+    <string name="places_notification_place_title">Add an expense?</string>
+    <string name="places_notification_home_text">Tap to log one or more expenses.</string>
+    <string name="places_notification_place_text">You&#8217;re near a saved place. Tap to log a purchase.</string>
+    <string name="places_permission_precise">Allow precise location and background access in Android settings to continue.</string>
+    <string name="places_permission_background">Allow background location in Android settings.</string>
+    <string name="places_permission_notifications">Enable expense notifications in Android settings.</string>
+    <string name="places_permission_tap_save">Tap Save current place to continue.</string>
+    <string name="places_title">Location reminders</string>
+    <string name="places_description">Save your location while at home. After you leave and return, the app can remind you to log your expenses.</string>
+    <string name="places_set_home">Set home location</string>
+    <string name="places_home_reminder">Home · Return reminder</string>
+    <string name="places_place_reminder">%1$s · %2$s</string>
+    <string name="places_remove">Remove %1$s</string>
+    <string name="places_add_button">Add place reminder</string>
+    <string name="places_dialog_set_home">Set home location</string>
+    <string name="places_dialog_save_place">Save current place</string>
+    <string name="places_dialog_home_description">Save your current location as Home. Precise and background location are used to detect when you return.</string>
+    <string name="places_place_name">Place name</string>
+    <string name="places_select_category">Select category</string>
+    <string name="places_open_settings">Open Android settings</string>
+    <string name="places_permission_allow_always">Choose Allow all the time for location in Android settings.</string>
+    <string name="places_error_location_off">Turn on device location to save this place.</string>
+    <string name="places_error_no_fix">A precise location fix is unavailable. Try again at the place.</string>
+    <string name="places_error_register">Could not register the reminder. Check location settings and try again.</string>
+    <string name="places_error_get_location">Could not get a location fix. Try again.</string>
+    <string name="places_finding_location">Finding location…</string>
+
+    <!-- Category Management -->
+    <string name="category_error_invalid_name">Enter a single-line category name.</string>
+    <string name="category_error_duplicate">This category already exists.</string>
+    <string name="category_error_save">Could not save. Check the name and parent and try again.</string>
+    <string name="category_saved_reminder">Category saved. Check your location reminders.</string>
+    <string name="category_theme">Theme</string>
+    <string name="category_choose_icon">Choose icon</string>
+    <string name="category_icons_title">Category icons</string>
+    <string name="category_search_icons">Search icons</string>
+    <string name="category_select">Select category</string>
+    <string name="category_selector_title">Category · %1$s</string>
+    <string name="category_subcategory_title">Subcategory · %1$s</string>
+    <string name="category_subcategory_none">Subcategory · None</string>
+    <string name="category_no_subcategory">No subcategory</string>
+    <string name="category_chart_list">List</string>
+    <string name="category_chart_bars">Bars</string>
+    <string name="category_chart_ring">Ring</string>
+    <string name="category_color">Category color</string>
+    <string name="category_move_up">Move up</string>
+    <string name="category_move_down">Move down</string>
+    <string name="category_palette_indigo">Indigo</string>
+    <string name="category_palette_emerald">Emerald</string>
+    <string name="category_palette_amber">Amber</string>
+    <string name="category_palette_orchid">Orchid</string>
+    <string name="category_palette_slate">Slate</string>
+
+    <!-- Transaction Editor -->
+    <string name="editor_transaction_saved">Transaction saved</string>
+    <string name="editor_error_save_failed">Save failed. Your draft is still here.</string>
+    <string name="editor_error_delete_failed">Could not delete this transaction.</string>
+
+    <!-- Plan / Budget / Recurring -->
+    <string name="plan_error_save_failed">Could not save. Please try again.</string>
+    <string name="plan_frequency_daily">Daily</string>
+    <string name="plan_frequency_weekly">Weekly</string>
+    <string name="plan_frequency_biweekly">Biweekly</string>
+    <string name="plan_frequency_monthly">Monthly</string>
+    <string name="plan_frequency_quarterly">Quarterly</string>
+    <string name="plan_frequency_yearly">Yearly</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_budget">Budget</string>
+
+    <!-- Ledger Overview / Dashboard -->
+    <string name="ledger_greeting_morning">Good morning</string>
+    <string name="ledger_greeting_afternoon">Good afternoon</string>
+    <string name="ledger_greeting_evening">Good evening</string>
+    <string name="ledger_greeting_with_name">%1$s, %2$s</string>
+    <string name="ledger_add_expense">Add expense</string>
+    <string name="ledger_add_income">Add income</string>
+    <string name="ledger_view_reports">View reports</string>
+    <string name="ledger_manage_budgets">Manage budgets</string>
+    <string name="ledger_spending_overview">Spending overview</string>
+    <string name="ledger_recent_transactions">Recent transactions</string>
+    <string name="ledger_view_all">View all</string>
+    <string name="ledger_no_transactions">No transactions this month.</string>
+    <string name="ledger_budget_progress">Budget progress</string>
+    <string name="ledger_set_budget_prompt">Set a budget to track spending against your plan.</string>
+    <string name="ledger_no_spending">No spending for this period.</string>
+    <string name="ledger_spending_donut_desc">Spending donut. Select a category below to hear its value.</string>
+    <string name="ledger_available_balance">Available balance</string>
+    <string name="ledger_spending_vs_previous">%1$+.0f%% spending vs previous month</string>
+    <string name="ledger_income">Income</string>
+    <string name="ledger_expenses">Expenses</string>
+    <string name="ledger_budget_remaining">Budget remaining: %1$s</string>
+
+    <!-- History / Transactions List -->
+    <string name="ledger_transactions_title">Transactions</string>
+    <string name="ledger_search_transactions">Search transactions</string>
+    <string name="ledger_export_csv">Export transactions to CSV</string>
+    <string name="ledger_no_transactions_yet">No transactions yet.</string>
+    <string name="ledger_no_matching">No matching transactions.</string>
+    <string name="ledger_transaction_options">Options for %1$s transaction</string>
+
+    <!-- Budget Display -->
+    <string name="ledger_budget_not_set">Not set</string>
+    <string name="ledger_budget_label">Budget: %1$s</string>
+    <string name="ledger_budget_spent">%1$s spent</string>
+
+    <!-- Settings Page / Tools -->
+    <string name="ledger_back_to_settings">Back to settings</string>
+    <string name="ledger_settings_title">Settings</string>
+    <string name="ledger_data_management">Data management</string>
+    <string name="ledger_save_backup">Save JSON backup</string>
+    <string name="ledger_restore_backup">Restore JSON backup</string>
+    <string name="ledger_export_csv_button">Export CSV</string>
+    <string name="ledger_preferences">Preferences</string>
+    <string name="ledger_category_management">Category management</string>
+    <string name="ledger_recurring_payments">Recurring payments</string>
+    <string name="ledger_location_reminders">Location reminders</string>
+
+    <!-- Category Management -->
+    <string name="ledger_categories">Categories</string>
+    <string name="ledger_add_category">Add category</string>
+    <string name="ledger_add_subcategory">Add subcategory</string>
+
+    <!-- Recurring Payments -->
+    <string name="ledger_recurring_income">Recurring income</string>
+    <string name="ledger_recurring_expenses">Recurring expenses</string>
+    <string name="ledger_active_schedules">Active schedules · amount per occurrence</string>
+    <string name="ledger_recurring_income_label">Recurring income</string>
+    <string name="ledger_repeat_income">Repeat income</string>
+    <string name="ledger_repeat_income_note">Repeat income · %1$s</string>
+    <string name="ledger_repeat_expense">Repeat %1$s expense</string>
+    <string name="ledger_paused">Paused</string>
+    <string name="ledger_next_payment">Next payment · %1$s</string>
+    <string name="ledger_schedule_ended">Schedule ended</string>
+    <string name="ledger_schedule_from">%1$s from %2$s</string>
+    <string name="ledger_schedule_from_to">%1$s from %2$s to %3$s</string>
+    <string name="ledger_title_amount">%1$s · %2$s</string>
+    <string name="ledger_add_recurring_income">Add recurring income</string>
+    <string name="ledger_add_recurring_expense">Add recurring expense</string>
+
+    <!-- Dialogs / Alerts -->
+    <string name="ledger_error_load_retry">Could not load transactions. Retry</string>
+    <string name="ledger_budget_alerts">Budget alerts</string>
+    <string name="ledger_no_alerts">No budget alerts for this month.</string>
+    <string name="ledger_alert_item">%1$s · %2$s of %3$s</string>
+    <string name="ledger_view_budgets">View budgets</string>
+    <string name="ledger_replace_all_data">Replace all data?</string>
+    <string name="ledger_restore_warning">Restoring this backup will erase existing transactions, budgets, recurring rules and custom categories on this phone. This cannot be undone.</string>
+    <string name="ledger_restore">Restore</string>
+    <string name="ledger_delete_category">Delete category?</string>
+    <string name="ledger_category_replacement_prompt">Choose a replacement for linked transactions, budgets and recurring schedules. Transactions are kept.</string>
+    <string name="ledger_delete_category_confirm">Delete %1$s and its subcategories?</string>
+    <string name="ledger_delete_category_simple">Delete %1$s?</string>
+    <string name="ledger_create_replacement_first">Create a replacement category before deleting this one.</string>
+    <string name="ledger_reassign_and_delete">Reassign and delete</string>
+    <string name="ledger_delete_schedule_title">Delete recurring schedule?</string>
+    <string name="ledger_delete_schedule_message">Past payments stay in your transactions.</string>
+    <string name="ledger_delete_schedule">Delete schedule</string>
+    <string name="ledger_no_transactions_date">No transactions</string>
+    <string name="ledger_add_transaction">Add transaction</string>
+    <string name="ledger_delete_transaction">Delete transaction?</string>
+    <string name="ledger_cannot_undo">This cannot be undone.</string>
+    <string name="ledger_category_budgets">Category budgets</string>
+    <string name="ledger_set_budget">Set budget</string>
+
+    <!-- Calendar -->
+    <string name="ledger_calendar_day_spent">%1$s, %2$s spent</string>
+    <string name="ledger_add_expense_date">Add expense for this date</string>
+    <string name="ledger_no_transactions_for_date">No transactions for this date.</string>
+
+    <!-- Transaction Editor Forms -->
+    <string name="editor_pick_label">Pick %1$s</string>
+    <string name="editor_edit_category">Edit category</string>
+    <string name="editor_add_subcategory">Add subcategory</string>
+    <string name="editor_add_category">Add category</string>
+    <string name="editor_category_name">Category name</string>
+    <string name="editor_choose_parent">Choose parent category</string>
+    <string name="editor_under_parent">Under %1$s</string>
+    <string name="editor_top_level">Top-level category</string>
+    <string name="editor_add_category_subcategory">Add category or subcategory</string>
+    <string name="editor_amount_label">Amount (%1$s)</string>
+    <string name="editor_new_transaction">New transaction</string>
+    <string name="editor_edit_transaction">Edit transaction</string>
+    <string name="editor_expense">Expense</string>
+    <string name="editor_income">Income</string>
+    <string name="editor_amount">Amount</string>
+    <string name="editor_amount_error">Enter an amount greater than zero, with up to two decimal places.</string>
+    <string name="editor_transaction_date">Transaction date</string>
+    <string name="editor_date_format_error">Enter the date in YYYY-MM-DD format.</string>
+    <string name="editor_category">Category</string>
+    <string name="editor_description_optional">Description (optional)</string>
+    <string name="editor_notes_optional">Notes (optional)</string>
+    <string name="editor_save_transaction">Save transaction</string>
+    <string name="editor_save_and_add_another">Save and add another</string>
+    <string name="editor_duplicate_title">Possible duplicate</string>
+    <string name="editor_duplicate_message">A transaction for %1$s already exists on %2$s.</string>
+    <string name="editor_duplicate_discard_note">Discarding clears only this draft.</string>
+    <string name="editor_duplicate_delete_note">Deleting removes the transaction you&#8217;re editing.</string>
+    <string name="editor_delete_draft">Delete draft</string>
+    <string name="editor_delete_transaction">Delete this transaction</string>
+    <string name="editor_save_anyway">Save anyway</string>
+    <string name="editor_back_to_edit">Back to edit</string>
+
+    <!-- Plan / Budget Dialog -->
+    <string name="plan_set_monthly_budget">Set monthly budget</string>
+    <string name="plan_recurring_income">Recurring income</string>
+    <string name="plan_recurring_expense">Recurring expense</string>
+    <string name="plan_description">Description</string>
+    <string name="plan_first_date">First date</string>
+    <string name="plan_end_date_optional">End date (optional)</string>
+    <string name="plan_date_error">Enter a valid start date and an end date no earlier than the start.</string>
+    <string name="plan_frequency">Frequency</string>
+
+    <!-- Reports / Insights -->
+    <string name="insights_reports">Reports</string>
+    <string name="insights_amount_percent">%1$s · %2$d%%</string>
+    <string name="insights_this_month">This month</string>
+    <plurals name="insights_months">
+        <item quantity="one">%1$d months</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="insights_date_range">%1$s to %2$s</string>
+    <string name="insights_category_spending">Category spending</string>
+    <string name="insights_monthly_spending">Monthly spending</string>
+    <string name="insights_income_vs_expenses">Income versus expenses</string>
+    <string name="insights_income_amount">Income · %1$s</string>
+    <string name="insights_expenses_amount">Expenses · %1$s</string>
+    <string name="insights_budget_vs_actual">Budget versus actual</string>
+    <string name="insights_budget_comparison_note">Monthly limits are compared with spending across the selected months.</string>
+    <string name="insights_no_budgets">No category budgets set.</string>
+    <string name="insights_spent_vs_budgeted">%1$s spent / %2$s budgeted</string>
+    <string name="insights_bars">Bars</string>
+    <string name="insights_trend">Trend</string>
+    <string name="insights_monthly_chart_desc">Monthly chart. Use Previous month and Next month to reveal values.</string>
+    <string name="insights_previous_month">Previous month</string>
+    <string name="insights_next_month">Next month</string>
+
+    <!-- Monthly Forecast -->
+    <string name="forecast_monthly_forecast">Monthly forecast</string>
+    <string name="forecast_this_month">This month</string>
+    <string name="forecast_next_month">Next month</string>
+    <string name="forecast_estimated_spending">Estimated spending · %1$s</string>
+    <string name="forecast_hide_estimates">Hide category estimates</string>
+    <string name="forecast_show_estimates">Show category estimates</string>
+    <string name="forecast_no_history">No completed months of expense history yet. The forecast uses recorded spending and scheduled payments.</string>
+    <string name="forecast_history_one_month">The forecast adds recurring expenses to average other spending from the last completed month. If recorded other spending is higher, the forecast uses that amount.</string>
+    <string name="forecast_history_multiple_months">The forecast adds recurring expenses to average other spending from the last %1$d completed months. If recorded other spending is higher, the forecast uses that amount.</string>
+    <string name="forecast_no_spending">No category spending estimated for this month.</string>
+    <string name="forecast_breakdown">Recurring %1$s · Avg. other %2$s</string>
+    <string name="forecast_recorded_other">Recorded other spending %1$s</string>
+
+    <!-- Accessibility / Content Descriptions -->
+    <string name="desc_budget_alerts">Budget alerts</string>
+    <string name="desc_settings">Settings</string>
+    <string name="desc_back">Back</string>
+    <string name="desc_add_transaction">Add transaction</string>
+    <string name="desc_previous_month">Previous month</string>
+    <string name="desc_next_month">Next month</string>
+
+    <!-- Common Actions -->
+    <string name="common_save">Save</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_close">Close</string>
+    <string name="common_separator"> · </string>
 </resources>

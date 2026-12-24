@@ -1,0 +1,40 @@
+﻿package com.app.walletiq.feature.categories.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.designsystem.WalletIQTheme
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CategoryGrid(selected: String, categories: List<String>, onSelect: (String) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        categories.filter { " › " !in it }.forEach { category ->
+            FilterChip(
+                selected.substringBefore(" › ") == category,
+                { onSelect(category) },
+                { Text(category) },
+                leadingIcon = { CategoryMark(category, Modifier.size(26.dp)) })
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Category grid")
+@Composable
+private fun CategoryGridPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        CategoryGrid(selected = "Groceries", categories = defaultCategories, onSelect = {})
+    }
+}

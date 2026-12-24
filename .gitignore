@@ -31,5 +31,9 @@ render.experimental.xml
 # Google Services (e.g. APIs or Firebase)
 google-services.json
 
+# Firebase App Distribution credentials
+*service-account*.json
+firebase-distribution-credentials.json
+
 # Android Profiling
 *.hprof

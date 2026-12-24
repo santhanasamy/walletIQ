@@ -4,6 +4,15 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.app.walletiq.*
 import com.app.walletiq.core.data.database.ExpenseDatabase
+import com.app.walletiq.feature.reports.recurringDates
+import com.app.walletiq.core.model.categoryKey
+import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.model.utilityCategories
+import com.app.walletiq.core.model.defaultCategoryIcon
+import com.app.walletiq.core.model.isCategoryNameValid
+import com.app.walletiq.core.model.categoryGlyphs
+import com.app.walletiq.core.model.recurringIncomeFrequencies
+import com.app.walletiq.core.model.recurringExpenseFrequencies
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,7 +47,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
 
  fun deleteCategory(category: String, categories: List<String>, replacement: String?) {
   val database = writableDatabase
-  val affected = categories.filter { it == category || it.startsWith("$category â€º ") }
+  val affected = categories.filter { it == category || it.startsWith("$category › ") }
   require(replacement == null || (replacement in categories && replacement !in affected))
   database.beginTransaction()
   try {
@@ -90,8 +99,8 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   }
 
  fun renameCategory(original: String, name: String, icon: String, categories: List<String>, icons: Map<String, String>): Boolean {
-  val children = categories.filter { it.startsWith("$original â€º ") }
-  if (children.isNotEmpty() && " â€º " in name) return false
+  val children = categories.filter { it.startsWith("$original › ") }
+  if (children.isNotEmpty() && " › " in name) return false
   val changes = (listOf(original) + children).associateWith { name + it.removePrefix(original) }
   val reserved = categories.filterNot { it in changes }.map(::categoryKey).toSet() + deletedCategoryKeys()
   if (changes.values.any { categoryKey(it) in reserved }) return false
@@ -118,7 +127,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   }
  }
 
- fun addCustomCategory(name: String, icon: String = "ðŸ·ï¸"): Boolean {
+ fun addCustomCategory(name: String, icon: String = "🏷️"): Boolean {
   val key = categoryKey(name)
      return writableDatabase.insert("custom_categories", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply { put("name_key", key); put("name", name); put("icon", icon) }) != -1L
  }
@@ -244,7 +253,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
    }
    for (i in 0 until custom.length()) {
     val name = if (format >= 5) custom.getJSONObject(i).getString("name") else custom.getString(i)
-    val icon = if (format >= 5) custom.getJSONObject(i).getString("icon") else "ðŸ·ï¸"
+    val icon = if (format >= 5) custom.getJSONObject(i).getString("icon") else "🏷️"
     require(name == name.trim() && isCategoryNameValid(name) && icon in categoryGlyphs && addCustomCategory(name, icon)) { "Invalid custom category" }
    }
    for(i in 0 until es.length()) { val e=es.getJSONObject(i);require(e.getLong("cents")>0);LocalDate.parse(e.getString("date"));db.insert("entries", SQLiteDatabase.CONFLICT_ABORT,ContentValues().apply {put("id",e.getLong("id"));put("cents",e.getLong("cents"));put("category",e.getString("category"));put("note",e.getString("note"));put("date",e.getString("date"));put("income",if(e.getBoolean("income")) 1 else 0);put("description",e.optString("description"))}) }

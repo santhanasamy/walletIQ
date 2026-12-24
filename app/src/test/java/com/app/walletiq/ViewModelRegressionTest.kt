@@ -7,9 +7,10 @@ import com.app.walletiq.core.data.PinStore
 import com.app.walletiq.core.data.repository.attempt
 import com.app.walletiq.core.domain.repository.*
 import com.app.walletiq.core.model.Ledger
-import com.app.walletiq.feature.authentication.LockViewModel
+import com.app.walletiq.core.ui.UiText
+import com.app.walletiq.feature.authentication.SignInViewModel
 import com.app.walletiq.feature.categories.*
-import com.app.walletiq.feature.home.LedgerViewModel
+import com.app.walletiq.feature.main.LedgerViewModel
 import com.app.walletiq.feature.settings.PinChange
 import com.app.walletiq.feature.transactioneditor.*
 import io.mockk.*
@@ -61,7 +62,7 @@ class ViewModelRegressionTest {
             expectNoEvents()
             vm.save(false, confirm = true)
             runCurrent()
-            assertEquals("Transaction saved", awaitItem())
+            assertEquals(UiText.Res(R.string.editor_transaction_saved), awaitItem())
             assertNull(vm.state.value)
             expectNoEvents()
         }
@@ -131,37 +132,90 @@ class ViewModelRegressionTest {
 
     @Test fun childNeedsParentAndUniqueName() {
         val child = CategoryDraft(CategoryTarget.Plan, null, true, "Food", "Gas")
-        val existing = listOf("Utilities", "Utilities â€º Gas")
+        val existing = listOf("Utilities", "Utilities › Gas")
         assertFalse(child.valid(existing))
         assertFalse(child.copy(parent = "Utilities", input = "gas").valid(existing))
         assertTrue(child.copy(parent = "Utilities", input = "Mobile").valid(existing))
     }
 
-    @Test fun navigationBackAndRestoration() = runTest {
+    @Test fun settingsNavigationAndBack() = runTest {
+        every { repo.ledger } returns emptyFlow<Result<Ledger>>()
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        vm.navigate(2)
+        vm.openSettings(3)
+        assertTrue(vm.settingsOpen.value)
+        assertEquals(3, vm.page.value)
+        vm.back()
+        assertTrue(vm.settingsOpen.value)
+        assertEquals(0, vm.page.value)
+        vm.back()
+        assertFalse(vm.settingsOpen.value)
+        assertEquals(2, vm.tab.value)
+    }
+
+    @Test fun settingsBackFromMainPage() = runTest {
+        every { repo.ledger } returns emptyFlow<Result<Ledger>>()
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        vm.openSettings()
+        assertTrue(vm.settingsOpen.value)
+        vm.back()
+        assertFalse(vm.settingsOpen.value)
+    }
+
+    @Test fun navigateToTabClosesSettings() = runTest {
+        every { repo.ledger } returns emptyFlow<Result<Ledger>>()
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        vm.openSettings()
+        assertTrue(vm.settingsOpen.value)
+        vm.navigate(4)
+        assertFalse(vm.settingsOpen.value)
+        assertEquals(4, vm.tab.value)
+    }
+
+    @Test fun settingsStateRestoration() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
         val handle = SavedStateHandle()
         val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
-        vm.navigate(4, 1)
+        vm.openSettings(2)
+        vm.navigate(3)
         vm.search("rent")
         val restored = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
-        assertEquals(1, restored.page.value)
-        assertEquals("rent", restored.query.value)
-        restored.back()
-        assertEquals(4, restored.tab.value)
+        assertFalse(restored.settingsOpen.value)
         assertEquals(0, restored.page.value)
-        restored.back()
-        assertEquals(0, restored.tab.value)
+        assertEquals(3, restored.tab.value)
+        assertEquals("rent", restored.query.value)
+    }
+
+    @Test fun backFromNonHomeTab() = runTest {
+        every { repo.ledger } returns emptyFlow<Result<Ledger>>()
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        vm.navigate(2)
+        assertEquals(2, vm.tab.value)
+        vm.back()
+        assertEquals(0, vm.tab.value)
+    }
+
+    @Test fun settingsOpenStateRestoration() = runTest {
+        every { repo.ledger } returns emptyFlow<Result<Ledger>>()
+        val handle = SavedStateHandle()
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
+        vm.navigate(3)
+        vm.openSettings(2)
+        val restored = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
+        assertTrue(restored.settingsOpen.value)
+        assertEquals(2, restored.page.value)
+        assertEquals(3, restored.tab.value)
     }
 
     @Test fun mismatchedPinCannotConfigureLock() {
         val pins = mockk<PinStore>()
         every { pins.configured() } returns false
-        val lock = LockViewModel(pins)
+        val lock = SignInViewModel(pins, mockk(relaxed = true), mockk(relaxed = true), dispatcher)
         lock.enter("1234")
         lock.confirm("4321")
         lock.checkPin()
         assertFalse(lock.state.value.unlocked)
-        assertTrue(lock.state.value.message.isNotBlank())
+        assertTrue(lock.state.value.message != null)
         verify(exactly = 0) { pins.set(any()) }
         assertFalse(PinChange(true, "1234", "9876", "6789").canSave)
     }

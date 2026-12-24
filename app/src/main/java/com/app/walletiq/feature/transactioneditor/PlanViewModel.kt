@@ -2,6 +2,8 @@
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.walletiq.R
+import com.app.walletiq.core.ui.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.*
@@ -18,7 +20,7 @@ internal data class PlanDraft(
     val amount: String = rule?.let { java.math.BigDecimal.valueOf(it.cents, 2).toPlainString() }.orEmpty(),
     val note: String = rule?.note.orEmpty(), val date: String = rule?.start ?: LocalDate.now().toString(),
     val frequency: String = rule?.frequency ?: "Monthly", val endDate: String = rule?.endDate.orEmpty(),
-    val saving: Boolean = false, val error: String? = null
+    val saving: Boolean = false, val error: UiText? = null
 ) {
     private val start = runCatching { LocalDate.parse(date) }.getOrNull()
     private val end = runCatching { LocalDate.parse(endDate) }.getOrNull()
@@ -52,7 +54,7 @@ internal class PlanViewModel @Inject constructor(private val repository: LedgerR
             else repository.saveRule(RecurringRule(d.rule?.id ?: 0L, cents,
                 if (d.income) "Income" else d.category, d.note, d.date, d.frequency,
                 d.rule?.active ?: true, d.endDate.ifBlank { null }, d.income, d.rule?.effectiveOn))
-            draft.value = if (result.isSuccess) null else d.copy(error = "Could not save. Please try again.")
+            draft.value = if (result.isSuccess) null else d.copy(error = UiText.Res(R.string.plan_error_save_failed))
         }
     }
 }

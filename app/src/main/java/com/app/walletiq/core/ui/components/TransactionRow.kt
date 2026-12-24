@@ -1,0 +1,104 @@
+﻿package com.app.walletiq.core.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.app.walletiq.R
+import com.app.walletiq.feature.categories.components.CategoryMark
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.model.Entry
+import com.app.walletiq.dollars
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+internal fun TransactionRow(entry: Entry, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    val incomeLabel = stringResource(R.string.ledger_income)
+    val title = if (entry.income) incomeLabel else entry.category
+    val date = LocalDate.parse(entry.date).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
+    val separator = stringResource(R.string.common_separator)
+    val detail = listOf(date, entry.description, entry.note).filter(String::isNotBlank).joinToString(separator)
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (entry.income) {
+            Surface(shape = RoundedCornerShape(11.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { AppIcon(AppGlyph.Inflow) }
+            }
+        } else CategoryMark(entry.category)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        val amount = (if (entry.income) "+" else "−") + dollars(entry.cents)
+        Text(
+            amount,
+            Modifier.widthIn(max = 138.dp),
+            color = if (entry.income) colors.secondary else colors.onSurface,
+            style = MaterialTheme.typography.titleSmall
+        )
+        if (onEdit != null && onDelete != null) {
+            var menuOpen by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    AppIcon(AppGlyph.Options, description = stringResource(R.string.ledger_transaction_options, title))
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.common_edit)) }, onClick = { menuOpen = false; onEdit() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.common_delete), color = colors.error) }, onClick = { menuOpen = false; onDelete() })
+                }
+            }
+        }
+    }
+}
+
+private val previewMonth: YearMonth = YearMonth.of(2026, 12)
+
+private val previewEntries = listOf(
+    Entry(1, 12580, "Groceries", "Weekly shop", previewMonth.atDay(8).toString(), false),
+    Entry(2, 3875, "Dining", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
+    Entry(3, 6420, "Transport", "", previewMonth.atDay(4).toString(), false, description = "Fuel"),
+    Entry(4, 240000, "Income", "Paycheck", previewMonth.atDay(1).toString(), true)
+)
+
+@Preview(showBackground = true, widthDp = 390, name = "Transaction rows")
+@Composable
+private fun TransactionRowPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TransactionRow(previewEntries[0])
+            TransactionRow(previewEntries[1], onEdit = {}, onDelete = {})
+            TransactionRow(previewEntries[3], onEdit = {}, onDelete = {})
+        }
+    }
+}

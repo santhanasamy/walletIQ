@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 10,
-    "identityHash": "fc507f13fe3e726818b6b689f49504a1",
+    "identityHash": "3043e0ce1788b9a0ec254c46a3682a3d",
     "entities": [
       {
         "tableName": "entries",
@@ -188,7 +188,7 @@
       },
       {
         "tableName": "custom_categories",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name_key` TEXT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL DEFAULT 'ðŸ·ï¸', PRIMARY KEY(`name_key`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name_key` TEXT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL DEFAULT '🏷️', PRIMARY KEY(`name_key`))",
         "fields": [
           {
             "fieldPath": "key",
@@ -207,7 +207,7 @@
             "columnName": "icon",
             "affinity": "TEXT",
             "notNull": true,
-            "defaultValue": "'ðŸ·ï¸'"
+            "defaultValue": "'🏷️'"
           }
         ],
         "primaryKey": {
@@ -256,7 +256,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fc507f13fe3e726818b6b689f49504a1')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3043e0ce1788b9a0ec254c46a3682a3d')"
     ]
   }
 }

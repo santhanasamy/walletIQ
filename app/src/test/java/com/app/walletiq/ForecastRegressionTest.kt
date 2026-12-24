@@ -1,6 +1,9 @@
 ﻿package com.app.walletiq
 
-import com.app.walletiq.categoryBudgetSpending
+import com.app.walletiq.feature.categories.categoryBudgetSpending
+import com.app.walletiq.feature.reports.monthlyForecast
+import com.app.walletiq.feature.reports.nextRecurringDate
+import com.app.walletiq.feature.reports.recurringDates
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.*
@@ -64,8 +67,8 @@ class ForecastRegressionTest {
     }
 
     @Test fun parentBudgetIncludesChildrenOnlyOnce() {
-        val spending = mapOf("Utilities" to 40L, "Utilities â€º Gas" to 50L, "Gas" to 70L)
+        val spending = mapOf("Utilities" to 40L, "Utilities › Gas" to 50L, "Gas" to 70L)
         assertEquals(90L, categoryBudgetSpending("Utilities", spending))
-        assertEquals(50L, categoryBudgetSpending("Utilities â€º Gas", spending))
+        assertEquals(50L, categoryBudgetSpending("Utilities › Gas", spending))
     }
 }

@@ -1,0 +1,74 @@
+﻿package com.app.walletiq.feature.calendar
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import com.app.walletiq.*
+import com.app.walletiq.feature.calendar.components.CalendarMonth
+import com.app.walletiq.core.designsystem.ScreenContent
+import com.app.walletiq.core.designsystem.MonthSwitcher
+import com.app.walletiq.core.designsystem.PanelCard
+import com.app.walletiq.core.designsystem.SectionTitle
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.ui.components.TransactionRow
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+internal fun CalendarScreen(
+    insets: PaddingValues,
+    month: YearMonth,
+    selectedDay: String,
+    dayTotals: Map<String, Long>,
+    daily: Map<String, List<Entry>>,
+    onMonthChange: (YearMonth) -> Unit,
+    onSelectDay: (LocalDate) -> Unit,
+    onAddForDay: (String) -> Unit,
+    onEdit: (Entry) -> Unit,
+    onDelete: (Entry) -> Unit
+) {
+    ScreenContent(insets) {
+        MonthSwitcher(month, onMonthChange)
+        val day = LocalDate.parse(selectedDay).takeIf { YearMonth.from(it) == month } ?: month.atDay(1)
+        PanelCard { CalendarMonth(month, dayTotals, day) { onSelectDay(it) } }
+        PanelCard {
+            SectionTitle(day.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())))
+            val dailyEntries = daily[day.toString()].orEmpty()
+            if (dailyEntries.isEmpty()) Text(stringResource(R.string.ledger_no_transactions_for_date))
+            dailyEntries.forEach { item ->
+                TransactionRow(item, onEdit = { onEdit(item) }, onDelete = { onDelete(item) })
+            }
+            Button(onClick = { onAddForDay(day.toString()) }) { Text(stringResource(R.string.ledger_add_expense_date)) }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun CalendarScreenPreview() {
+    val month = YearMonth.of(2026, 12)
+    val entries = listOf(
+        Entry(1, 12580, "Groceries", "Weekly shop", month.atDay(8).toString(), false),
+        Entry(2, 3875, "Dining", "Dinner", month.atDay(8).toString(), false)
+    )
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        CalendarScreen(
+            insets = PaddingValues(),
+            month = month,
+            selectedDay = month.atDay(8).toString(),
+            dayTotals = mapOf(month.atDay(8).toString() to 16455L),
+            daily = mapOf(month.atDay(8).toString() to entries),
+            onMonthChange = {},
+            onSelectDay = {},
+            onAddForDay = {},
+            onEdit = {},
+            onDelete = {}
+        )
+    }
+}

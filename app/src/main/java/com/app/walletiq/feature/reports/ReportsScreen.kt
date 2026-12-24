@@ -1,0 +1,52 @@
+﻿package com.app.walletiq.feature.reports
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import com.app.walletiq.*
+import com.app.walletiq.core.designsystem.ScreenContent
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.feature.main.Report
+import com.app.walletiq.feature.reports.components.SpendingReport
+import com.app.walletiq.feature.reports.components.MonthlyForecastPanel
+import java.time.YearMonth
+
+@Composable
+internal fun ReportsScreen(
+    insets: PaddingValues,
+    report: Report,
+    current: YearMonth,
+    forecasts: List<MonthlyForecast>,
+    onRange: (Int) -> Unit
+) {
+    ScreenContent(insets) {
+        SpendingReport(report, onRange)
+        MonthlyForecastPanel(current, forecasts)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390)
+@Composable
+private fun ReportsScreenPreview() {
+    val month = YearMonth.of(2026, 12)
+    val report = Report(
+        months = 3,
+        current = month,
+        start = month.minusMonths(2),
+        spending = mapOf("Groceries" to 45000L, "Dining" to 20000L),
+        series = listOf("Oct" to 55000L, "Nov" to 48000L, "Dec" to 52000L),
+        income = 720000L,
+        expenses = 155000L,
+        comparisons = emptyList()
+    )
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        ReportsScreen(
+            insets = PaddingValues(),
+            report = report,
+            current = month,
+            forecasts = emptyList(),
+            onRange = {}
+        )
+    }
+}

@@ -1,0 +1,73 @@
+﻿package com.app.walletiq.feature.transactioneditor
+
+import android.app.DatePickerDialog
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import com.app.walletiq.R
+import com.app.walletiq.feature.categories.components.CategorySelectors
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.ui.activeCurrency
+import java.time.LocalDate
+
+@Composable
+internal fun frequencyLabel(key: String): String = when (key) {
+ "Daily" -> stringResource(R.string.plan_frequency_daily)
+ "Weekly" -> stringResource(R.string.plan_frequency_weekly)
+ "Biweekly" -> stringResource(R.string.plan_frequency_biweekly)
+ "Monthly" -> stringResource(R.string.plan_frequency_monthly)
+ "Quarterly" -> stringResource(R.string.plan_frequency_quarterly)
+ "Yearly" -> stringResource(R.string.plan_frequency_yearly)
+ else -> key
+}
+
+@Composable
+internal fun DateInput(value: String, onChange: (String) -> Unit, label: String) {
+ val context = androidx.compose.ui.platform.LocalContext.current
+ val initial = runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now())
+ Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+  OutlinedTextField(value, onChange, label = { Text(label) }, modifier = Modifier.weight(1f), singleLine = true)
+  IconButton(onClick = {
+   DatePickerDialog(
+    context,
+    { _, year, month, day -> onChange(LocalDate.of(year, month + 1, day).toString()) },
+    initial.year, initial.monthValue - 1, initial.dayOfMonth
+   ).show()
+  }) {
+   AppIcon(AppGlyph.Calendar, description = stringResource(R.string.editor_pick_label, label))
+  }
+ }
+}
+
+@Composable
+internal fun CategoryPicker(
+ selected: String,
+ categories: List<String>,
+ onAddCategory: () -> Unit,
+ onChange: (String) -> Unit
+) {
+ CategorySelectors(selected, categories, onChange)
+ TextButton(onClick = onAddCategory) { Text(stringResource(R.string.editor_add_category_subcategory)) }
+}
+
+@Composable
+internal fun AmountInput(value: String, onChange: (String) -> Unit, label: String = stringResource(R.string.editor_amount_label, activeCurrency().currencyCode)) {
+ OutlinedTextField(
+  value,
+  onChange,
+  label = { Text(label) },
+  modifier = Modifier.fillMaxWidth(),
+  singleLine = true,
+  keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+ )
+}

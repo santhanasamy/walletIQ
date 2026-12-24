@@ -12,16 +12,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.app.walletiq.feature.home.LedgerViewModel
+import com.app.walletiq.feature.main.LedgerViewModel
 import com.app.walletiq.feature.transactioneditor.EditorViewModel
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.walletiq.feature.authentication.LockViewModel
+import com.app.walletiq.feature.authentication.SignInViewModel
 import com.app.walletiq.feature.authentication.SecureApp
 import com.app.walletiq.feature.settings.SettingsViewModel
-import com.app.walletiq.Appearance
-import com.app.walletiq.ExpensePalette
-import com.app.walletiq.LocalAppearance
+import com.app.walletiq.core.designsystem.Appearance
+import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.designsystem.LocalAppearance
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.ui.expenseMoney
+import com.app.walletiq.core.ui.displaySettings
+import com.app.walletiq.feature.categories.LocalSettings
+import com.app.walletiq.feature.reminders.reminderCategory
+import com.app.walletiq.feature.reminders.restorePlaceAlerts
 
 internal fun dollars(cents: Long) = expenseMoney(java.math.BigDecimal.valueOf(cents))
 
@@ -30,7 +36,7 @@ internal fun dollars(cents: Long) = expenseMoney(java.math.BigDecimal.valueOf(ce
 class MainActivity : FragmentActivity() {
  private val ledger by viewModels<LedgerViewModel>()
  private val settings by viewModels<SettingsViewModel>()
- private val lock by viewModels<LockViewModel>()
+ private val signIn by viewModels<SignInViewModel>()
  private val editor by viewModels<EditorViewModel>()
  private var suggestion by mutableStateOf<String?>(null)
 
@@ -61,7 +67,7 @@ class MainActivity : FragmentActivity() {
        useSystem = { settings.update { copy(system = true) } },
        selectPalette = { value -> settings.update { copy(palette = value.name) } }
    )) {
-    TrackerTheme(night, palette) { SecureApp(this, lock, ledger, editor, prefs, suggestion) {
+    WalletIQTheme(night, palette) { SecureApp(this, signIn, ledger, editor, prefs, suggestion) {
      suggestion = null
      setIntent(Intent(this, MainActivity::class.java))
     } }

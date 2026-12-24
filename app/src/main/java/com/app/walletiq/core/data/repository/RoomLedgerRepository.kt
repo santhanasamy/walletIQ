@@ -7,6 +7,13 @@ import com.app.walletiq.core.model.Ledger
 import com.app.walletiq.core.data.database.BudgetRow
 import com.app.walletiq.core.data.database.EntryRow
 import com.app.walletiq.core.data.database.ExpenseDatabase
+import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.model.utilityCategories
+import com.app.walletiq.core.model.categoryKey
+import com.app.walletiq.core.model.isCategoryNameValid
+import com.app.walletiq.core.model.categoryGlyphs
+import com.app.walletiq.core.model.recurringIncomeFrequencies
+import com.app.walletiq.core.model.recurringExpenseFrequencies
 import java.time.LocalDate
 import java.util.concurrent.Callable
 import javax.inject.Inject
@@ -111,7 +118,7 @@ internal class RoomLedgerRepository @Inject constructor(
         val names = categories()
         require(isCategoryNameValid(name) && name == name.trim() && icon in categoryGlyphs)
         require(names.none { it != original && categoryKey(it) == categoryKey(name) })
-        if (" â€º " in name) require(name.substringBefore(" â€º ") in names)
+        if (" › " in name) require(name.substringBefore(" › ") in names)
         if (original == null) check(store.createCategory(name, icon))
         else {
             require(original in names)
