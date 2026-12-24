@@ -45,6 +45,7 @@ import com.app.walletiq.feature.categories.LocalCategoryIcons
 import com.app.walletiq.feature.categories.LocalSettings
 import com.app.walletiq.feature.categories.orderedCategories
 import com.app.walletiq.feature.categories.components.CategorySelectors
+import com.app.walletiq.core.model.pickableCategories
 import androidx.compose.ui.platform.LocalContext
 import com.app.walletiq.core.ui.asString
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +87,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val budgets = screen.ledger.budgets
  val rules = screen.schedules
  val categories = orderedCategories(screen.ledger.categories)
+ val pickable = pickableCategories(categories)
  val categoryIcons = screen.ledger.icons
  val categoryEditor: CategoryViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val categoryDraft by categoryEditor.state.collectAsStateWithLifecycle()
@@ -120,13 +122,13 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val threshold = screen.threshold
  val previousSpending = screen.previous
  val draft by editor.state.collectAsStateWithLifecycle()
- val preferred = prefs.preferred.takeIf { it in categories } ?: categories.firstOrNull().orEmpty()
+ val preferred = prefs.preferred.takeIf { it in pickable } ?: pickable.firstOrNull().orEmpty()
  fun newTransaction(income: Boolean = false, date: String? = null) {
   editor.open(null, income, date, preferred)
  }
  LaunchedEffect(suggestion) {
   if (suggestion != null) {
-   editor.open(null, false, null, suggestion.takeIf { it in categories } ?: preferred)
+   editor.open(null, false, null, suggestion.takeIf { it in pickable } ?: preferred)
    onSuggestionUsed()
   }
  }
@@ -164,7 +166,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    onAddCategory = { child -> categoryEditor.open(CategoryTarget.Settings, child = child) },
    onEditCategory = { categoryEditor.open(CategoryTarget.Settings, it, icon = categoryIcons[it]) },
    onDeleteCategory = { categoryToDelete = it },
-   onAddRule = { income -> plans.open(categories.firstOrNull().orEmpty(), income) },
+   onAddRule = { income -> plans.open(pickable.firstOrNull().orEmpty(), income) },
    onToggleRule = vm::toggle,
    onEditRule = { plans.open(it.category, it.income, it) },
    onDeleteRule = { deletingRuleId = it.id },
@@ -216,7 +218,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     used = screen.used,
     threshold = threshold,
     onMonthChange = selectMonth,
-    onSetBudget = { plans.open(it) }
+    onEditBudget = plans::openBudget,
+    onAddCategory = { categoryEditor.open(CategoryTarget.Settings) },
+    onAddSubcategory = { categoryEditor.open(CategoryTarget.Settings, child = true) }
    )
    }
   }
@@ -237,7 +241,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   val inUse = affected.any { it in screen.linked }
   var replacement by rememberSaveable(category) { mutableStateOf("") }
 
-  val candidates = categories - affected.toSet()
+  val candidates = pickableCategories(categories) - affected.toSet()
   AlertDialog(
    onDismissRequest = { categoryToDelete = null },
    title = { Text(stringResource(R.string.ledger_delete_category)) },
@@ -290,11 +294,13 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  pendingDelete?.let { item -> AlertDialog(onDismissRequest={pendingDelete=null},title={Text(stringResource(R.string.ledger_delete_transaction))},text={Text(stringResource(R.string.ledger_cannot_undo))},confirmButton={TextButton(onClick={vm.delete(item.id);pendingDelete=null}) { Text(stringResource(R.string.common_delete)) }},dismissButton={TextButton(onClick={pendingDelete=null}) { Text(stringResource(R.string.common_cancel)) }}) }
  draft?.let { value ->
-  EntryDialog(categories, { categoryEditor.open(CategoryTarget.Transaction) }, value, editor::edit, editor::close, { editor.save(it) })
+  EntryDialog(pickable, { categoryEditor.open(CategoryTarget.Transaction) }, { categoryEditor.open(CategoryTarget.Transaction, child = true) },
+   value, editor::edit, editor::close, { editor.save(it) })
   if (value.duplicate) DuplicateDialog(value, { editor.edit(value.copy(duplicate = false)) },
       { editor.save(value.another, true) }, editor::discardDuplicate)
  }
- plan?.let { PlanDialog(it, categories, { categoryEditor.open(CategoryTarget.Plan) }, plans::edit, plans::close, plans::save) }
+ plan?.let { PlanDialog(it, pickable, { categoryEditor.open(CategoryTarget.Plan) }, { categoryEditor.open(CategoryTarget.Plan, child = true) },
+  plans::edit, plans::close, plans::save, onRemove = plans::removeBudget) }
  categoryDraft?.let { value ->
   AddCategoryDialog(categories, value, categoryEditor::edit, categoryEditor::close) { categoryEditor.save(categories) }
  }

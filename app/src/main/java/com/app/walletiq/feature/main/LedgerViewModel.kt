@@ -19,6 +19,7 @@ import java.time.YearMonth
 import androidx.lifecycle.SavedStateHandle
 import com.app.walletiq.core.data.LedgerDocuments
 import com.app.walletiq.core.model.Ledger
+import com.app.walletiq.core.model.budgetSpending
 import com.app.walletiq.feature.categories.categoryBudgetSpending
 import java.util.Locale
 import java.time.format.DateTimeFormatter
@@ -30,7 +31,7 @@ internal data class Report(val months: Int, val current: YearMonth, val start: Y
     val spending: Map<String, Long>, val series: List<Pair<String, Long>>, val income: Long, val expenses: Long,
     val comparisons: List<BudgetComparison>)
 
-private fun report(ledger: Ledger, current: YearMonth, months: Int): Report {
+internal fun report(ledger: Ledger, current: YearMonth, months: Int): Report {
     val entries = ledger.entries
     val start = current.minusMonths(months.toLong() - 1)
     val end = current.plusMonths(1)
@@ -44,9 +45,10 @@ private fun report(ledger: Ledger, current: YearMonth, months: Int): Report {
         val period = start.plusMonths(index.toLong())
         period.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault())) to (byMonth[period.toString()] ?: 0L)
     }
+    val remappedSpending = budgetSpending(spending, ledger.categories)
     return Report(months, current, start, spending, series, filtered.filter(Entry::income).sumOf(Entry::cents), expense.sumOf(Entry::cents),
         ledger.budgets.map { (name, cap) ->
-            BudgetComparison(name, categoryBudgetSpending(name, spending), cap.toBigDecimal() * months.toBigDecimal())
+            BudgetComparison(name, categoryBudgetSpending(name, remappedSpending), cap.toBigDecimal() * months.toBigDecimal())
         })
 }
 
@@ -63,7 +65,7 @@ internal data class ScreenData(val ledger: Ledger, val month: YearMonth, val thr
     val used = (ledger.categories + ledger.budgets.keys).associateWith {
         categoryBudgetSpending(
             it,
-            spending
+            budgetSpending(spending, ledger.categories)
         )
     }
     val warnings = ledger.budgets.filter { (category, limit) ->

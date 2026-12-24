@@ -20,7 +20,7 @@ internal data class PlanDraft(
     val amount: String = rule?.let { java.math.BigDecimal.valueOf(it.cents, 2).toPlainString() }.orEmpty(),
     val note: String = rule?.note.orEmpty(), val date: String = rule?.start ?: LocalDate.now().toString(),
     val frequency: String = rule?.frequency ?: "Monthly", val endDate: String = rule?.endDate.orEmpty(),
-    val saving: Boolean = false, val error: UiText? = null
+    val saving: Boolean = false, val error: UiText? = null, val existing: Long? = null
 ) {
     private val start = runCatching { LocalDate.parse(date) }.getOrNull()
     private val end = runCatching { LocalDate.parse(endDate) }.getOrNull()
@@ -36,6 +36,16 @@ internal class PlanViewModel @Inject constructor(private val repository: LedgerR
 
     fun open(first: String, income: Boolean? = null, rule: RecurringRule? = null) {
         draft.value = PlanDraft(rule, income, rule?.category ?: first)
+    }
+
+    fun openBudget(category: String, current: Long?) {
+        draft.value = PlanDraft(
+            rule = null,
+            income = null,
+            category = category,
+            amount = current?.let { java.math.BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty(),
+            existing = current
+        )
     }
 
     fun edit(value: PlanDraft) {
@@ -55,6 +65,16 @@ internal class PlanViewModel @Inject constructor(private val repository: LedgerR
                 if (d.income) "Income" else d.category, d.note, d.date, d.frequency,
                 d.rule?.active ?: true, d.endDate.ifBlank { null }, d.income, d.rule?.effectiveOn))
             draft.value = if (result.isSuccess) null else d.copy(error = UiText.Res(R.string.plan_error_save_failed))
+        }
+    }
+
+    fun removeBudget() {
+        val d = draft.value ?: return
+        if (d.saving) return
+        draft.value = d.copy(saving = true)
+        viewModelScope.launch {
+            val result = repository.removeBudget(d.category)
+            draft.value = if (result.isSuccess) null else d.copy(saving = false, error = UiText.Res(R.string.plan_error_save_failed))
         }
     }
 }

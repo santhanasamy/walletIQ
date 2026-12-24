@@ -14,6 +14,7 @@ internal interface LedgerRepository {
     suspend fun save(entry: Entry, acceptDuplicate: Boolean = false): Result<SaveResult>
     suspend fun delete(id: Long): Result<Unit>
     suspend fun budget(category: String, cents: Long): Result<Unit>
+    suspend fun removeBudget(category: String): Result<Unit>
     suspend fun postDue(today: LocalDate): Result<Unit>
     suspend fun saveRule(rule: RecurringRule): Result<Unit>
     suspend fun activate(id: Long, active: Boolean): Result<Unit>

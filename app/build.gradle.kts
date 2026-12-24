@@ -60,6 +60,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // JVM unit tests have no AssetManager; expose the asset catalog on their classpath.
+    sourceSets.getByName("test").resources.srcDir("src/main/assets")
 }
 jacoco { toolVersion = "0.8.14" }
 ksp { arg("room.schemaLocation", file("schemas").absolutePath) }
@@ -105,4 +107,5 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation("androidx.core:core-splashscreen:1.0.1")
 }

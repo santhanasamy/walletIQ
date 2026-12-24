@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">WalletIQ</string>
+    <string name="splash_version">v%1$s</string>
 
     <!-- Sign In / Authentication -->
     <string name="signin_error_google_first">Sign in with Google first to set a passcode</string>
@@ -251,7 +252,15 @@
     <string name="ledger_delete_transaction">Delete transaction?</string>
     <string name="ledger_cannot_undo">This cannot be undone.</string>
     <string name="ledger_category_budgets">Category budgets</string>
-    <string name="ledger_set_budget">Set budget</string>
+    <string name="budget_monthly_subtitle">Monthly limits that repeat every month. Set them on a category, or on its subcategories.</string>
+    <string name="budget_set_label">Set</string>
+    <string name="budget_edit_desc">Edit budget for %1$s</string>
+    <plurals name="budget_children_set">
+        <item quantity="one">%1$d of %2$d set</item>
+        <item quantity="other">%1$d of %2$d set</item>
+    </plurals>
+    <string name="budget_expand_desc">Expand %1$s</string>
+    <string name="budget_collapse_desc">Collapse %1$s</string>
 
     <!-- Calendar -->
     <string name="ledger_calendar_day_spent">%1$s, %2$s spent</string>
@@ -267,7 +276,8 @@
     <string name="editor_choose_parent">Choose parent category</string>
     <string name="editor_under_parent">Under %1$s</string>
     <string name="editor_top_level">Top-level category</string>
-    <string name="editor_add_category_subcategory">Add category or subcategory</string>
+    <string name="editor_add_new_category">Add new Category</string>
+    <string name="editor_add_new_subcategory">Add new Sub-Category</string>
     <string name="editor_amount_label">Amount (%1$s)</string>
     <string name="editor_new_transaction">New transaction</string>
     <string name="editor_edit_transaction">Edit transaction</string>
@@ -300,6 +310,8 @@
     <string name="plan_end_date_optional">End date (optional)</string>
     <string name="plan_date_error">Enter a valid start date and an end date no earlier than the start.</string>
     <string name="plan_frequency">Frequency</string>
+    <string name="plan_budget_applies_monthly">Applies to every month.</string>
+    <string name="plan_remove_budget">Remove budget</string>
 
     <!-- Reports / Insights -->
     <string name="insights_reports">Reports</string>

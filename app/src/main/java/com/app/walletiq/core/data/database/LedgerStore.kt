@@ -7,7 +7,7 @@ import com.app.walletiq.core.data.database.ExpenseDatabase
 import com.app.walletiq.feature.reports.recurringDates
 import com.app.walletiq.core.model.categoryKey
 import com.app.walletiq.core.model.defaultCategories
-import com.app.walletiq.core.model.utilityCategories
+import com.app.walletiq.core.model.categoryCatalog
 import com.app.walletiq.core.model.defaultCategoryIcon
 import com.app.walletiq.core.model.isCategoryNameValid
 import com.app.walletiq.core.model.categoryGlyphs
@@ -79,7 +79,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   try {
    val key = categoryKey(name)
    if (key in deletedCategoryKeys()) {
-    val savedName = (defaultCategories + utilityCategories + customCategories()).firstOrNull { categoryKey(it) == key }
+    val savedName = (categoryCatalog.builtIn + customCategories()).firstOrNull { categoryKey(it) == key }
     if (savedName != null && savedName != name) return false
     database.delete("deleted_categories", "name_key=?", arrayOf(key))
     if (database.update("custom_categories", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("icon", icon) }, "name_key=? AND name=?", arrayOf(key, name)) == 0) {
@@ -108,7 +108,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   database.beginTransaction()
   try {
    changes.forEach { (old, updated) ->
-    if (old in defaultCategories || old in utilityCategories) {
+    if (old in categoryCatalog.builtIn) {
      database.insert("hidden_categories", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply { put("name", old) })
     }
     database.delete("custom_categories", "name_key=?", arrayOf(categoryKey(old)))
@@ -131,6 +131,26 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   val key = categoryKey(name)
      return writableDatabase.insert("custom_categories", SQLiteDatabase.CONFLICT_IGNORE, ContentValues().apply { put("name_key", key); put("name", name); put("icon", icon) }) != -1L
  }
+
+ fun ensureOtherChild(parent: String) {
+  val otherName = com.app.walletiq.core.model.otherChildOf(parent)
+  createCategory(otherName, "🏷️")
+  moveParentBudgetToOther(parent)
+ }
+
+ fun moveParentBudgetToOther(parent: String) {
+  val otherName = com.app.walletiq.core.model.otherChildOf(parent)
+  val parentBudget = budgets()[parent]
+  if (parentBudget != null && budgets()[otherName] == null) {
+   setBudget(otherName, parentBudget)
+  }
+  writableDatabase.delete("budgets", "category=?", arrayOf(parent))
+ }
+
+ fun removeBudget(category: String) {
+  writableDatabase.delete("budgets", "category=?", arrayOf(category))
+ }
+
  fun rules(): List<RecurringRule> =
   readableDatabase.query("SELECT id,cents,category,note,start_date,frequency,active,end_date,income,effective_on FROM recurring ORDER BY id DESC").use { c ->
    buildList {
@@ -248,7 +268,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
    val hidden = if (format >= 6) root.getJSONArray("hiddenCategories") else JSONArray()
    for (i in 0 until hidden.length()) {
     val name = hidden.getString(i)
-    require(name in defaultCategories || name in utilityCategories)
+    require(name in categoryCatalog.builtIn)
     db.insert("hidden_categories", SQLiteDatabase.CONFLICT_ABORT, ContentValues().apply { put("name", name) })
    }
    for (i in 0 until custom.length()) {

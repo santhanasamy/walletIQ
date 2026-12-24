@@ -1,0 +1,87 @@
+{
+  "fallback": "Other",
+  "categories": [
+    {
+      "name": "Groceries",
+      "icon": "Groceries",
+      "emoji": "🛒"
+    },
+    {
+      "name": "Housing",
+      "icon": "Housing",
+      "emoji": "🏠"
+    },
+    {
+      "name": "Utilities",
+      "icon": "Utilities",
+      "emoji": "🔌",
+      "children": [
+        {
+          "name": "Electric",
+          "icon": "Electric",
+          "emoji": "⚡"
+        },
+        {
+          "name": "Gas",
+          "icon": "Gas",
+          "emoji": "🔥"
+        },
+        {
+          "name": "Internet",
+          "icon": "Internet",
+          "emoji": "🌐"
+        },
+        {
+          "name": "Mobile",
+          "icon": "Mobile",
+          "emoji": "📱"
+        },
+        {
+          "name": "Water",
+          "icon": "Water",
+          "emoji": "💧"
+        },
+        {
+          "name": "Trash",
+          "icon": "Trash",
+          "emoji": "🗑️"
+        },
+        {
+          "name": "Other",
+          "icon": "Other",
+          "emoji": "🏷️"
+        }
+      ]
+    },
+    {
+      "name": "Dining",
+      "icon": "Food",
+      "emoji": "🍽️"
+    },
+    {
+      "name": "Transport",
+      "icon": "Transportation",
+      "emoji": "🚗"
+    },
+    {
+      "name": "Shopping",
+      "icon": "Shopping",
+      "emoji": "🛍️"
+    },
+    {
+      "name": "Health",
+      "icon": "Healthcare",
+      "emoji": "💊"
+    },
+    {
+      "name": "Entertainment",
+      "icon": "Entertainment",
+      "emoji": "🎬"
+    },
+    {
+      "name": "Other",
+      "icon": "Other",
+      "emoji": "🏷️"
+    }
+  ]
+}

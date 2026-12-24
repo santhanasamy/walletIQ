@@ -10,6 +10,7 @@ WalletIQ uses path data from the following Lucide icons:
 - Fingerprint (`AppGlyph.Fingerprint`)
 - Backup (`AppGlyph.Backup`)
 - Restore (`AppGlyph.Restore`)
+- Pencil (`AppGlyph.Edit`)
 - Location (`AppGlyph.Location`)
 - Utilities (`AppGlyph.Utilities`)
 - Gas (`AppGlyph.Gas`)

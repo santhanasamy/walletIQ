@@ -3,7 +3,7 @@ package com.app.walletiq
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.feature.budget.components.BudgetSection
 import com.app.walletiq.feature.budget.components.budgetSections
-import com.app.walletiq.feature.budget.components.utilityGlyph
+import com.app.walletiq.feature.categories.components.categoryGlyph
 import com.app.walletiq.feature.categories.orderedCategories
 import org.junit.Assert.*
 import org.junit.Test
@@ -97,22 +97,19 @@ class BudgetSectionsTest {
     }
 
     @Test
-    fun utilityGlyphMapsAllUtilities() {
-        assertEquals(AppGlyph.Utilities, utilityGlyph("Utilities"))
-        assertEquals(AppGlyph.Electric, utilityGlyph("Utilities › Electric"))
-        assertEquals(AppGlyph.Gas, utilityGlyph("Utilities › Gas"))
-        assertEquals(AppGlyph.Internet, utilityGlyph("Utilities › Internet"))
-        assertEquals(AppGlyph.Mobile, utilityGlyph("Utilities › Mobile"))
-        assertEquals(AppGlyph.Water, utilityGlyph("Utilities › Water"))
-        assertEquals(AppGlyph.Trash, utilityGlyph("Utilities › Trash"))
+    fun categoryGlyphMapsAllUtilities() {
+        assertEquals(AppGlyph.Utilities, categoryGlyph("Utilities"))
+        assertEquals(AppGlyph.Electric, categoryGlyph("Utilities › Electric"))
+        assertEquals(AppGlyph.Gas, categoryGlyph("Utilities › Gas"))
+        assertEquals(AppGlyph.Internet, categoryGlyph("Utilities › Internet"))
+        assertEquals(AppGlyph.Mobile, categoryGlyph("Utilities › Mobile"))
+        assertEquals(AppGlyph.Water, categoryGlyph("Utilities › Water"))
+        assertEquals(AppGlyph.Trash, categoryGlyph("Utilities › Trash"))
     }
 
     @Test
-    fun utilityGlyphReturnsNullForOthers() {
-        assertNull(utilityGlyph("Groceries"))
-        assertNull(utilityGlyph("Dining"))
-        assertNull(utilityGlyph("Transport"))
-        assertNull(utilityGlyph("CustomCategory"))
-        assertNull(utilityGlyph(""))
+    fun categoryGlyphNullForNonGlyphCategories() {
+        assertNull(categoryGlyph("Groceries"))
+        assertNull(categoryGlyph("Unknown"))
     }
 }

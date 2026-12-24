@@ -8,6 +8,7 @@ An offline personal finance app for Android 8.0 and newer, built with Kotlin, Je
 - **Transactions** supports search, expense and income entry, editing, duplicate review, and CSV export.
 - **Calendar** shows daily expense totals and a selected day's transactions. Start an expense from any selected date.
 - **Reports** offers one-, three-, six-, and twelve-month ranges, category distribution, monthly bars and trends, cash flow, budget versus actual, and the existing spending forecast.
+- **Budget** sets monthly limits that repeat every month. A limit is set either on a category or, for categories with subcategories, on each subcategory individually; spending booked directly to such a parent counts under its *Other* subcategory.
 - **Settings** groups appearance, security, data tools, budget and category management, recurring payments, and optional location reminders.
 
 The currency preference changes formatting without converting stored amounts. Monetary values use integer cents. Currency, colors, ordering, and appearance preferences are local to the installation. A JSON backup contains transactions, budgets, recurring schedules, and category definitions. It is readable plaintext. Restoring it replaces the stored financial data.

@@ -45,6 +45,7 @@ import java.time.LocalDate
 internal fun EntryDialog(
  categories: List<String>,
  onAddCategory: () -> Unit,
+ onAddSubcategory: () -> Unit,
  value: Draft,
  onEdit: (Draft) -> Unit,
  onDismiss: () -> Unit,
@@ -90,7 +91,7 @@ internal fun EntryDialog(
       if (!income) {
        Text(stringResource(R.string.editor_category), style = MaterialTheme.typography.titleMedium)
        CategoryGrid(category, categories) { onEdit(value.copy(category = it)) }
-       CategoryPicker(category, categories, onAddCategory) { onEdit(value.copy(category = it)) }
+       CategoryPicker(category, categories, onAddCategory, onAddSubcategory) { onEdit(value.copy(category = it)) }
       }
       OutlinedTextField(description, { onEdit(value.copy(description = it)) }, label = { Text(stringResource(R.string.editor_description_optional)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
       OutlinedTextField(note, { onEdit(value.copy(note = it)) }, label = { Text(stringResource(R.string.editor_notes_optional)) }, modifier = Modifier.fillMaxWidth())
@@ -115,6 +116,7 @@ private fun EntryDialogPreview() {
   EntryDialog(
    categories = defaultCategories,
    onAddCategory = {},
+   onAddSubcategory = {},
    value = Draft(null, "42.50", "Groceries", "Weekly shop", LocalDate.now().toString(), income = false, description = "Farmers market"),
    onEdit = {}, onDismiss = {}, onSave = {}
   )
@@ -128,6 +130,7 @@ private fun EntryDialogIncomeDarkPreview() {
   EntryDialog(
    categories = defaultCategories,
    onAddCategory = {},
+   onAddSubcategory = {},
    value = Draft(7L, "2400.00", "", "", LocalDate.now().withDayOfMonth(1).toString(), income = true, description = "Paycheck"),
    onEdit = {}, onDismiss = {}, onSave = {}
   )

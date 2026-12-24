@@ -7,11 +7,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import com.app.walletiq.feature.main.LedgerViewModel
 import com.app.walletiq.feature.transactioneditor.EditorViewModel
 import androidx.fragment.app.FragmentActivity
@@ -19,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.walletiq.feature.authentication.SignInViewModel
 import com.app.walletiq.feature.authentication.SecureApp
 import com.app.walletiq.feature.settings.SettingsViewModel
+import com.app.walletiq.feature.splash.SplashScreen
 import com.app.walletiq.core.designsystem.Appearance
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.LocalAppearance
@@ -41,6 +45,7 @@ class MainActivity : FragmentActivity() {
  private var suggestion by mutableStateOf<String?>(null)
 
  override fun onCreate(savedInstanceState: Bundle?) {
+  installSplashScreen()
   super.onCreate(savedInstanceState)
   enableEdgeToEdge(
    statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -67,10 +72,25 @@ class MainActivity : FragmentActivity() {
        useSystem = { settings.update { copy(system = true) } },
        selectPalette = { value -> settings.update { copy(palette = value.name) } }
    )) {
-    WalletIQTheme(night, palette) { SecureApp(this, signIn, ledger, editor, prefs, suggestion) {
-     suggestion = null
-     setIntent(Intent(this, MainActivity::class.java))
-    } }
+    WalletIQTheme(night, palette) {
+     var showSplash by rememberSaveable { mutableStateOf(true) }
+     val splashStartTime = rememberSaveable { android.os.SystemClock.elapsedRealtime() }
+     LaunchedEffect(Unit) {
+      if (showSplash) {
+       val elapsed = android.os.SystemClock.elapsedRealtime() - splashStartTime
+       delay((2000 - elapsed).coerceAtLeast(0))
+       showSplash = false
+      }
+     }
+     if (showSplash) {
+      SplashScreen(BuildConfig.VERSION_NAME)
+     } else {
+      SecureApp(this, signIn, ledger, editor, prefs, suggestion) {
+       suggestion = null
+       setIntent(Intent(this, MainActivity::class.java))
+      }
+     }
+    }
    }
   }
  }

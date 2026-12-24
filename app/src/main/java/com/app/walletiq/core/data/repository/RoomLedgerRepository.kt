@@ -8,12 +8,14 @@ import com.app.walletiq.core.data.database.BudgetRow
 import com.app.walletiq.core.data.database.EntryRow
 import com.app.walletiq.core.data.database.ExpenseDatabase
 import com.app.walletiq.core.model.defaultCategories
-import com.app.walletiq.core.model.utilityCategories
+import com.app.walletiq.core.model.categoryCatalog
 import com.app.walletiq.core.model.categoryKey
 import com.app.walletiq.core.model.isCategoryNameValid
 import com.app.walletiq.core.model.categoryGlyphs
 import com.app.walletiq.core.model.recurringIncomeFrequencies
 import com.app.walletiq.core.model.recurringExpenseFrequencies
+import com.app.walletiq.core.model.effectiveBudgets
+import com.app.walletiq.core.model.isBudgetable
 import java.time.LocalDate
 import java.util.concurrent.Callable
 import javax.inject.Inject
@@ -44,7 +46,7 @@ internal class RoomLedgerRepository @Inject constructor(
     private fun categories(): List<String> {
         val hidden = dao.hidden().toSet()
         val deleted = dao.deleted().toSet()
-        return ((defaultCategories + utilityCategories).filterNot { it in hidden } +
+        return (categoryCatalog.builtIn.filterNot { it in hidden } +
             dao.categories().map { it.name }).filterNot { categoryKey(it) in deleted }
     }
 
@@ -53,8 +55,9 @@ internal class RoomLedgerRepository @Inject constructor(
         "custom_categories", "hidden_categories", "deleted_categories"
     ).map {
         atomic {
-            Ledger(dao.entries(), dao.budgets().associate { it.category to it.cents },
-                dao.rules(), dao.occurrences(), categories(), dao.categories().associate { it.name to it.icon })
+            val cats = categories()
+            Ledger(dao.entries(), effectiveBudgets(dao.budgets().associate { it.category to it.cents }, cats),
+                dao.rules(), dao.occurrences(), cats, dao.categories().associate { it.name to it.icon })
         }
     }.distinctUntilChanged().catch { emit(Result.failure(it)) }
 
@@ -86,7 +89,13 @@ internal class RoomLedgerRepository @Inject constructor(
 
     override suspend fun budget(category: String, cents: Long) = atomic {
         require(category.isNotBlank() && cents >= 0)
+        require(isBudgetable(category, categories()))
         dao.setBudget(BudgetRow(category, cents))
+    }
+
+    override suspend fun removeBudget(category: String) = atomic {
+        require(category.isNotBlank())
+        store.removeBudget(category)
     }
 
     override suspend fun postDue(today: LocalDate) = atomic { store.generateDue(today) }
@@ -118,17 +127,28 @@ internal class RoomLedgerRepository @Inject constructor(
         val names = categories()
         require(isCategoryNameValid(name) && name == name.trim() && icon in categoryGlyphs)
         require(names.none { it != original && categoryKey(it) == categoryKey(name) })
-        if (" › " in name) require(name.substringBefore(" › ") in names)
-        if (original == null) check(store.createCategory(name, icon))
-        else {
+        if (original == null) {
+            check(store.createCategory(name, icon))
+        } else {
             require(original in names)
             check(store.renameCategory(original, name, icon, names, store.categoryIcons()))
+        }
+        if (" › " in name) {
+            val parent = name.substringBefore(" › ")
+            require(parent in names)
+            val hadNoChildren = names.none { it != original && it.startsWith("$parent › ") }
+            if (hadNoChildren && name != com.app.walletiq.core.model.otherChildOf(parent)) {
+                store.ensureOtherChild(parent)
+            } else if (hadNoChildren && name == com.app.walletiq.core.model.otherChildOf(parent)) {
+                store.moveParentBudgetToOther(parent)
+            }
         }
     }
 
     override suspend fun deleteCategory(name: String, replacement: String?) = atomic {
         val names = categories()
         require(name in names)
+        require(replacement == null || com.app.walletiq.core.model.isBudgetable(replacement, names))
         store.deleteCategory(name, names, replacement)
     }
 

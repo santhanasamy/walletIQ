@@ -7,13 +7,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.app.walletiq.R
+import com.app.walletiq.feature.categories.components.AddCategoryPills
 import com.app.walletiq.feature.categories.components.CategorySelectors
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
@@ -54,10 +54,11 @@ internal fun CategoryPicker(
  selected: String,
  categories: List<String>,
  onAddCategory: () -> Unit,
+ onAddSubcategory: () -> Unit,
  onChange: (String) -> Unit
 ) {
  CategorySelectors(selected, categories, onChange)
- TextButton(onClick = onAddCategory) { Text(stringResource(R.string.editor_add_category_subcategory)) }
+ AddCategoryPills(onAddCategory, onAddSubcategory)
 }
 
 @Composable

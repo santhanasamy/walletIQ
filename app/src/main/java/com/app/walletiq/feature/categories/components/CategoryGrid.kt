@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.model.selectionForParent
+import com.app.walletiq.core.model.selectorParents
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 
@@ -21,10 +23,10 @@ internal fun CategoryGrid(selected: String, categories: List<String>, onSelect: 
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        categories.filter { " › " !in it }.forEach { category ->
+        selectorParents(categories).forEach { category ->
             FilterChip(
                 selected.substringBefore(" › ") == category,
-                { onSelect(category) },
+                { onSelect(selectionForParent(category, categories)) },
                 { Text(category) },
                 leadingIcon = { CategoryMark(category, Modifier.size(26.dp)) })
         }

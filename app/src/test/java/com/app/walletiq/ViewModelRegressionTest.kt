@@ -229,4 +229,60 @@ class ViewModelRegressionTest {
             assertEquals("stop", expected.message)
         }
     }
+
+    @Test fun openBudgetPrefillsAmount() = runTest {
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Groceries", 45000L)
+        val draft = requireNotNull(plans.state.value)
+        assertEquals("450.00", draft.amount)
+        assertEquals(45000L, draft.existing)
+        assertEquals("Groceries", draft.category)
+        assertNull(draft.income)
+    }
+
+    @Test fun removeBudgetCallsRepositoryAndCloses() = runTest {
+        coEvery { repo.removeBudget("Groceries") } returns Result.success(Unit)
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Groceries", 45000L)
+        plans.removeBudget()
+        runCurrent()
+        assertNull(plans.state.value)
+        coVerify(exactly = 1) { repo.removeBudget("Groceries") }
+    }
+
+    @Test fun removeBudgetFailureShowsError() = runTest {
+        coEvery { repo.removeBudget("Groceries") } returns Result.failure(IllegalStateException())
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Groceries", 45000L)
+        plans.removeBudget()
+        runCurrent()
+        val draft = requireNotNull(plans.state.value)
+        assertEquals(UiText.Res(R.string.plan_error_save_failed), draft.error)
+    }
+
+    @Test fun zeroBudgetIsInvalidAndRemoveIsSeparate() = runTest {
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Groceries", 45000L)
+        plans.edit(plans.state.value!!.copy(amount = "0"))
+        assertFalse(plans.state.value!!.valid)
+        plans.save()
+        runCurrent()
+        coVerify(exactly = 0) { repo.budget(any(), any()) }
+        coVerify(exactly = 0) { repo.removeBudget(any()) }
+    }
+
+    @Test fun reportBudgetComparisonUsesRemappedSpending() {
+        val ledger = Ledger(
+            entries = listOf(Entry(1, 500, "Utilities", "note", "2026-12-15", false, "")),
+            budgets = mapOf("Utilities › Other" to 1000),
+            rules = emptyList(),
+            occurrences = emptyList(),
+            categories = listOf("Utilities", "Utilities › Electric", "Utilities › Other"),
+            icons = emptyMap()
+        )
+        val report = com.app.walletiq.feature.main.report(ledger, java.time.YearMonth.of(2026, 12), 1)
+        val utilitiesOtherComparison = report.comparisons.find { it.category == "Utilities › Other" }
+        assertNotNull(utilitiesOtherComparison)
+        assertEquals(500L, utilitiesOtherComparison!!.actual)
+    }
 }

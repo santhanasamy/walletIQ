@@ -59,17 +59,23 @@ private val oldIcons = listOf(
     "🌐"
 )
 
+internal fun markIconKey(assigned: String?, override: String?, category: String): String {
+    val leaf = category.substringAfterLast(" › ")
+    return assigned?.takeIf { it in financeIcons }
+        ?: oldIcons.indexOf(assigned).takeIf { it >= 0 }?.let { financeIcons[it] }
+        ?: override
+        ?: aliases[leaf]
+        ?: leaf
+}
+
 @Composable
 internal fun CategoryMark(
     category: String,
     modifier: Modifier = Modifier,
     override: String? = null
 ) {
-    val assigned = override ?: LocalCategoryIcons.current[category]
-    val leaf = category.substringAfterLast(" › ")
-    val icon = assigned?.takeIf { it in financeIcons }
-        ?: oldIcons.indexOf(assigned).takeIf { it >= 0 }?.let { financeIcons[it] }
-        ?: aliases[leaf] ?: leaf
+    val assigned = LocalCategoryIcons.current[category]
+    val icon = markIconKey(assigned, override, category)
     val index = financeIcons.indexOf(icon).coerceAtLeast(0)
     val color = swatches[categoryColors[category]?.mod(swatches.size) ?: (index % swatches.size)]
     Surface(modifier.size(36.dp), shape = CircleShape, color = color.copy(alpha = 0.16f)) {

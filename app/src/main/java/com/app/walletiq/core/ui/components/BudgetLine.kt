@@ -31,14 +31,15 @@ internal fun BudgetLine(
     showSpending: Boolean,
     threshold: Int = 80,
     leading: (@Composable () -> Unit)? = null,
-    title: String? = null
+    title: String? = null,
+    trailing: (@Composable () -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             leading?.invoke()
             Text(title ?: categoryTitle(category), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text(
+            if (trailing != null) trailing() else Text(
                 if (showSpending) dollars(used) else limit?.let(::dollars) ?: stringResource(R.string.ledger_budget_not_set),
                 color = if (limit == null && !showSpending) colors.onSurfaceVariant else colors.onSurface,
                 style = MaterialTheme.typography.bodyMedium

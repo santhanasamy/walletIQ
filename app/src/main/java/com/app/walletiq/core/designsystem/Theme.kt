@@ -5,8 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import com.app.walletiq.core.model.CategoryCatalogSource
 
 internal val Forest = Color(0xFF3945A4)
 private val Mint = Color(0xFFB7F6FA)
@@ -89,6 +92,10 @@ private val trackerTypography = defaultTypography.copy(
 
 @Composable
 internal fun WalletIQTheme(dark: Boolean = false, palette: ExpensePalette = ExpensePalette.Emerald, content: @Composable () -> Unit) {
+    // Preview never runs WalletIQApplication, so load the asset catalog here.
+    if (LocalInspectionMode.current && !CategoryCatalogSource.isInstalled) {
+        CategoryCatalogSource.install(LocalContext.current.assets)
+    }
     val appearance = LocalAppearance.current
     CompositionLocalProvider(LocalAppearance provides appearance.copy(dark = dark, palette = palette)) {
         MaterialTheme(colorScheme = themedColors(

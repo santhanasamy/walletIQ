@@ -36,7 +36,7 @@ private fun parsePath(d: String): Path =
 internal enum class AppGlyph {
     Overview, History, Reports, More, Add, Previous, Next, Options, Inflow, Outflow, Calendar, Settings, Alerts, Budget,
     Lock, Fingerprint, SignOut, Backup, Restore, Export, Currency, Category, Location,
-    Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye
+    Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit
 }
 
 @Composable
@@ -222,6 +222,10 @@ internal fun AppIcon(glyph: AppGlyph, modifier: Modifier = Modifier, description
                 AppGlyph.Eye -> {
                     drawPath(parsePath("M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"), color, style = pathStroke)
                     drawCircle(color, 3f, Offset(12f, 12f), style = stroke)
+                }
+                AppGlyph.Edit -> {
+                    drawPath(parsePath("M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"), color, style = pathStroke)
+                    drawPath(parsePath("M15 5l4 4"), color, style = pathStroke)
                 }
             }
         }

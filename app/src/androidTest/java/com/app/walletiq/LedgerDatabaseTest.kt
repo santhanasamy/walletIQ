@@ -90,6 +90,65 @@ class LedgerDatabaseTest {
         assertFalse("Coffee" in ledger.categories)
     }
 
+    @Test fun budgetOnParentWithChildrenFails() = runBlocking {
+        assertTrue(repo.budget("Utilities", 100).isFailure)
+        assertTrue(repo.budget("Utilities › Gas", 100).isSuccess)
+    }
+
+    @Test fun firstChildCreatesOtherAndMovesBudget() = runBlocking {
+        repo.saveCategory(null, "Pets", "Pets").getOrThrow()
+        repo.budget("Pets", 5000).getOrThrow()
+        repo.saveCategory(null, "Pets › Food", "Food").getOrThrow()
+        val ledger = withTimeout(10000) { repo.ledger.first().getOrThrow() }
+        assertTrue("Pets › Other" in ledger.categories)
+        assertEquals(5000L, ledger.budgets["Pets › Other"])
+        assertFalse("Pets" in ledger.budgets)
+    }
+
+    @Test fun secondChildDoesNotTouchOther() = runBlocking {
+        repo.saveCategory(null, "Pets", "Pets").getOrThrow()
+        repo.budget("Pets", 5000).getOrThrow()
+        repo.saveCategory(null, "Pets › Food", "Food").getOrThrow()
+        repo.budget("Pets › Other", 7000).getOrThrow()
+        repo.saveCategory(null, "Pets › Toys", "Gifts").getOrThrow()
+        val ledger = withTimeout(10000) { repo.ledger.first().getOrThrow() }
+        assertEquals(7000L, ledger.budgets["Pets › Other"])
+        assertEquals(1, ledger.categories.count { it == "Pets › Other" })
+    }
+
+    @Test fun firstChildNamedOtherCreatesOnlyOne() = runBlocking {
+        repo.saveCategory(null, "Kids", "Education").getOrThrow()
+        repo.budget("Kids", 5000).getOrThrow()
+        repo.saveCategory(null, "Kids › Other", "🏷️").getOrThrow()
+        val ledger = withTimeout(10000) { repo.ledger.first().getOrThrow() }
+        assertEquals(1, ledger.categories.count { it == "Kids › Other" })
+        assertEquals(5000L, ledger.budgets["Kids › Other"])
+        assertFalse("Kids" in ledger.budgets)
+    }
+
+    @Test fun renameIntoParentWithNoChildrenCreatesOther() = runBlocking {
+        repo.saveCategory(null, "Gifts", "Gifts").getOrThrow()
+        repo.saveCategory(null, "Cards", "Subscriptions").getOrThrow()
+        repo.saveCategory("Cards", "Gifts › Cards", "Subscriptions").getOrThrow()
+        val ledger = withTimeout(10000) { repo.ledger.first().getOrThrow() }
+        assertTrue("Gifts › Other" in ledger.categories)
+    }
+
+    @Test fun removeBudgetDeletesRow() = runBlocking {
+        repo.budget("Groceries", 100).getOrThrow()
+        repo.removeBudget("Groceries").getOrThrow()
+        val ledger = withTimeout(10000) { repo.ledger.first().getOrThrow() }
+        assertFalse("Groceries" in ledger.budgets)
+    }
+
+    @Test fun deleteCategoryWithParentReplacementFails() = runBlocking {
+        repo.saveCategory(null, "Pets", "Healthcare").getOrThrow()
+        repo.saveCategory(null, "Pets › Food", "Food").getOrThrow()
+        repo.saveCategory(null, "Toys", "Entertainment").getOrThrow()
+        val result = repo.deleteCategory("Toys", "Pets")
+        assertTrue(result.isFailure)
+    }
+
     @Test fun migratePopulatedVersionNine() {
         val name = "migration-${UUID.randomUUID()}.db"
         try {

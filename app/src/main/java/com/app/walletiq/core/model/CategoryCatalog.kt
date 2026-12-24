@@ -1,8 +1,117 @@
 ﻿package com.app.walletiq.core.model
 
+import android.content.res.AssetManager
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.util.Locale
 
-internal val defaultCategories = listOf("Groceries", "Housing", "Utilities", "Dining", "Transport", "Shopping", "Health", "Entertainment", "Other")
+@Serializable
+internal data class CatalogNode(
+    val name: String,
+    val icon: String,
+    val emoji: String,
+    val children: List<CatalogNode> = emptyList()
+)
+
+@Serializable
+internal data class CategoryCatalog(
+    val fallback: String,
+    val categories: List<CatalogNode>
+) {
+    val topLevel: List<String> by lazy {
+        categories.map { it.name }
+    }
+
+    val subcategories: List<String> by lazy {
+        categories.flatMap { parent ->
+            parent.children.map { child ->
+                "${parent.name} › ${child.name}"
+            }
+        }
+    }
+
+    val builtIn: List<String> by lazy {
+        topLevel + subcategories
+    }
+
+    private val emojiMap: Map<String, String> by lazy {
+        val map = mutableMapOf<String, String>()
+        categories.forEach { parent ->
+            map[parent.name] = parent.emoji
+            parent.children.forEach { child ->
+                map["${parent.name} › ${child.name}"] = child.emoji
+            }
+        }
+        map
+    }
+
+    private val iconKeyMap: Map<String, String> by lazy {
+        val map = mutableMapOf<String, String>()
+        categories.forEach { parent ->
+            map[parent.name] = parent.icon
+            parent.children.forEach { child ->
+                map["${parent.name} › ${child.name}"] = child.icon
+            }
+        }
+        map
+    }
+
+    fun defaultEmoji(name: String): String {
+        return emojiMap[name] ?: categories.find { it.name == fallback }?.emoji ?: "🏷️"
+    }
+
+    fun iconKey(name: String): String? {
+        return iconKeyMap[name]
+    }
+
+    companion object {
+        fun parse(json: String): CategoryCatalog {
+            val jsonParser = Json { ignoreUnknownKeys = true }
+            return jsonParser.decodeFromString(json)
+        }
+    }
+}
+
+/**
+ * Holds the built-in catalog read from `assets/categories.json`.
+ * The app installs it in `WalletIQApplication.onCreate`, and `WalletIQTheme` installs it for Compose
+ * Preview (Layoutlib serves assets but never runs the Application). Anything else that reaches the
+ * catalog first (HiltTestApplication, JVM unit tests) reads the same file from the classpath.
+ */
+internal object CategoryCatalogSource {
+    const val ASSET_FILE = "categories.json"
+
+    @Volatile private var catalog: CategoryCatalog? = null
+
+    val isInstalled: Boolean get() = catalog != null
+
+    fun install(assets: AssetManager) {
+        if (catalog != null) return
+        synchronized(this) {
+            if (catalog == null) {
+                catalog = assets.open(ASSET_FILE).bufferedReader(Charsets.UTF_8).use { CategoryCatalog.parse(it.readText()) }
+            }
+        }
+    }
+
+    fun get(): CategoryCatalog = catalog ?: synchronized(this) {
+        catalog ?: loadFromClasspath().also { catalog = it }
+    }
+
+    // APK: assets are zip entries under "assets/". Unit tests: src/main/assets is a test resource dir.
+    private fun loadFromClasspath(): CategoryCatalog {
+        val loader = CategoryCatalog::class.java.classLoader
+        val stream = listOf("assets/$ASSET_FILE", ASSET_FILE).firstNotNullOfOrNull { loader?.getResourceAsStream(it) }
+            ?: throw IllegalStateException("$ASSET_FILE not loaded; call CategoryCatalogSource.install(assets) first")
+        return stream.bufferedReader(Charsets.UTF_8).use { CategoryCatalog.parse(it.readText()) }
+    }
+}
+
+internal val categoryCatalog: CategoryCatalog get() = CategoryCatalogSource.get()
+
+internal val defaultCategories: List<String> get() = categoryCatalog.topLevel
+internal fun defaultCategoryIcon(category: String): String = categoryCatalog.defaultEmoji(category)
+
 internal fun categoryKey(name: String) = name.lowercase(Locale.ROOT)
 internal fun isCategoryNameValid(name: String) = name.isNotBlank() && name.none { it.isISOControl() || it == '\u2028' || it == '\u2029' }
 internal val recurringIncomeFrequencies = listOf("Daily", "Weekly", "Biweekly", "Monthly", "Yearly")
@@ -12,9 +121,6 @@ internal val financeIcons = listOf("Food", "Groceries", "Housing", "Mortgage", "
     "Transportation", "Fuel", "Healthcare", "Education", "Entertainment", "Travel", "Insurance", "Savings",
     "Gifts", "Pets", "Subscriptions")
 
-internal val utilityCategories = listOf("Electric", "Gas", "Internet", "Mobile", "Water", "Trash").map { "Utilities › $it" }
-private val builtInIcons = (listOf("Groceries", "Housing", "Utilities", "Dining", "Transport", "Shopping", "Health", "Entertainment", "Other") + utilityCategories)
-    .zip(listOf("🛒", "🏠", "🔌", "🍽️", "🚗", "🛍️", "💊", "🎬", "🏷️", "⚡", "🔥", "🌐", "📱", "💧", "🗑️")).toMap()
-internal fun defaultCategoryIcon(category: String): String = builtInIcons[category] ?: "🏷️"
-
-internal val categoryGlyphs = (builtInIcons.values + listOf("⛽", "☕", "🎁", "🐾", "✈️", "📚", "💳") + financeIcons).distinct()
+internal val categoryGlyphs: List<String> by lazy {
+    (categoryCatalog.builtIn.map { categoryCatalog.defaultEmoji(it) } + listOf("⛽", "☕", "🎁", "🐾", "✈️", "📚", "💳") + financeIcons).distinct()
+}

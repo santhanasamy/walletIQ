@@ -40,6 +40,8 @@ import com.app.walletiq.R
 import com.app.walletiq.dollars
 import com.app.walletiq.feature.categories.categoryTitle
 import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.model.selectionForParent
+import com.app.walletiq.core.model.selectorParents
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.feature.categories.LocalSettings
@@ -60,10 +62,10 @@ internal fun CategorySelectors(selected: String, categories: List<String>, onSel
                 ), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             DropdownMenu(parentsOpen, { parentsOpen = false }) {
-                categories.filter { " › " !in it }.forEach { name ->
+                selectorParents(categories).forEach { name ->
                     DropdownMenuItem(text = { Text(categoryTitle(name)) }, onClick = {
                         parentsOpen = false
-                        onSelect(name)
+                        onSelect(selectionForParent(name, categories))
                     })
                 }
             }
