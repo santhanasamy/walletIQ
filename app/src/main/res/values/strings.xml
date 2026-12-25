@@ -30,11 +30,46 @@
     <string name="signin_pin_warning">Your PIN stays on this device. Keep it safe; there is no PIN recovery.</string>
     <string name="signin_skip">Skip</string>
     <string name="signin_back">Back</string>
-    <string name="signin_link_google">Enter your passcode to link Google</string>
+    <string name="signin_link_google">Enter your passcode to link this account</string>
     <string name="signin_passcode_tip_title">Set a passcode too?</string>
     <string name="signin_passcode_tip_message">Set a passcode too, so you can unlock offline.</string>
     <string name="signin_setup_passcode">Set up passcode</string>
     <string name="signin_not_now">Not now</string>
+    <string name="signin_tagline">Your money, on your device</string>
+    <string name="signin_welcome_back">Welcome back</string>
+    <string name="signin_create_account_title">Create your account</string>
+    <string name="signin_email_label">Email</string>
+    <string name="signin_password_label">Password</string>
+    <string name="signin_password_confirm_label">Confirm password</string>
+    <string name="signin_password_show">Show password</string>
+    <string name="signin_password_hide">Hide password</string>
+    <string name="signin_password_hint">At least %1$d characters</string>
+    <string name="signin_forgot_password">Forgot password?</string>
+    <string name="signin_email_submit">Sign in</string>
+    <string name="signin_email_create">Create account</string>
+    <string name="signin_new_here">New to WalletIQ?</string>
+    <string name="signin_have_account">Already have an account?</string>
+    <string name="signin_switch_to_signup">Create account</string>
+    <string name="signin_switch_to_signin">Sign in</string>
+    <string name="signin_or_continue">or continue with</string>
+    <string name="signin_option_passcode">Passcode</string>
+    <string name="signin_option_google">Google</string>
+    <string name="signin_option_biometric">Biometric</string>
+    <string name="signin_notice_reset_sent">If an account exists for that email, a reset link is on its way.</string>
+    <string name="signin_error_invalid_email">Enter a valid email address</string>
+    <string name="signin_error_password_required">Enter your password</string>
+    <string name="signin_error_weak_password">Use a password of at least %1$d characters</string>
+    <string name="signin_error_password_mismatch">Passwords do not match</string>
+    <string name="signin_error_wrong_credentials">Email or password is incorrect</string>
+    <string name="signin_error_email_in_use">An account already exists for this email. Sign in instead.</string>
+    <string name="signin_error_too_many_attempts">Too many attempts. Wait a moment and try again.</string>
+    <string name="signin_error_email_generic">Sign-in failed. Try again.</string>
+    <string name="signin_error_email_unavailable">Email sign-in is unavailable</string>
+    <string name="signin_error_email_not_linked">This account isn\'t the one linked to WalletIQ on this device</string>
+    <string name="signin_error_email_first">Sign in with your email first to set a passcode</string>
+    <string name="signin_error_reset_needs_email">Enter your email above, then tap Forgot password</string>
+    <string name="signin_error_signup_linked">This device is already linked to an account. Sign in with that account.</string>
+    <string name="signin_error_biometric_unavailable">Set up a passcode and turn on biometrics in Settings to use this</string>
 
     <!-- Settings / PIN Management -->
     <string name="settings_passcode_set">Passcode set</string>
@@ -219,10 +254,10 @@
     <string name="ledger_spending_overview">Spending overview</string>
     <string name="ledger_recent_transactions">Recent transactions</string>
     <string name="ledger_view_all">View all</string>
-    <string name="ledger_no_transactions">No transactions this month.</string>
+    <string name="ledger_no_transactions">No transactions for this month</string>
     <string name="ledger_budget_progress">Budget progress</string>
     <string name="ledger_set_budget_prompt">Set a budget to track spending against your plan.</string>
-    <string name="ledger_no_spending">No spending for this period.</string>
+    <string name="ledger_no_spending">No spending in this period</string>
     <string name="ledger_spending_donut_desc">Spending donut. Select a category below to hear its value.</string>
     <string name="ledger_available_balance">Available balance</string>
     <string name="ledger_spending_vs_previous">%1$+.0f%% spending vs previous month</string>
@@ -234,8 +269,8 @@
     <string name="ledger_transactions_title">Transactions</string>
     <string name="ledger_search_transactions">Search transactions</string>
     <string name="ledger_export_csv">Export transactions to CSV</string>
-    <string name="ledger_no_transactions_yet">No transactions yet.</string>
-    <string name="ledger_no_matching">No matching transactions.</string>
+    <string name="ledger_no_transactions_yet">No transactions yet</string>
+    <string name="ledger_no_matching">No matching transactions</string>
     <string name="ledger_transaction_options">Options for %1$s transaction</string>
 
     <!-- Budget Display -->
@@ -276,7 +311,6 @@
     <string name="ledger_add_recurring_expense">Add recurring expense</string>
 
     <!-- Dialogs / Alerts -->
-    <string name="ledger_error_load_retry">Could not load transactions. Retry</string>
     <string name="ledger_budget_alerts">Budget alerts</string>
     <string name="ledger_no_alerts">No budget alerts for this month.</string>
     <string name="ledger_alert_item">%1$s · %2$s of %3$s</string>
@@ -293,7 +327,6 @@
     <string name="ledger_delete_schedule_title">Delete recurring schedule?</string>
     <string name="ledger_delete_schedule_message">Past payments stay in your transactions.</string>
     <string name="ledger_delete_schedule">Delete schedule</string>
-    <string name="ledger_no_transactions_date">No transactions</string>
     <string name="ledger_add_transaction">Add transaction</string>
     <string name="ledger_delete_transaction">Delete transaction?</string>
     <string name="ledger_cannot_undo">This cannot be undone.</string>
@@ -311,7 +344,7 @@
     <!-- Calendar -->
     <string name="ledger_calendar_day_spent">%1$s, %2$s spent</string>
     <string name="ledger_add_expense_date">Add expense for this date</string>
-    <string name="ledger_no_transactions_for_date">No transactions for this date.</string>
+    <string name="ledger_no_transactions_for_date">Nothing on this day</string>
 
     <!-- Transaction Editor Forms -->
     <string name="editor_pick_label">Pick %1$s</string>
@@ -379,7 +412,7 @@
     <string name="insights_expenses_amount">Expenses · %1$s</string>
     <string name="insights_budget_vs_actual">Budget versus actual</string>
     <string name="insights_budget_comparison_note">Monthly limits are compared with spending across the selected months.</string>
-    <string name="insights_no_budgets">No category budgets set.</string>
+    <string name="insights_no_budgets">No category budgets set</string>
     <string name="insights_spent_vs_budgeted">%1$s spent / %2$s budgeted</string>
     <string name="insights_over_budget">Over by %1$s</string>
     <string name="insights_bars">Bars</string>
@@ -398,7 +431,7 @@
     <string name="forecast_no_history">No completed months of expense history yet. The forecast uses recorded spending and scheduled payments.</string>
     <string name="forecast_history_one_month">The forecast adds recurring expenses to average other spending from the last completed month. If recorded other spending is higher, the forecast uses that amount.</string>
     <string name="forecast_history_multiple_months">The forecast adds recurring expenses to average other spending from the last %1$d completed months. If recorded other spending is higher, the forecast uses that amount.</string>
-    <string name="forecast_no_spending">No category spending estimated for this month.</string>
+    <string name="forecast_no_spending">No spending estimated for this month</string>
     <string name="forecast_breakdown">Recurring %1$s · Avg. other %2$s</string>
     <string name="forecast_recorded_other">Recorded other spending %1$s</string>
 
@@ -453,6 +486,23 @@
         <item quantity="one">Also delete the %1$d posted transaction</item>
         <item quantity="other">Also delete the %1$d posted transactions</item>
     </plurals>
-    <string name="recurring_expense_empty">No recurring expenses yet.</string>
-    <string name="recurring_income_empty">No recurring income yet.</string>
+    <string name="recurring_expense_empty">No recurring expenses yet</string>
+    <string name="recurring_income_empty">No recurring income yet</string>
+    <string name="recurring_expense_empty_hint">Use the button below to add rent, bills or subscriptions. WalletIQ schedules them for you.</string>
+    <string name="recurring_income_empty_hint">Use the button below to add a salary or other regular income.</string>
+    <string name="ledger_no_transactions_hint">Add an expense or income to see it here.</string>
+    <string name="ledger_no_spending_hint">Expenses you record for this period show up here.</string>
+    <string name="ledger_no_transactions_yet_hint">Add your first expense or income and it will appear here.</string>
+    <string name="ledger_no_matching_hint">Try a different word or clear the search.</string>
+    <string name="ledger_no_transactions_for_date_hint">Tap Add expense to record one for this day.</string>
+    <string name="places_empty">No place reminders yet</string>
+    <string name="places_empty_hint">Save a place and WalletIQ reminds you to log expenses when you get there.</string>
+    <string name="ledger_no_alerts_title">All within budget</string>
+    <string name="ledger_no_budgets_title">No budgets yet</string>
+    <string name="insights_no_budgets_hint">Set category budgets to compare them with what you spend.</string>
+    <string name="icons_no_results">No icons found</string>
+    <string name="common_no_results_hint">Try a different search.</string>
+    <string name="ledger_error_load_title">Couldn\'t load your data</string>
+    <string name="ledger_error_load_message">Something went wrong while reading your records. They are still safe on this device.</string>
+    <string name="ledger_error_retry">Try again</string>
 </resources>

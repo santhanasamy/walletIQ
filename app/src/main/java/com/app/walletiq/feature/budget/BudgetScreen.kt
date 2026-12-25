@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.budget
 
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.compose.foundation.layout.PaddingValues
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +54,17 @@ internal fun BudgetScreen(
 
     ScreenContent(insets) {
         MonthSwitcher(month, onMonthChange)
+        CategoryActionChips(
+            onReorder = if (!reorderMode) {{ reorderMode = true }} else null,
+            onAddCategory = onAddCategory,
+            onAddSubcategory = onAddSubcategory,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            reorderMode = reorderMode,
+            onReorderDone = { reorderMode = false },
+            searchExpanded = searchExpanded,
+            onSearchExpandedChange = { searchExpanded = it }
+        )
         PanelCard {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle(stringResource(R.string.ledger_category_budgets))
@@ -59,17 +72,6 @@ internal fun BudgetScreen(
                     stringResource(R.string.budget_monthly_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                CategoryActionChips(
-                    onReorder = if (!reorderMode) {{ reorderMode = true }} else null,
-                    onAddCategory = onAddCategory,
-                    onAddSubcategory = onAddSubcategory,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    reorderMode = reorderMode,
-                    onReorderDone = { reorderMode = false },
-                    searchExpanded = searchExpanded,
-                    onSearchExpandedChange = { searchExpanded = it }
                 )
 
                 if (reorderMode) {
@@ -83,7 +85,15 @@ internal fun BudgetScreen(
                     )
                 } else {
                     val filteredCategories = filterCategories(categories, searchQuery)
-                    BudgetCategoryList(filteredCategories, budgets, spending, threshold, onEditBudget)
+                    if (filteredCategories.isEmpty()) {
+                        EmptyState(
+                            glyph = AppGlyph.Search,
+                            title = stringResource(R.string.category_manage_no_results),
+                            message = if (searchQuery.isNotBlank()) stringResource(R.string.common_no_results_hint) else null
+                        )
+                    } else {
+                        BudgetCategoryList(filteredCategories, budgets, spending, threshold, onEditBudget)
+                    }
                 }
             }
         }

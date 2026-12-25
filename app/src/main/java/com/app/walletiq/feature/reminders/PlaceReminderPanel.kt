@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.reminders
 
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import android.Manifest.permission.*
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -60,6 +62,11 @@ internal fun PlaceReminderPanel(categories: List<String>) {
     PanelCard {
         SectionTitle(stringResource(R.string.places_title))
         Text(stringResource(R.string.places_description))
+        if (saved.isEmpty()) EmptyState(
+            glyph = AppGlyph.Location,
+            title = stringResource(R.string.places_empty),
+            message = stringResource(R.string.places_empty_hint)
+        )
         if (saved.none { it.home }) {
             Button(onClick = { savingHome = true; message = ""; adding = true }) { Text(stringResource(R.string.places_set_home)) }
         }

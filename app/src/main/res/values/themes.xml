@@ -7,8 +7,8 @@
     </style>
 
     <style name="Theme.WalletIQ.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#F5F4EE</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_wallet</item>
+        <item name="windowSplashScreenBackground">#047857</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_wallet_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.ExpenseTracker</item>
     </style>
 </resources>

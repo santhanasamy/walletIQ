@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.reports.components
 
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -91,7 +93,11 @@ internal fun SpendingReport(report: Report, onRange: (Int) -> Unit) {
         SectionTitle(stringResource(R.string.insights_budget_vs_actual))
         Text(stringResource(R.string.insights_budget_comparison_note), style = MaterialTheme.typography.bodySmall)
         if (report.comparisons.isEmpty()) {
-            Text(stringResource(R.string.insights_no_budgets))
+            EmptyState(
+                glyph = AppGlyph.Budget,
+                title = stringResource(R.string.insights_no_budgets),
+                message = stringResource(R.string.insights_no_budgets_hint)
+            )
         } else {
             // Convert BudgetComparison list to BudgetGroup (already parent-level from report())
             report.comparisons.forEachIndexed { index, (name, actual, limit) ->

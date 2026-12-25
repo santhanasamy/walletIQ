@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.home
 
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,7 +75,11 @@ internal fun HomeScreen(
                 Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.ledger_recent_transactions)) }
                 TextButton(onClick = onViewAll) { Text(stringResource(R.string.ledger_view_all)) }
             }
-            if (entries.isEmpty()) Text(stringResource(R.string.ledger_no_transactions), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (entries.isEmpty()) EmptyState(
+                glyph = AppGlyph.History,
+                title = stringResource(R.string.ledger_no_transactions),
+                message = stringResource(R.string.ledger_no_transactions_hint)
+            )
             entries.take(4).forEachIndexed { index, entry ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 TransactionRow(entry)
@@ -82,7 +88,11 @@ internal fun HomeScreen(
         PanelCard {
             SectionTitle(stringResource(R.string.ledger_budget_progress))
             if (budgets.isEmpty()) {
-                Text(stringResource(R.string.ledger_set_budget_prompt))
+                EmptyState(
+                    glyph = AppGlyph.Budget,
+                    title = stringResource(R.string.ledger_no_budgets_title),
+                    message = stringResource(R.string.ledger_set_budget_prompt)
+                )
             } else {
                 val remappedSpending = budgetSpending(spending, categories)
                 val groups = budgetGroups(budgets, remappedSpending, orderedCategories(categories), 1)

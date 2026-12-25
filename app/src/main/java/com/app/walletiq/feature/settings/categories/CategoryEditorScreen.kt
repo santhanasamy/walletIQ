@@ -1,5 +1,6 @@
 package com.app.walletiq.feature.settings.categories
 
+import com.app.walletiq.core.ui.components.EmptyState
 import android.content.res.Configuration
 import android.os.Parcelable
 import androidx.activity.compose.BackHandler
@@ -53,7 +54,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
@@ -295,14 +295,10 @@ internal fun CategoryEditorScreen(
             } ?: emptyList()
 
             if (icons.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.category_manage_no_results),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyState(
+                    glyph = AppGlyph.Search,
+                    title = stringResource(R.string.icons_no_results),
+                    message = if (iconSearchQuery.isNotBlank()) stringResource(R.string.common_no_results_hint) else null
                 )
             } else {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {

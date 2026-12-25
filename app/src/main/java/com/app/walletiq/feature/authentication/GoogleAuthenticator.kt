@@ -15,7 +15,12 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -44,6 +49,21 @@ internal fun mapSignInFailure(e: Throwable): GoogleSignInResult = when (e) {
     else -> GoogleSignInResult.Error(UiText.Res(R.string.signin_error_generic))
 }
 
+/**
+ * Maps an email/password failure to a result. Wrong email and wrong password share one message,
+ * so the screen never reveals which emails have accounts. Rethrows coroutine cancellation.
+ */
+internal fun mapEmailFailure(e: Throwable): GoogleSignInResult = when (e) {
+    is CancellationException -> throw e
+    is FirebaseAuthWeakPasswordException -> GoogleSignInResult.Error(weakPasswordMessage())
+    is FirebaseAuthUserCollisionException -> GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_in_use))
+    is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException ->
+        GoogleSignInResult.Error(UiText.Res(R.string.signin_error_wrong_credentials))
+    is FirebaseTooManyRequestsException -> GoogleSignInResult.Error(UiText.Res(R.string.signin_error_too_many_attempts))
+    is FirebaseNetworkException, is IOException -> GoogleSignInResult.Network
+    else -> GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_generic))
+}
+
 /** Who is signed in with Google, for the Settings profile header. Never stored by the app. */
 internal data class GoogleProfile(val name: String?, val email: String?, val photoUrl: String?)
 
@@ -53,6 +73,16 @@ internal interface GoogleAuthenticator {
     fun signOut()
     fun currentUid(): String?
     fun currentProfile(): GoogleProfile? = null
+
+    /** Email/password needs Firebase but not the Google web client id. */
+    val emailAvailable: Boolean get() = available
+
+    /** Signs in with email and password, or creates the account when [create] is true. */
+    suspend fun signInWithEmail(email: String, password: String, create: Boolean): GoogleSignInResult =
+        GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_unavailable))
+
+    /** Sends a password reset email. Returns null when it was sent, otherwise the error to show. */
+    suspend fun sendPasswordReset(email: String): UiText? = UiText.Res(R.string.signin_error_email_unavailable)
 }
 
 internal class FirebaseGoogleAuthenticator @Inject constructor(
@@ -120,18 +150,62 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
         }
     }
 
+    /** Firebase itself is set up. Sessions (email or Google) only need this. */
+    private val firebaseReady: Boolean
+        get() = FirebaseApp.getApps(context).isNotEmpty()
+
+    override val emailAvailable: Boolean
+        get() = firebaseReady
+
+    override suspend fun signInWithEmail(email: String, password: String, create: Boolean): GoogleSignInResult {
+        if (!emailAvailable) return GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_unavailable))
+        return try {
+            val result = if (create) auth.createUserWithEmailAndPassword(email, password).await()
+            else auth.signInWithEmailAndPassword(email, password).await()
+            val user = result.user ?: throw IllegalStateException("Firebase returned no user")
+            GoogleSignInResult.Success(user.uid, user.displayName)
+        } catch (e: Throwable) {
+            if (e !is CancellationException) {
+                Log.w(TAG, "Email sign-in failed: ${e.javaClass.simpleName}")
+                // Expected user-side failures are not crashes.
+                if (e !is FirebaseAuthInvalidCredentialsException && e !is FirebaseAuthInvalidUserException &&
+                    e !is FirebaseAuthUserCollisionException && e !is FirebaseNetworkException &&
+                    e !is FirebaseTooManyRequestsException && e !is IOException) {
+                    FirebaseCrashlytics.getInstance().recordException(e)
+                }
+            }
+            mapEmailFailure(e)
+        }
+    }
+
+    override suspend fun sendPasswordReset(email: String): UiText? {
+        if (!emailAvailable) return UiText.Res(R.string.signin_error_email_unavailable)
+        return try {
+            auth.sendPasswordResetEmail(email).await()
+            null
+        } catch (e: Throwable) {
+            when (e) {
+                is CancellationException -> throw e
+                // Unknown emails get the same "sent" answer, so the screen never confirms an account exists.
+                is FirebaseAuthInvalidUserException -> null
+                is FirebaseNetworkException, is IOException -> UiText.Res(R.string.signin_error_no_internet)
+                else -> UiText.Res(R.string.signin_error_email_generic)
+            }
+        }
+    }
+
     override fun signOut() {
-        if (available) {
+        if (firebaseReady) {
             auth.signOut()
         }
     }
 
     override fun currentUid(): String? {
-        return if (available) auth.currentUser?.uid else null
+        return if (firebaseReady) auth.currentUser?.uid else null
     }
 
     override fun currentProfile(): GoogleProfile? {
-        val user = (if (available) auth.currentUser else null) ?: return null
+        val user = (if (firebaseReady) auth.currentUser else null) ?: return null
         return GoogleProfile(user.displayName, user.email, user.photoUrl?.toString())
     }
 }

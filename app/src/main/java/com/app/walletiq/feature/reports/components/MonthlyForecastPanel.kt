@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.reports.components
 
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -72,7 +74,7 @@ internal fun MonthlyForecastPanel(currentMonth: YearMonth, forecasts: List<Month
             Text(explanation, color = colors.onSurfaceVariant, style = typography.bodySmall)
 
             val positive = forecast.categories.filter { it.projectedCents.signum() > 0 }
-            if (positive.isEmpty()) Text(stringResource(R.string.forecast_no_spending), style = typography.bodySmall)
+            if (positive.isEmpty()) EmptyState(glyph = AppGlyph.Reports, title = stringResource(R.string.forecast_no_spending))
             if (positive.isNotEmpty()) DisplayChart("forecast", positive.map {
                 ChartValue(categoryTitle(it.category), it.projectedCents.toDouble(), money(it.projectedCents))
             })

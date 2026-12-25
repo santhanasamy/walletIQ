@@ -1,5 +1,8 @@
 ﻿package com.app.walletiq.feature.transactions
 
+import com.app.walletiq.core.ui.components.EmptyStateSize
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.app.walletiq.Entry
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.SectionTitle
-import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.ledgerContentPadding
@@ -62,9 +64,13 @@ internal fun TransactionsScreen(
         }
         if (matches.isEmpty()) {
             item {
-                PanelCard {
-                    Text(stringResource(if (search.isBlank()) R.string.ledger_no_transactions_yet else R.string.ledger_no_matching))
-                }
+                val searching = search.isNotBlank()
+                EmptyState(
+                    glyph = if (searching) AppGlyph.Search else AppGlyph.History,
+                    title = stringResource(if (searching) R.string.ledger_no_matching else R.string.ledger_no_transactions_yet),
+                    message = stringResource(if (searching) R.string.ledger_no_matching_hint else R.string.ledger_no_transactions_yet_hint),
+                    size = EmptyStateSize.Page
+                )
             }
         }
         items(matches, key = { it.id }) { entry ->

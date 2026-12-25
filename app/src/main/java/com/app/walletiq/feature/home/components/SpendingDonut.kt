@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.home.components
 
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,7 +48,14 @@ internal fun SpendingDonut(spending: Map<String, Long>) {
     }.mapValues { (_, entries) -> entries.sumOf { it.value } }
 
     val data = parentSpending.filterValues { it > 0 }.toList().sortedByDescending { it.second }
-    if (data.isEmpty()) { Text(stringResource(R.string.ledger_no_spending)); return }
+    if (data.isEmpty()) {
+        EmptyState(
+            glyph = AppGlyph.Reports,
+            title = stringResource(R.string.ledger_no_spending),
+            message = stringResource(R.string.ledger_no_spending_hint)
+        )
+        return
+    }
     val total = data.sumOf { it.second.toDouble() }
     val hues = accents
     var selected by remember(data) { mutableIntStateOf(-1) }

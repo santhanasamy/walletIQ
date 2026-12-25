@@ -1,5 +1,9 @@
 ﻿package com.app.walletiq.feature.calendar
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -40,11 +44,18 @@ internal fun CalendarScreen(
         PanelCard {
             SectionTitle(day.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault())))
             val dailyEntries = daily[day.toString()].orEmpty()
-            if (dailyEntries.isEmpty()) Text(stringResource(R.string.ledger_no_transactions_for_date))
+            if (dailyEntries.isEmpty()) EmptyState(
+                glyph = AppGlyph.Calendar,
+                title = stringResource(R.string.ledger_no_transactions_for_date),
+                message = stringResource(R.string.ledger_no_transactions_for_date_hint)
+            )
             dailyEntries.forEach { item ->
                 TransactionRow(item, onEdit = { onEdit(item) }, onDelete = { onDelete(item) })
             }
-            Button(onClick = { onAddForDay(day.toString()) }) { Text(stringResource(R.string.ledger_add_expense_date)) }
+            Button(
+                onClick = { onAddForDay(day.toString()) },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) { Text(stringResource(R.string.ledger_add_expense_date)) }
         }
     }
 }

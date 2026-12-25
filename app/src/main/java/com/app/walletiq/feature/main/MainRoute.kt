@@ -1,5 +1,9 @@
 ﻿package com.app.walletiq.feature.main
 
+import androidx.compose.foundation.layout.padding
+import com.app.walletiq.core.ui.components.EmptyStateTone
+import com.app.walletiq.core.ui.components.EmptyStateSize
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,8 +84,16 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    return
   }
   LedgerState.Error -> {
-   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    Button(onClick = vm::retry) { Text(stringResource(R.string.ledger_error_load_retry)) }
+   Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    EmptyState(
+     glyph = AppGlyph.Alerts,
+     title = stringResource(R.string.ledger_error_load_title),
+     message = stringResource(R.string.ledger_error_load_message),
+     size = EmptyStateSize.Page,
+     tone = EmptyStateTone.Error,
+     actionLabel = stringResource(R.string.ledger_error_retry),
+     onAction = vm::retry
+    )
    }
    return
   }
@@ -272,7 +283,15 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  if (alertsVisible) AlertDialog(
   onDismissRequest = { alertsVisible = false }, title = { Text(stringResource(R.string.ledger_budget_alerts)) },
   text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-   if (warnings.isEmpty()) Text(stringResource(R.string.ledger_no_alerts))
+   if (warnings.isEmpty() && budgets.isEmpty()) EmptyState(
+    glyph = AppGlyph.Budget,
+    title = stringResource(R.string.ledger_no_budgets_title),
+    message = stringResource(R.string.ledger_set_budget_prompt)
+   ) else if (warnings.isEmpty()) EmptyState(
+    glyph = AppGlyph.Check,
+    title = stringResource(R.string.ledger_no_alerts_title),
+    message = stringResource(R.string.ledger_no_alerts)
+   )
    warnings.forEach { (name, pair) ->
     val (spent, limit) = pair
     Text(stringResource(R.string.ledger_alert_item, name, dollars(spent), dollars(limit)))
@@ -351,7 +370,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    title = { Text(day.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))) },
    text = {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-     if (dayEntries.isEmpty()) Text(stringResource(R.string.ledger_no_transactions_date))
+     if (dayEntries.isEmpty()) EmptyState(
+      glyph = AppGlyph.Calendar,
+      title = stringResource(R.string.ledger_no_transactions_for_date),
+      message = stringResource(R.string.ledger_no_transactions_for_date_hint)
+     )
      dayEntries.forEach { TransactionRow(it) }
     }
    },

@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.settings.categories
 
+import com.app.walletiq.core.ui.components.EmptyStateSize
+import com.app.walletiq.core.ui.components.EmptyState
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -184,7 +186,12 @@ internal fun ManageCategoriesScreen(
             }
 
             if (filteredIncome.isEmpty()) {
-                Text(stringResource(R.string.category_manage_no_results))
+                EmptyState(
+                    glyph = AppGlyph.Search,
+                    title = stringResource(R.string.category_manage_no_results),
+                    message = if (searchQuery.isNotBlank()) stringResource(R.string.common_no_results_hint) else null,
+                    size = EmptyStateSize.Page
+                )
             } else {
                 CategoryCardsList(
                     topLevelCategories = filteredIncome,
@@ -233,7 +240,12 @@ internal fun ManageCategoriesScreen(
             }
 
             if (filteredTopLevel.isEmpty()) {
-                Text(stringResource(R.string.category_manage_no_results))
+                EmptyState(
+                    glyph = AppGlyph.Search,
+                    title = stringResource(R.string.category_manage_no_results),
+                    message = if (searchQuery.isNotBlank()) stringResource(R.string.common_no_results_hint) else null,
+                    size = EmptyStateSize.Page
+                )
             } else {
                 if (reorderMode) {
                     ReorderableCategoryList(

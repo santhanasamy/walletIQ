@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WalletIQ mark: a "smart wallet".
+  - Three gold bars rise out of the wallet like a growth chart (insight).
+  - The strap's clasp is a small budget donut with a gold wedge.
+  - A four-point sparkle stands for the "IQ".
+  The pocket line and the gap around the strap are cut out, so whatever sits behind (brand colour, launcher
+  background) shows through and the mark fits every palette. 108 x 108 adaptive-icon grid; the group
+  is scaled so all artwork stays inside the launcher safe zone (radius 33 around the centre).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+
+        <!-- Growth bars, tucked behind the wallet's top edge (they end above the pocket line). -->
+        <path
+            android:fillColor="#FCD34D"
+            android:pathData="M40,37 A4,4 0 0 1 44,41 V49 H36 V41 A4,4 0 0 1 40,37 Z" />
+        <path
+            android:fillColor="#F6B93B"
+            android:pathData="M52,30 A4,4 0 0 1 56,34 V49 H48 V34 A4,4 0 0 1 52,30 Z" />
+        <path
+            android:fillColor="#F59E0B"
+            android:pathData="M64,23 A4,4 0 0 1 68,27 V49 H60 V27 A4,4 0 0 1 64,23 Z" />
+
+        <!-- Sparkle. -->
+        <path
+            android:fillColor="#FDE68A"
+            android:pathData="M77,24 Q78,30.2 84,31 Q78,31.8 77,38 Q76,31.8 70,31 Q76,30.2 77,24 Z" />
+
+        <!-- Wallet body. Holes: a pocket line, and a "C" slot that opens to the right edge for the strap. -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M36,46 H70 A10,10 0 0 1 80,56 V72 A10,10 0 0 1 70,82 H36 A10,10 0 0 1 26,72 V56 A10,10 0 0 1 36,46 Z
+                M33,52.5 H54 A1.4,1.4 0 0 1 54,55.3 H33 A1.4,1.4 0 0 1 33,52.5 Z
+                M66,58 H79.8 V78 H66 A10,10 0 0 1 56,68 A10,10 0 0 1 66,58 Z" />
+
+        <!-- Strap: sits in the slot with a thin gap, its rounded end standing past the wallet edge. -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M66,60.5 H78.5 A7.5,7.5 0 0 1 86,68 A7.5,7.5 0 0 1 78.5,75.5 H66 A7.5,7.5 0 0 1 58.5,68 A7.5,7.5 0 0 1 66,60.5 Z" />
+
+        <!-- Clasp: a tiny budget donut, gold wedge on a light ring. -->
+        <path
+            android:fillColor="#FDE68A"
+            android:fillType="evenOdd"
+            android:pathData="M67,68 m-4.6,0 a4.6,4.6 0 1 1 9.2,0 a4.6,4.6 0 1 1 -9.2,0 Z
+                M67,68 m-2,0 a2,2 0 1 1 4,0 a2,2 0 1 1 -4,0 Z" />
+        <path
+            android:fillColor="#F59E0B"
+            android:pathData="M67,63.4 A4.6,4.6 0 0 1 71.6,68 H69 A2,2 0 0 0 67,66 Z" />
+    </group>
+</vector>

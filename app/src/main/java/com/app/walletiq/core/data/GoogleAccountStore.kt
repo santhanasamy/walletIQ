@@ -12,13 +12,18 @@ internal class GoogleAccountStore @Inject constructor(@ApplicationContext contex
 
     fun linked() = prefs.contains("google_uid_hash")
 
-    fun link(uid: String) {
+    /** Links [uid] as this device's account. [provider] is [PROVIDER_GOOGLE] or [PROVIDER_EMAIL]. */
+    fun link(uid: String, provider: String = PROVIDER_GOOGLE) {
         val salt = ByteArray(24).also { SecureRandom().nextBytes(it) }
         prefs.edit()
             .putString("google_uid_salt", Base64.getEncoder().encodeToString(salt))
             .putString("google_uid_hash", hashUid(uid, salt))
+            .putString("account_provider", provider)
             .apply()
     }
+
+    /** True when the linked account signed in with email and password. Older links have no provider and are Google. */
+    fun linkedWithEmail() = prefs.getString("account_provider", null) == PROVIDER_EMAIL
 
     fun matches(uid: String): Boolean {
         val salt = prefs.getString("google_uid_salt", null) ?: return false
@@ -34,6 +39,9 @@ internal class GoogleAccountStore @Inject constructor(@ApplicationContext contex
     }
 
     companion object {
+        const val PROVIDER_GOOGLE = "google"
+        const val PROVIDER_EMAIL = "password"
+
         internal fun hashUid(uid: String, salt: ByteArray): String {
             val digest = MessageDigest.getInstance("SHA-256")
             digest.update(salt)

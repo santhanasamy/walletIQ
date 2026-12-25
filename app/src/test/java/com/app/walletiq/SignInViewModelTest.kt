@@ -40,18 +40,21 @@ class SignInViewModelTest {
         pinConfigured: Boolean = false,
         googleLinked: Boolean = false,
         googleAvailable: Boolean = true,
-        tipShown: Boolean = false
+        tipShown: Boolean = false,
+        emailLinked: Boolean = false
     ) {
         every { pins.configured() } returns pinConfigured
         every { pins.verify(any()) } returns false
         every { pins.verify("1234") } returns true
         every { pins.set(any()) } just Runs
         every { google.linked() } returns googleLinked
+        every { google.linkedWithEmail() } returns emailLinked
         every { google.matches(any()) } returns false
         every { google.matches("u1") } returns googleLinked
         every { google.tipShown() } returns tipShown
         every { google.markTipShown() } just Runs
         every { google.link(any()) } just Runs
+        every { google.link(any(), any()) } just Runs
         authenticator = FakeAuthenticator(googleAvailable, GoogleSignInResult.Success("u1", "User"))
         vm = SignInViewModel(pins, google, authenticator, dispatcher)
     }
@@ -574,6 +577,351 @@ class SignInViewModelTest {
         assertFalse(vm.state.value.unlocked)
         assertEquals(SignInMode.Choice, vm.state.value.mode)
     }
+
+    // Email/password authentication tests
+
+    @Test
+    fun emailInvalidEmailShowsError() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.setEmail("notanemail")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_invalid_email), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun emailEmptyPasswordShowsError() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.setEmail("test@example.com")
+        vm.setPassword("")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_password_required), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun emailSignUpShortPasswordShowsError() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.toggleSignUp()
+        vm.setEmail("test@example.com")
+        vm.setPassword("12345")
+        vm.setPasswordConfirm("12345")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(weakPasswordMessage(), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun emailSignUpPasswordMismatchShowsError() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.toggleSignUp()
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.setPasswordConfirm("password456")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_password_mismatch), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun emailUnavailableShowsError() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, googleAvailable = false)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_email_unavailable), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun firstEmailSignInOnFreshDeviceLinksAndShowsPasscodeTip() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = false)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(SignInMode.PasscodeTip, vm.state.value.mode)
+        assertFalse(vm.state.value.unlocked)
+        verify(exactly = 1) { google.link("u2", "password") }
+        assertEquals("test@example.com", authenticator.lastEmail)
+        assertEquals("password123", authenticator.lastPassword)
+        assertEquals(false, authenticator.lastCreate)
+    }
+
+    @Test
+    fun emailSignInMatchingLinkedUidUnlocks() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
+        every { google.matches("u2") } returns true
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.unlocked)
+        verify(exactly = 0) { google.link(any(), any()) }
+    }
+
+    @Test
+    fun emailSignInMismatchedUidSignsOutAndShowsError() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
+        every { google.matches("u2") } returns false
+        every { google.matches("u1") } returns true
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.unlocked)
+        assertEquals(1, authenticator.signOutCount)
+        assertEquals(UiText.Res(R.string.signin_error_email_not_linked), vm.state.value.message)
+    }
+
+    @Test
+    fun emailSignInPinSetButNotLinkedShowsLinkConfirm() = runTest {
+        createVm(pinConfigured = true, googleLinked = false)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(SignInMode.LinkConfirm, vm.state.value.mode)
+        assertFalse(vm.state.value.unlocked)
+        verify(exactly = 0) { google.link(any(), any()) }
+    }
+
+    @Test
+    fun emailSignInLinkConfirmCorrectPinLinksWithProviderEmail() = runTest {
+        createVm(pinConfigured = true, googleLinked = false)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(SignInMode.LinkConfirm, vm.state.value.mode)
+        vm.enter("1234")
+        advanceUntilIdle()
+        verify(exactly = 1) { google.link("u2", "password") }
+        assertTrue(vm.state.value.unlocked)
+    }
+
+    @Test
+    fun emailLinkedDeviceNoPinShowPasscodeDoesNotStartGoogle() = runTest {
+        createVm(pinConfigured = false, googleLinked = true, emailLinked = true)
+        vm.showPasscode(activity)
+        advanceUntilIdle()
+        assertEquals(0, authenticator.signInCount)
+        assertEquals(UiText.Res(R.string.signin_error_email_first), vm.state.value.message)
+        assertEquals(SignInMode.Choice, vm.state.value.mode)
+    }
+
+    @Test
+    fun emailLinkedDeviceShowPasscodeThenSignInGoesToSetupWithCanSkip() = runTest {
+        createVm(pinConfigured = false, googleLinked = true, emailLinked = true)
+        vm.showPasscode(activity)
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_email_first), vm.state.value.message)
+        // Now sign in with email
+        every { google.matches("u2") } returns true
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(SignInMode.Passcode, vm.state.value.mode)
+        assertFalse(vm.state.value.configured)
+        assertTrue(vm.state.value.canSkipSetup)
+    }
+
+    @Test
+    fun emailPasswordAndConfirmClearedAfterSubmit() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = true)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.setPasswordConfirm("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals("", vm.state.value.password)
+        assertEquals("", vm.state.value.passwordConfirm)
+    }
+
+    @Test
+    fun emailBusyResetAfterSubmit() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = true)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        assertTrue(vm.state.value.emailBusy)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.emailBusy)
+    }
+
+    @Test
+    fun toggleSignUpClearsPasswordsAndMessages() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.setPasswordConfirm("password123")
+        vm.toggleSignUp()
+        assertEquals("", vm.state.value.password)
+        assertEquals("", vm.state.value.passwordConfirm)
+        assertTrue(vm.state.value.signUp)
+        assertNull(vm.state.value.message)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun resetPasswordSuccessSetsNotice() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        authenticator.nextResetError = null
+        vm.setEmail("test@example.com")
+        vm.resetPassword()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_notice_reset_sent), vm.state.value.notice)
+        assertNull(vm.state.value.message)
+        assertEquals(1, authenticator.resetCount)
+    }
+
+    @Test
+    fun resetPasswordFailureSetsMessage() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        authenticator.nextResetError = UiText.Res(R.string.signin_error_no_internet)
+        vm.setEmail("test@example.com")
+        vm.resetPassword()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_no_internet), vm.state.value.message)
+        assertNull(vm.state.value.notice)
+    }
+
+    @Test
+    fun resetPasswordInvalidEmailShowsError() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.setEmail("notanemail")
+        vm.resetPassword()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_reset_needs_email), vm.state.value.message)
+        assertEquals(0, authenticator.resetCount)
+    }
+
+    @Test
+    fun signOutDuringEmailSignInKeepsAppLocked() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
+        every { google.matches("u2") } returns true
+        val deferred = CompletableDeferred<GoogleSignInResult>()
+        authenticator.emailDeferred = deferred
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        assertTrue(vm.state.value.emailBusy)
+        vm.signOut()
+        assertFalse(vm.state.value.unlocked)
+        assertFalse(vm.state.value.emailBusy)
+        deferred.complete(GoogleSignInResult.Success("u2", null))
+        advanceUntilIdle()
+        assertFalse(vm.state.value.unlocked)
+        assertEquals(SignInMode.Choice, vm.state.value.mode)
+    }
+
+    @Test
+    fun googleFlowStillLinksWithProviderGoogle() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = false)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        verify(exactly = 1) { google.link("u1", "google") }
+    }
+
+    @Test
+    fun emailSignInIgnoredWhileBusy() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
+        every { google.matches("u2") } returns true
+        val deferred = CompletableDeferred<GoogleSignInResult>()
+        authenticator.emailDeferred = deferred
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(1, authenticator.emailSignInCount)
+        deferred.complete(GoogleSignInResult.Success("u2", null))
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun emailSignUpCallsAuthenticatorWithCreateTrue() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = true)
+        vm.toggleSignUp()
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.setPasswordConfirm("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(true, authenticator.lastCreate)
+    }
+
+    @Test
+    fun emailSignInCallsAuthenticatorWithCreateFalse() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = true)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("test@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(false, authenticator.lastCreate)
+    }
+
+    @Test
+    fun emailTrimsWhitespace() = runTest {
+        createVm(pinConfigured = false, googleLinked = false, tipShown = true)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        vm.setEmail("  test@example.com  ")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals("test@example.com", authenticator.lastEmail)
+    }
+
+    @Test
+    fun linkedDeviceCannotSwitchToSignUp() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        assertTrue(vm.state.value.deviceLinked)
+        vm.toggleSignUp()
+        assertFalse(vm.state.value.signUp)
+        assertEquals(UiText.Res(R.string.signin_error_signup_linked), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun linkedDeviceRejectsSignUpWithoutCallingFirebase() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        vm.toggleSignUp()
+        assertTrue(vm.state.value.signUp)
+        // Another account gets linked while the form is open (e.g. state restored after linking).
+        every { google.linked() } returns true
+        vm.setEmail("new@example.com")
+        vm.setPassword("password123")
+        vm.setPasswordConfirm("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_error_signup_linked), vm.state.value.message)
+        assertEquals(0, authenticator.emailSignInCount)
+    }
+
+    @Test
+    fun unlinkedDeviceOffersSignUp() = runTest {
+        createVm(pinConfigured = false, googleLinked = false)
+        assertFalse(vm.state.value.deviceLinked)
+        vm.toggleSignUp()
+        assertTrue(vm.state.value.signUp)
+    }
 }
 
 internal class FakeAuthenticator(
@@ -584,6 +932,14 @@ internal class FakeAuthenticator(
     internal var signOutCount = 0
     internal var deferred: CompletableDeferred<GoogleSignInResult>? = null
     internal var currentUidValue: String? = null
+    internal var emailSignInCount = 0
+    internal var resetCount = 0
+    internal var emailDeferred: CompletableDeferred<GoogleSignInResult>? = null
+    internal var nextEmailResult: GoogleSignInResult = GoogleSignInResult.Success("u2", null)
+    internal var nextResetError: UiText? = null
+    internal var lastEmail: String? = null
+    internal var lastPassword: String? = null
+    internal var lastCreate: Boolean? = null
 
     override suspend fun signIn(activity: Activity): GoogleSignInResult {
         signInCount++
@@ -593,6 +949,28 @@ internal class FakeAuthenticator(
             currentUidValue = result.uid
         }
         return result
+    }
+
+    override val emailAvailable: Boolean
+        get() = available
+
+    override suspend fun signInWithEmail(email: String, password: String, create: Boolean): GoogleSignInResult {
+        emailSignInCount++
+        lastEmail = email
+        lastPassword = password
+        lastCreate = create
+        val result = emailDeferred?.await() ?: nextEmailResult
+        // Model Firebase behavior: successful sign-in creates a session
+        if (result is GoogleSignInResult.Success) {
+            currentUidValue = result.uid
+        }
+        return result
+    }
+
+    override suspend fun sendPasswordReset(email: String): UiText? {
+        resetCount++
+        lastEmail = email
+        return nextResetError
     }
 
     override fun signOut() {

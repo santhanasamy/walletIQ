@@ -1,5 +1,7 @@
 ﻿package com.app.walletiq.feature.settings.recurring
 
+import com.app.walletiq.core.ui.components.EmptyStateSize
+import com.app.walletiq.core.ui.components.EmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +55,8 @@ private fun RecurringSection(
 ) {
  val context = androidx.compose.ui.platform.LocalContext.current
  val incomeLabel = stringResource(R.string.ledger_income)
- Column {
+ // Chart card, empty state and rule cards share one rhythm with the rest of the page.
+ Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
   val values = matching.map { it.rule }.filter { it.active && it.cents > 0 }.map { rule ->
    val title = if (rule.note.isNotBlank()) rule.note else if (income) {
     val isKnownIncomeType = rule.category.isNotBlank() && categoryCatalog.incomeTypes.contains(rule.category)
@@ -67,11 +70,11 @@ private fun RecurringSection(
    }
   }
   if (matching.isEmpty()) {
-   Text(
-    stringResource(if (income) R.string.recurring_income_empty else R.string.recurring_expense_empty),
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.fillMaxWidth()
+   EmptyState(
+    glyph = if (income) AppGlyph.Inflow else AppGlyph.Calendar,
+    title = stringResource(if (income) R.string.recurring_income_empty else R.string.recurring_expense_empty),
+    message = stringResource(if (income) R.string.recurring_income_empty_hint else R.string.recurring_expense_empty_hint),
+    size = EmptyStateSize.Page
    )
   }
   matching.forEach { (rule, next, _) ->
