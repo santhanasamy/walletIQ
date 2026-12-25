@@ -45,6 +45,13 @@ internal data class HiddenRow(@PrimaryKey val name: String)
 @Entity(tableName = "deleted_categories")
 internal data class DeletedRow(@PrimaryKey @ColumnInfo(name = "name_key") val key: String)
 
+@Entity(tableName = "category_icons")
+internal data class CategoryIconRow(
+    @PrimaryKey @ColumnInfo(name = "name_key") val key: String,
+    val name: String,
+    val icon: String
+)
+
 @Dao
 internal interface LedgerDao {
     @Query("SELECT * FROM entries ORDER BY date DESC, id DESC")
@@ -79,20 +86,27 @@ internal interface LedgerDao {
 
 @Database(
     entities = [EntryRow::class, RuleRow::class, OccurrenceRow::class, BudgetRow::class,
-        CategoryRow::class, HiddenRow::class, DeletedRow::class],
-    version = 10, exportSchema = true
+        CategoryRow::class, HiddenRow::class, DeletedRow::class, CategoryIconRow::class],
+    version = 11, exportSchema = true
 )
 internal abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun ledger(): LedgerDao
 
     companion object {
-        val migrations = (1..9).map { version ->
-            object : Migration(version, 10) {
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                upgradeToV11(db)
+            }
+        }
+
+        val migrations = ((1..9).map { version ->
+            object : Migration(version, 11) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     upgradeLegacy(db, version)
+                    upgradeToV11(db)
                 }
             }
-        }.toTypedArray()
+        } + MIGRATION_10_11).toTypedArray()
     }
 }
 
@@ -142,3 +156,219 @@ private fun createRecurring(db: SupportSQLiteDatabase) {
 private fun createCustomCategories(db: SupportSQLiteDatabase) {
     db.execSQL("CREATE TABLE custom_categories (name_key TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT '🏷️')")
 }
+
+private fun upgradeToV11(db: SupportSQLiteDatabase) {
+    // Create category_icons table
+    db.execSQL("""
+        CREATE TABLE IF NOT EXISTS category_icons (
+            name_key TEXT PRIMARY KEY NOT NULL,
+            name TEXT NOT NULL,
+            icon TEXT NOT NULL
+        )
+    """.trimIndent())
+
+    // Use shared rename mapping from core.model
+    val renames = categoryRenamePairs
+
+    // New built-in categories that might collide with custom categories (case-insensitive)
+    // Exclude rename targets like "eat out" (from "Dining" → "Eat Out")
+    val renameTargets = renames.values.map { categoryKey(it) }.toSet()
+    val newBuiltIns = setOf(
+        "travel", "pets", "insurance", "fitness", "subscriptions", "personal care",
+        "home maintenance"
+    ) - renameTargets
+
+    db.beginTransaction()
+    try {
+        // De-duplicate custom categories that collide with new built-ins (case-insensitive)
+        // But preserve rename targets (e.g., existing custom "Eat Out" when "Dining" → "Eat Out")
+        val customToDelete = mutableListOf<String>()
+        db.query("SELECT name_key, name FROM custom_categories").use { cursor ->
+            while (cursor.moveToNext()) {
+                val key = cursor.getString(0)
+                val name = cursor.getString(1)
+                if (key in newBuiltIns) {
+                    customToDelete.add(key)
+                    // Rewrite entries/recurring/budgets from case variant to built-in canonical name
+                    val canonicalName = categoryCatalog.builtIn.firstOrNull { categoryKey(it) == key }
+                    if (canonicalName != null && canonicalName != name) {
+                        db.execSQL("UPDATE entries SET category=? WHERE category=? AND income=0", arrayOf(canonicalName, name))
+                        db.execSQL("UPDATE recurring SET category=? WHERE category=? AND income=0", arrayOf(canonicalName, name))
+                        db.execSQL("UPDATE budgets SET category=? WHERE category=?", arrayOf(canonicalName, name))
+                    }
+                }
+            }
+        }
+        customToDelete.forEach { key ->
+            db.execSQL("DELETE FROM custom_categories WHERE name_key=?", arrayOf(key))
+        }
+
+        // Apply category renames
+        renames.forEach { (oldName, newName) ->
+            val oldKey = categoryKey(oldName)
+            val newKey = categoryKey(newName)
+
+            // Rename in entries (income=0) - both exact match and children
+            if (!oldName.contains(" › ")) {
+                // This is a parent category - rename it and all children in one pass
+                db.execSQL(
+                    "UPDATE entries SET category = CASE " +
+                    "WHEN category = ? THEN ? " +
+                    "WHEN substr(category, 1, ?) = ? THEN ? || substr(category, ?) " +
+                    "ELSE category END " +
+                    "WHERE (category = ? OR substr(category, 1, ?) = ?) AND income=0",
+                    arrayOf(
+                        oldName, newName,  // exact match case
+                        oldName.length + 3, "$oldName › ", newName + " › ", oldName.length + 4,  // child case
+                        oldName, oldName.length + 3, "$oldName › "  // where clause
+                    )
+                )
+            } else {
+                // Child category - just rename exact match
+                db.execSQL("UPDATE entries SET category=? WHERE category=? AND income=0", arrayOf(newName, oldName))
+            }
+
+            // Rename in recurring (income=0) - both exact match and children
+            if (!oldName.contains(" › ")) {
+                db.execSQL(
+                    "UPDATE recurring SET category = CASE " +
+                    "WHEN category = ? THEN ? " +
+                    "WHEN substr(category, 1, ?) = ? THEN ? || substr(category, ?) " +
+                    "ELSE category END " +
+                    "WHERE (category = ? OR substr(category, 1, ?) = ?) AND income=0",
+                    arrayOf(
+                        oldName, newName,
+                        oldName.length + 3, "$oldName › ", newName + " › ", oldName.length + 4,
+                        oldName, oldName.length + 3, "$oldName › "
+                    )
+                )
+            } else {
+                db.execSQL("UPDATE recurring SET category=? WHERE category=? AND income=0", arrayOf(newName, oldName))
+            }
+
+            // Budgets: keep existing target or sum
+            val oldBudget = db.query("SELECT cents FROM budgets WHERE category=?", arrayOf(oldName)).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) else null
+            }
+            val newBudget = db.query("SELECT cents FROM budgets WHERE category=?", arrayOf(newName)).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) else null
+            }
+
+            if (oldBudget != null) {
+                if (newBudget != null) {
+                    // Keep existing target, delete old
+                    db.execSQL("DELETE FROM budgets WHERE category=?", arrayOf(oldName))
+                } else {
+                    // Just rename
+                    db.execSQL("UPDATE budgets SET category=? WHERE category=?", arrayOf(newName, oldName))
+                }
+            }
+
+            // Also rename custom children of this parent in budgets
+            if (!oldName.contains(" › ")) {
+                // Get all child budgets and rename them
+                val childBudgets = mutableListOf<Pair<String, String>>()
+                db.query("SELECT category FROM budgets WHERE substr(category, 1, ?) = ?",
+                    arrayOf(oldName.length + 3, "$oldName › ")).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val oldChild = cursor.getString(0)
+                        val childSuffix = oldChild.substring(oldName.length + 3)
+                        val newChild = "$newName › $childSuffix"
+                        childBudgets.add(oldChild to newChild)
+                    }
+                }
+                childBudgets.forEach { (oldChild, newChild) ->
+                    // Check if target exists
+                    val targetExists = db.query("SELECT 1 FROM budgets WHERE category=?", arrayOf(newChild)).use { it.moveToFirst() }
+                    if (targetExists) {
+                        db.execSQL("DELETE FROM budgets WHERE category=?", arrayOf(oldChild))
+                    } else {
+                        db.execSQL("UPDATE budgets SET category=? WHERE category=?", arrayOf(newChild, oldChild))
+                    }
+                }
+            }
+
+            // Rename in hidden_categories - only if oldName exists
+            db.execSQL("INSERT OR IGNORE INTO hidden_categories (name) SELECT ? FROM hidden_categories WHERE name=?",
+                arrayOf(newName, oldName))
+            db.execSQL("DELETE FROM hidden_categories WHERE name=?", arrayOf(oldName))
+
+            // Rename in deleted_categories - only if oldKey exists
+            db.execSQL("INSERT OR IGNORE INTO deleted_categories (name_key) SELECT ? FROM deleted_categories WHERE name_key=?",
+                arrayOf(newKey, oldKey))
+            db.execSQL("DELETE FROM deleted_categories WHERE name_key=?", arrayOf(oldKey))
+
+            // Rename in custom_categories - only if oldKey exists
+            db.execSQL(
+                "INSERT OR IGNORE INTO custom_categories (name_key, name, icon) " +
+                "SELECT ?, ?, icon FROM custom_categories WHERE name_key=?",
+                arrayOf(newKey, newName, oldKey)
+            )
+            db.execSQL("DELETE FROM custom_categories WHERE name_key=?", arrayOf(oldKey))
+
+            // Also rename custom children of this parent in custom_categories
+            if (!oldName.contains(" › ")) {
+                val childCategories = mutableListOf<Triple<String, String, String>>()
+                val childPrefix = "$oldKey › "
+                db.query("SELECT name_key, name, icon FROM custom_categories WHERE substr(name_key, 1, ?) = ?",
+                    arrayOf(childPrefix.length, childPrefix)).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val oldChildKey = cursor.getString(0)
+                        val oldChildName = cursor.getString(1)
+                        val icon = cursor.getString(2)
+                        val childSuffix = oldChildName.substring(oldName.length + 3)
+                        val newChildName = "$newName › $childSuffix"
+                        val newChildKey = categoryKey(newChildName)
+                        childCategories.add(Triple(newChildKey, newChildName, icon))
+                    }
+                }
+                childCategories.forEach { (newChildKey, newChildName, icon) ->
+                    db.execSQL("INSERT OR IGNORE INTO custom_categories (name_key, name, icon) VALUES (?, ?, ?)",
+                        arrayOf(newChildKey, newChildName, icon))
+                }
+                // Delete old children
+                db.execSQL("DELETE FROM custom_categories WHERE substr(name_key, 1, ?) = ?",
+                    arrayOf(childPrefix.length, childPrefix))
+            }
+
+            // Rename in category_icons - only if oldKey exists
+            db.execSQL(
+                "INSERT OR IGNORE INTO category_icons (name_key, name, icon) " +
+                "SELECT ?, ?, icon FROM category_icons WHERE name_key=?",
+                arrayOf(newKey, newName, oldKey)
+            )
+            db.execSQL("DELETE FROM category_icons WHERE name_key=?", arrayOf(oldKey))
+
+            // Also rename custom children of this parent in category_icons
+            if (!oldName.contains(" › ")) {
+                val childIcons = mutableListOf<Triple<String, String, String>>()
+                val childPrefix = "$oldKey › "
+                db.query("SELECT name_key, name, icon FROM category_icons WHERE substr(name_key, 1, ?) = ?",
+                    arrayOf(childPrefix.length, childPrefix)).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val oldChildKey = cursor.getString(0)
+                        val oldChildName = cursor.getString(1)
+                        val icon = cursor.getString(2)
+                        val childSuffix = oldChildName.substring(oldName.length + 3)
+                        val newChildName = "$newName › $childSuffix"
+                        val newChildKey = categoryKey(newChildName)
+                        childIcons.add(Triple(newChildKey, newChildName, icon))
+                    }
+                }
+                childIcons.forEach { (newChildKey, newChildName, icon) ->
+                    db.execSQL("INSERT OR IGNORE INTO category_icons (name_key, name, icon) VALUES (?, ?, ?)",
+                        arrayOf(newChildKey, newChildName, icon))
+                }
+                // Delete old children
+                db.execSQL("DELETE FROM category_icons WHERE substr(name_key, 1, ?) = ?",
+                    arrayOf(childPrefix.length, childPrefix))
+            }
+        }
+
+        db.setTransactionSuccessful()
+    } finally {
+        db.endTransaction()
+    }
+}
+
+private fun categoryKey(name: String): String = name.lowercase(java.util.Locale.US)

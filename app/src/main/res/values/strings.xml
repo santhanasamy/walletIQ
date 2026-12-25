@@ -52,6 +52,7 @@
     <string name="settings_display_currency_label">Display currency</string>
     <string name="settings_currency_notice">Currency changes the display unit. Existing amounts keep their values.</string>
     <string name="settings_default_category_label">Default expense category</string>
+    <string name="settings_manage_categories">Manage Categories</string>
     <string name="settings_budget_threshold">Budget alert threshold</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_light">Light</string>
@@ -122,11 +123,15 @@
     <string name="category_error_invalid_name">Enter a single-line category name.</string>
     <string name="category_error_duplicate">This category already exists.</string>
     <string name="category_error_save">Could not save. Check the name and parent and try again.</string>
+    <string name="category_error_empty_name">Category name cannot be empty</string>
+    <string name="category_error_separator">Category name cannot contain ›</string>
+    <string name="category_error_invalid_icon">Invalid icon</string>
     <string name="category_saved_reminder">Category saved. Check your location reminders.</string>
     <string name="category_theme">Theme</string>
     <string name="category_choose_icon">Choose icon</string>
     <string name="category_icons_title">Category icons</string>
     <string name="category_search_icons">Search icons</string>
+    <string name="category_search_hint">Search categories</string>
     <string name="category_select">Select category</string>
     <string name="category_no_subcategory">No subcategory</string>
     <string name="picker_label_category">Category</string>
@@ -142,6 +147,8 @@
     <string name="category_color">Category color</string>
     <string name="category_move_up">Move up</string>
     <string name="category_move_down">Move down</string>
+    <string name="category_move_left">Move left</string>
+    <string name="category_move_right">Move right</string>
     <string name="category_palette_indigo">Indigo</string>
     <string name="category_palette_emerald">Emerald</string>
     <string name="category_palette_amber">Amber</string>
@@ -149,6 +156,31 @@
     <string name="category_palette_slate">Slate</string>
     <string name="category_palette_ocean">Ocean</string>
     <string name="category_palette_rose">Rose</string>
+    <string name="category_manage_expense">Expense</string>
+    <string name="category_manage_income">Income</string>
+    <string name="category_manage_search">Search categories</string>
+    <string name="category_manage_no_results">No categories found</string>
+    <string name="category_manage_new">New category</string>
+    <string name="category_add_new">Add New Category</string>
+    <string name="category_add_subcategory">Add Sub-Category</string>
+    <string name="category_manage_add_subcategory">Add sub-category</string>
+    <string name="category_manage_custom_tag">Custom</string>
+    <string name="category_manage_edit_title">Edit Category</string>
+    <string name="category_manage_name_locked">Built-in names can\'t be changed</string>
+    <string name="category_manage_reset_icon">Reset to default icon</string>
+    <string name="category_manage_custom_icons">Custom icons</string>
+    <string name="category_edit_title">Edit category</string>
+    <string name="category_new_title">New category</string>
+    <string name="category_new_subcategory_title">New sub-category</string>
+    <string name="category_edit_income_type_title">Edit income type</string>
+    <string name="category_new_income_type_title">New income type</string>
+    <string name="category_parent_label">in %1$s</string>
+    <string name="category_icons_category_pack">Category icons</string>
+    <string name="category_icons_custom_pack">Custom icons</string>
+    <string name="category_reorder">Reorder</string>
+    <string name="category_reorder_done">Done</string>
+    <string name="category_reorder_hint">Drag ≡ to reorder</string>
+    <string name="category_reorder_drag_handle">Drag to reorder</string>
 
     <!-- Transaction Editor -->
     <string name="editor_transaction_saved">Transaction saved</string>
@@ -163,6 +195,10 @@
     <string name="plan_frequency_monthly">Monthly</string>
     <string name="plan_frequency_quarterly">Quarterly</string>
     <string name="plan_frequency_yearly">Yearly</string>
+    <string name="plan_overallocation_title">Over-allocated budget</string>
+    <string name="plan_overallocation_message">%1$s will be over-allocated by %2$s. Sub-categories total %3$s and the %1$s budget is %4$s. Save anyway?</string>
+    <string name="plan_overallocation_save_anyway">Save anyway</string>
+    <string name="plan_overallocation_cancel">Cancel</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_home">Home</string>
@@ -208,14 +244,12 @@
     <string name="ledger_budget_spent">%1$s spent</string>
 
     <!-- Settings Page / Tools -->
-    <string name="ledger_back_to_settings">Back to settings</string>
     <string name="ledger_settings_title">Settings</string>
     <string name="ledger_data_management">Data management</string>
     <string name="ledger_save_backup">Save JSON backup</string>
     <string name="ledger_restore_backup">Restore JSON backup</string>
     <string name="ledger_export_csv_button">Export CSV</string>
     <string name="ledger_preferences">Preferences</string>
-    <string name="ledger_category_management">Category management</string>
     <string name="ledger_recurring_payments">Recurring payments</string>
     <string name="ledger_location_reminders">Location reminders</string>
 
@@ -284,7 +318,9 @@
     <string name="editor_edit_category">Edit category</string>
     <string name="editor_add_subcategory">Add subcategory</string>
     <string name="editor_add_category">Add category</string>
+    <string name="editor_name_section">Name</string>
     <string name="editor_category_name">Category name</string>
+    <string name="editor_subcategory_name_label">Sub-category name</string>
     <string name="editor_choose_parent">Choose parent category</string>
     <string name="editor_top_level">Top-level category</string>
     <string name="editor_add_new_category">Add new Category</string>
@@ -301,7 +337,10 @@
     <string name="editor_category">Category</string>
     <string name="editor_description_optional">Description (optional)</string>
     <string name="editor_notes_optional">Notes (optional)</string>
+    <string name="editor_income_type">Income type</string>
+    <string name="editor_quick_notes">Quick notes</string>
     <string name="editor_save_transaction">Save transaction</string>
+    <string name="editor_add_another">Add another</string>
     <string name="editor_save_and_add_another">Save and add another</string>
     <string name="editor_duplicate_title">Possible duplicate</string>
     <string name="editor_duplicate_message">A transaction for %1$s already exists on %2$s.</string>
@@ -342,6 +381,7 @@
     <string name="insights_budget_comparison_note">Monthly limits are compared with spending across the selected months.</string>
     <string name="insights_no_budgets">No category budgets set.</string>
     <string name="insights_spent_vs_budgeted">%1$s spent / %2$s budgeted</string>
+    <string name="insights_over_budget">Over by %1$s</string>
     <string name="insights_bars">Bars</string>
     <string name="insights_trend">Trend</string>
     <string name="insights_monthly_chart_desc">Monthly chart. Use Previous month and Next month to reveal values.</string>
@@ -376,5 +416,43 @@
     <string name="common_edit">Edit</string>
     <string name="common_delete">Delete</string>
     <string name="common_close">Close</string>
+    <string name="common_search">Search</string>
+    <string name="common_clear">Clear</string>
     <string name="common_separator"> · </string>
+
+    <!-- Budget parent rollup -->
+    <plurals name="budget_children_over">
+        <item quantity="one">%1$d over</item>
+        <item quantity="other">%1$d over</item>
+    </plurals>
+    <string name="budget_not_budgeted">Not budgeted: %1$s</string>
+    <string name="budget_unallocated">Unallocated: %1$s</string>
+    <string name="budget_over_allocated">Over-allocated by %1$s</string>
+    <string name="budget_spent_of_limit">%1$s of %2$s</string>
+
+    <!-- Recurring payments full-screen editor -->
+    <string name="recurring_new_expense_title">New recurring expense</string>
+    <string name="recurring_new_income_title">New recurring income</string>
+    <string name="recurring_edit_expense_title">Edit recurring expense</string>
+    <string name="recurring_edit_income_title">Edit recurring income</string>
+    <plurals name="recurring_posted_count">
+        <item quantity="one">%1$d payment already posted by this schedule.</item>
+        <item quantity="other">%1$d payments already posted by this schedule.</item>
+    </plurals>
+    <string name="recurring_edit_info">Changes apply to upcoming payments. Already-posted transactions keep their values unless you choose to update them; ones you edited by hand are never changed.</string>
+    <string name="recurring_schedule_change_info">Schedule changes start from today; past payments are not re-created or removed.</string>
+    <plurals name="recurring_update_posted">
+        <item quantity="one">Also update the %1$d posted transaction</item>
+        <item quantity="other">Also update the %1$d posted transactions</item>
+    </plurals>
+    <plurals name="recurring_delete_posted_message">
+        <item quantity="one">%1$d transaction already posted by this schedule stays in your history.</item>
+        <item quantity="other">%1$d transactions already posted by this schedule stay in your history.</item>
+    </plurals>
+    <plurals name="recurring_delete_posted_option">
+        <item quantity="one">Also delete the %1$d posted transaction</item>
+        <item quantity="other">Also delete the %1$d posted transactions</item>
+    </plurals>
+    <string name="recurring_expense_empty">No recurring expenses yet.</string>
+    <string name="recurring_income_empty">No recurring income yet.</string>
 </resources>

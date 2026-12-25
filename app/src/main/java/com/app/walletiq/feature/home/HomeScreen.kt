@@ -24,9 +24,12 @@ import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.designsystem.MonthSwitcher
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.ui.components.TransactionRow
-import com.app.walletiq.core.ui.components.BudgetLine
+import com.app.walletiq.core.ui.components.BudgetGroupRow
 import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.model.budgetGroups
+import com.app.walletiq.core.model.budgetSpending
 import com.app.walletiq.dollars
+import com.app.walletiq.feature.categories.orderedCategories
 import com.app.walletiq.feature.home.components.HomeGreeting
 import com.app.walletiq.feature.home.components.HomeQuickActions
 import com.app.walletiq.feature.home.components.MonthlyBalance
@@ -78,9 +81,16 @@ internal fun HomeScreen(
         }
         PanelCard {
             SectionTitle(stringResource(R.string.ledger_budget_progress))
-            if (budgets.isEmpty()) Text(stringResource(R.string.ledger_set_budget_prompt))
-            categories.filter { it in budgets }.forEach { name ->
-                BudgetLine(name, used[name] ?: 0L, budgets[name], false, threshold)
+            if (budgets.isEmpty()) {
+                Text(stringResource(R.string.ledger_set_budget_prompt))
+            } else {
+                val remappedSpending = budgetSpending(spending, categories)
+                val groups = budgetGroups(budgets, remappedSpending, orderedCategories(categories), 1)
+                // Hide parents with no child budgets (limit == 0)
+                groups.filter { it.limit > 0 }.forEachIndexed { index, group ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    BudgetGroupRow(group = group, threshold = threshold)
+                }
             }
             TextButton(onClick = onBudgets) { Text(stringResource(R.string.ledger_manage_budgets)) }
         }
@@ -95,13 +105,13 @@ private fun HomeScreenPreview() {
     val month = YearMonth.now()
     val entries = listOf(
         Entry(1, 12580, "Groceries", "Weekly shop", month.atDay(8).toString(), false),
-        Entry(2, 3875, "Dining", "Dinner", month.atDay(6).toString(), false),
+        Entry(2, 3875, "Eat Out", "Dinner", month.atDay(6).toString(), false),
         Entry(3, 240000, "Income", "Paycheck", month.atDay(1).toString(), true)
     )
     WalletIQTheme(dark = androidx.compose.foundation.isSystemInDarkTheme(), palette = ExpensePalette.Emerald) {
         MainScaffold(tab = 0, onTabChange = {}, onAdd = {}) { _, insets ->
             HomeScreen(insets, month, {}, entries, defaultCategories, mapOf("Groceries" to 45000L),
-                mapOf("Groceries" to 12580L, "Dining" to 3875L),
+                mapOf("Groceries" to 12580L, "Eat Out" to 3875L),
                 used = mapOf("Groceries" to 12580L), total = 16455L, income = 240000L, limits = 45000L, forecast = {},
                 onDay = {}
             )

@@ -67,8 +67,8 @@ class ForecastRegressionTest {
     }
 
     @Test fun parentBudgetIncludesChildrenOnlyOnce() {
-        val spending = mapOf("Utilities" to 40L, "Utilities › Gas" to 50L, "Gas" to 70L)
+        val spending = mapOf("Utilities" to 40L, "Utilities › Home Gas" to 50L, "Gas" to 70L)
         assertEquals(90L, categoryBudgetSpending("Utilities", spending))
-        assertEquals(50L, categoryBudgetSpending("Utilities › Gas", spending))
+        assertEquals(50L, categoryBudgetSpending("Utilities › Home Gas", spending))
     }
 }

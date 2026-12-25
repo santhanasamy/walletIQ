@@ -18,8 +18,9 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CategoryGrid(selected: String, categories: List<String>, onSelect: (String) -> Unit) {
+internal fun CategoryGrid(selected: String, categories: List<String>, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
     FlowRow(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {

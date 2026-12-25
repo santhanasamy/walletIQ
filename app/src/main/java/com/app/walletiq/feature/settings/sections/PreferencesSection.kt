@@ -68,6 +68,13 @@ internal fun PreferencesSection(
             },
             {
                 SettingsRow(
+                    title = stringResource(R.string.settings_manage_categories),
+                    onClick = onCategories,
+                    glyph = AppGlyph.Grid
+                )
+            },
+            {
+                SettingsRow(
                     title = stringResource(R.string.settings_default_category_label),
                     onClick = { categoryDialog = true },
                     glyph = AppGlyph.Category,
@@ -114,13 +121,6 @@ internal fun PreferencesSection(
                     title = stringResource(R.string.ledger_manage_budgets),
                     onClick = onBudgets,
                     glyph = AppGlyph.Budget
-                )
-            },
-            {
-                SettingsRow(
-                    title = stringResource(R.string.ledger_category_management),
-                    onClick = onCategories,
-                    glyph = AppGlyph.Category
                 )
             },
             {

@@ -6,17 +6,26 @@ import kotlinx.serialization.json.Json
 import java.util.Locale
 
 @Serializable
+internal data class IncomeType(
+    val name: String,
+    val icon: String,
+    val emoji: String
+)
+
+@Serializable
 internal data class CatalogNode(
     val name: String,
     val icon: String,
     val emoji: String,
+    val notes: List<String> = emptyList(),
     val children: List<CatalogNode> = emptyList()
 )
 
 @Serializable
 internal data class CategoryCatalog(
     val fallback: String,
-    val categories: List<CatalogNode>
+    val categories: List<CatalogNode>,
+    val income: List<IncomeType> = emptyList()
 ) {
     val topLevel: List<String> by lazy {
         categories.map { it.name }
@@ -62,6 +71,53 @@ internal data class CategoryCatalog(
 
     fun iconKey(name: String): String? {
         return iconKeyMap[name]
+    }
+
+    /**
+     * Returns the notes for a category. Falls back to parent's notes if the category has none.
+     * For ANY category with the "Parent › Child" pattern (built-in or custom), falls back to
+     * the parent's notes if the category itself has no notes.
+     */
+    fun notes(category: String): List<String> {
+        // Try exact match first
+        categories.forEach { parent ->
+            if (parent.name == category) return parent.notes
+            parent.children.forEach { child ->
+                val fullName = "${parent.name} › ${child.name}"
+                if (fullName == category) {
+                    return child.notes.ifEmpty { parent.notes }
+                }
+            }
+        }
+        // For custom children "Parent › Child", fall back to parent's notes
+        if (" › " in category) {
+            val parentName = category.substringBefore(" › ")
+            categories.forEach { parent ->
+                if (parent.name == parentName) return parent.notes
+            }
+        }
+        return emptyList()
+    }
+
+    /**
+     * All income type names.
+     */
+    val incomeTypes: List<String> by lazy {
+        income.map { it.name }
+    }
+
+    /**
+     * Returns the icon key for an income type.
+     */
+    fun incomeIconKey(name: String): String? {
+        return income.find { it.name == name }?.icon
+    }
+
+    /**
+     * Returns the default icon key for any built-in category or income type name.
+     */
+    fun defaultIconKey(name: String): String? {
+        return iconKey(name) ?: incomeIconKey(name)
     }
 
     companion object {
@@ -122,5 +178,10 @@ internal val financeIcons = listOf("Food", "Groceries", "Housing", "Mortgage", "
     "Gifts", "Pets", "Subscriptions")
 
 internal val categoryGlyphs: List<String> by lazy {
-    (categoryCatalog.builtIn.map { categoryCatalog.defaultEmoji(it) } + listOf("⛽", "☕", "🎁", "🐾", "✈️", "📚", "💳") + financeIcons).distinct()
+    // All emoji from built-in categories, plus all icon pack keys
+    (categoryCatalog.builtIn.map { categoryCatalog.defaultEmoji(it) } +
+     categoryCatalog.income.map { it.emoji } +
+     listOf("⛽", "☕", "🎁", "🐾", "✈️", "📚", "💳") +
+     financeIcons +
+     allIconKeys).distinct()
 }

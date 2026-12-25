@@ -96,9 +96,10 @@ Finance data never leaves the device. Firebase only confirms identity and collec
 - Money is integer cents; `expenseMoney` handles currency formatting.
 - Subcategories are stored as `"Parent › Child"`, with the `›` separator. The ordering and budget helpers depend on that format.
 - Built-in category names (`assets/categories.json`), stored frequency values ("Weekly", …) and the palette's enum `.name` are **persisted data keys**. Never localize or rename them; map them to string resources only where they're displayed.
+- **Budget logic:** read the `walletiq-budget-logic` skill (`.claude/skills/walletiq-budget-logic/SKILL.md`) before changing anything budget-related.
 
 **Room:**
-- The schema is currently at version 10, with exported schemas in `app/schemas/`. Migrations live in `ExpenseDatabase.kt`.
+- The schema is currently at version 11, with exported schemas in `app/schemas/`. Migrations live in `ExpenseDatabase.kt`.
 - The project is in development. A schema change made without a version bump crashes old installs on launch until the app is uninstalled or its data is cleared.
 
 ## Code conventions

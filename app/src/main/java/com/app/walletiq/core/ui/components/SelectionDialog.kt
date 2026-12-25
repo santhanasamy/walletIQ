@@ -102,7 +102,7 @@ private fun SelectionDialogPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         SelectionDialog(
             title = "Select Category",
-            options = listOf("Groceries", "Housing", "Dining", "Transportation"),
+            options = listOf("Groceries", "Housing", "Eat Out", "Transportation"),
             selected = "Housing",
             label = { it },
             onSelect = { },

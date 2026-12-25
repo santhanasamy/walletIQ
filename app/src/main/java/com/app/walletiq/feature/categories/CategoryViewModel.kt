@@ -14,6 +14,7 @@ import com.app.walletiq.core.domain.repository.*
 import com.app.walletiq.core.model.isCategoryNameValid
 import com.app.walletiq.core.model.categoryKey
 import com.app.walletiq.core.model.defaultCategoryIcon
+import com.app.walletiq.core.model.resolveIconKey
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -71,5 +72,68 @@ internal class CategoryViewModel @Inject constructor(
             draft.value = null
             saved.send(d.copy(error = warning))
         }
+    }
+
+    /**
+     * Save path for Manage Categories sheet that doesn't open the legacy dialog.
+     * Returns error message on failure, null on success.
+     */
+    suspend fun saveFromSheet(
+        original: String?,
+        parent: String?,
+        leaf: String,
+        iconKey: String,
+        categories: List<String>
+    ): UiText? {
+        // Validate leaf name
+        val trimmedLeaf = leaf.trim()
+        if (trimmedLeaf.isEmpty()) {
+            return UiText.Res(R.string.category_error_empty_name)
+        }
+        if (!isCategoryNameValid(trimmedLeaf) || "›" in trimmedLeaf) {
+            return UiText.Res(R.string.category_error_invalid_name)
+        }
+
+        // Build full name
+        val fullName = if (parent.isNullOrEmpty()) trimmedLeaf else "$parent › $trimmedLeaf"
+
+        // Check for duplicates
+        if (categories.any { it != original && categoryKey(it) == categoryKey(fullName) }) {
+            return UiText.Res(R.string.category_error_duplicate)
+        }
+
+        // If name unchanged, only update icon if changed
+        if (original == fullName) {
+            // Icon-only change
+            val currentIconKey = iconKey.takeIf { resolveIconKey(it) != null }
+            if (currentIconKey != null) {
+                val result = repository.setCategoryIcon(fullName, currentIconKey)
+                return if (result.isFailure) UiText.Res(R.string.category_error_save) else null
+            }
+            // No changes at all
+            return null
+        }
+
+        // Save category with new name
+        val result = repository.saveCategory(original, fullName, iconKey)
+        if (result.isFailure) {
+            return UiText.Res(R.string.category_error_save)
+        }
+
+        // Rename documents if needed
+        if (original != null && documents.rename(original, fullName).isFailure) {
+            return UiText.Res(R.string.category_saved_reminder)
+        }
+
+        return null
+    }
+
+    /**
+     * Change icon only, for income types or when user just changes icon.
+     */
+    suspend fun changeIconFromSheet(name: String, iconKey: String): UiText? {
+        val resolvedKey = resolveIconKey(iconKey) ?: return UiText.Res(R.string.category_error_invalid_icon)
+        val result = repository.setCategoryIcon(name, resolvedKey)
+        return if (result.isFailure) UiText.Res(R.string.category_error_save) else null
     }
 }

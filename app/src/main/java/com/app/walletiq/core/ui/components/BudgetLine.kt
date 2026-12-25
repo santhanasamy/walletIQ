@@ -69,7 +69,7 @@ private fun BudgetLinePreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             BudgetLine("Groceries", used = 12580, limit = 45000, showSpending = false)
-            BudgetLine("Dining", used = 17200, limit = 20000, showSpending = true)
+            BudgetLine("Eat Out", used = 17200, limit = 20000, showSpending = true)
             BudgetLine("Shopping", used = 31000, limit = 25000, showSpending = false)
             BudgetLine("Health", used = 0, limit = null, showSpending = false)
         }

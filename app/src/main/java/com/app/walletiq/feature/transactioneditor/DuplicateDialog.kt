@@ -40,7 +40,7 @@ internal fun DuplicateDialog(value: Draft, back: () -> Unit, save: () -> Unit, d
 private fun DuplicateDialogPreview() {
  WalletIQTheme(palette = ExpensePalette.Emerald) {
   DuplicateDialog(
-   value = Draft(null, "38.75", "Dining", "", LocalDate.now().toString(), income = false, description = "Dinner", duplicate = true),
+   value = Draft(null, "38.75", "Eat Out", "", LocalDate.now().toString(), income = false, description = "Dinner", duplicate = true),
    back = {}, save = {}, discard = {}
   )
  }

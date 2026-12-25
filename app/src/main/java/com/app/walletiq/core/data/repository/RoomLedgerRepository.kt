@@ -16,6 +16,7 @@ import com.app.walletiq.core.model.recurringIncomeFrequencies
 import com.app.walletiq.core.model.recurringExpenseFrequencies
 import com.app.walletiq.core.model.effectiveBudgets
 import com.app.walletiq.core.model.isBudgetable
+import com.app.walletiq.core.model.allIconKeys
 import java.time.LocalDate
 import java.util.concurrent.Callable
 import javax.inject.Inject
@@ -52,12 +53,16 @@ internal class RoomLedgerRepository @Inject constructor(
 
     override val ledger = database.invalidationTracker.createFlow(
         "entries", "budgets", "recurring", "recurring_occurrences",
-        "custom_categories", "hidden_categories", "deleted_categories"
+        "custom_categories", "hidden_categories", "deleted_categories", "category_icons"
     ).map {
         atomic {
             val cats = categories()
-            Ledger(dao.entries(), effectiveBudgets(dao.budgets().associate { it.category to it.cents }, cats),
-                dao.rules(), dao.occurrences(), cats, dao.categories().associate { it.name to it.icon })
+            val rawIcons = store.categoryIcons()
+            val userOverrides = store.categoryIconOverrides()
+            val resolvedIcons = rawIcons.mapValues { (_, icon) -> com.app.walletiq.core.model.resolveIconKey(icon) ?: icon }
+            // Parent budgets are now allowed, so no need to filter with effectiveBudgets
+            Ledger(dao.entries(), dao.budgets().associate { it.category to it.cents },
+                dao.rules(), dao.occurrences(), cats, resolvedIcons, userOverrides)
         }
     }.distinctUntilChanged().catch { emit(Result.failure(it)) }
 
@@ -89,7 +94,7 @@ internal class RoomLedgerRepository @Inject constructor(
 
     override suspend fun budget(category: String, cents: Long) = atomic {
         require(category.isNotBlank() && cents >= 0)
-        require(isBudgetable(category, categories()))
+        require(category in categories()) { "Category not found" }
         dao.setBudget(BudgetRow(category, cents))
     }
 
@@ -100,7 +105,7 @@ internal class RoomLedgerRepository @Inject constructor(
 
     override suspend fun postDue(today: LocalDate) = atomic { store.generateDue(today) }
 
-    override suspend fun saveRule(rule: RecurringRule) = atomic {
+    override suspend fun saveRule(rule: RecurringRule, updatePosted: Boolean) = atomic {
         with(rule) {
             require(cents > 0 && category.isNotBlank())
             require(frequency in (if (income) recurringIncomeFrequencies else recurringExpenseFrequencies))
@@ -111,6 +116,10 @@ internal class RoomLedgerRepository @Inject constructor(
                 val old = dao.rules().single { it.id == id }
                 require(old.income == income)
                 store.updateRule(old, cents, category, note, start, frequency, endDate)
+                // Fix #2: Option to update posted entries
+                if (updatePosted) {
+                    store.updatePostedEntries(old, cents, category, note)
+                }
             }
         }
         store.generateDue()
@@ -121,7 +130,9 @@ internal class RoomLedgerRepository @Inject constructor(
         if (active) store.generateDue()
     }
 
-    override suspend fun deleteRule(id: Long) = atomic { store.deleteRule(id) }
+    override suspend fun deleteRule(id: Long, deletePosted: Boolean) = atomic { store.deleteRule(id, deletePosted) }
+
+    override suspend fun postedCount(ruleId: Long) = atomic { store.postedCount(ruleId) }
 
     override suspend fun saveCategory(original: String?, name: String, icon: String) = atomic {
         val names = categories()
@@ -137,10 +148,10 @@ internal class RoomLedgerRepository @Inject constructor(
             val parent = name.substringBefore(" › ")
             require(parent in names)
             val hadNoChildren = names.none { it != original && it.startsWith("$parent › ") }
+            // Create "Other" child when adding the first non-Other child
+            // Parent budgets stay on the parent now (no longer moved to Other)
             if (hadNoChildren && name != com.app.walletiq.core.model.otherChildOf(parent)) {
                 store.ensureOtherChild(parent)
-            } else if (hadNoChildren && name == com.app.walletiq.core.model.otherChildOf(parent)) {
-                store.moveParentBudgetToOther(parent)
             }
         }
     }
@@ -150,6 +161,19 @@ internal class RoomLedgerRepository @Inject constructor(
         require(name in names)
         require(replacement == null || com.app.walletiq.core.model.isBudgetable(replacement, names))
         store.deleteCategory(name, names, replacement)
+    }
+
+    override suspend fun setCategoryIcon(name: String, iconKey: String) = atomic {
+        val names = categories() + categoryCatalog.incomeTypes
+        require(name in names) { "Category not found" }
+        require(iconKey in allIconKeys) { "Invalid icon key" }
+        check(store.setCategoryIcon(name, iconKey))
+    }
+
+    override suspend fun resetCategoryIcon(name: String) = atomic {
+        val names = categories() + categoryCatalog.incomeTypes
+        require(name in names) { "Category not found" }
+        check(store.resetCategoryIcon(name))
     }
 
     override suspend fun backup() = atomic { store.backup() }

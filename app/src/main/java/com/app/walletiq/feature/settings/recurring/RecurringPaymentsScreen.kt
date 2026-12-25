@@ -9,6 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +26,9 @@ import com.app.walletiq.RecurringRule
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.ScreenContent
 import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.model.categoryCatalog
+import com.app.walletiq.core.ui.components.BottomAction
+import com.app.walletiq.core.ui.components.BottomActionBar
 import com.app.walletiq.feature.categories.categoryTitle
 import com.app.walletiq.feature.categories.components.ChartValue
 import com.app.walletiq.feature.categories.components.DisplayChart
@@ -34,93 +39,118 @@ import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.dollars
 import com.app.walletiq.feature.categories.components.CategoryMark
 import com.app.walletiq.feature.main.Schedule
+import com.app.walletiq.feature.transactioneditor.frequencyLabel
+import com.app.walletiq.core.designsystem.bleed
 import java.time.YearMonth
-
-@Composable
-private fun frequencyLabel(key: String): String = when (key) {
- "Daily" -> stringResource(R.string.plan_frequency_daily)
- "Weekly" -> stringResource(R.string.plan_frequency_weekly)
- "Biweekly" -> stringResource(R.string.plan_frequency_biweekly)
- "Monthly" -> stringResource(R.string.plan_frequency_monthly)
- "Quarterly" -> stringResource(R.string.plan_frequency_quarterly)
- "Yearly" -> stringResource(R.string.plan_frequency_yearly)
- else -> key
-}
 
 @Composable
 private fun RecurringSection(
  income: Boolean,
  matching: List<Schedule>,
- onAddRule: (Boolean) -> Unit,
  onToggleRule: (Long, Boolean) -> Unit,
  onEditRule: (RecurringRule) -> Unit,
  onDeleteRule: (RecurringRule) -> Unit
 ) {
  val context = androidx.compose.ui.platform.LocalContext.current
  val incomeLabel = stringResource(R.string.ledger_income)
- PanelCard {
-  SectionTitle(stringResource(if (income) R.string.ledger_recurring_income else R.string.ledger_recurring_expenses))
+ Column {
   val values = matching.map { it.rule }.filter { it.active && it.cents > 0 }.map { rule ->
-   val title = if (rule.note.isNotBlank()) rule.note else if (income) incomeLabel else categoryTitle(
-       rule.category
-   )
+   val title = if (rule.note.isNotBlank()) rule.note else if (income) {
+    val isKnownIncomeType = rule.category.isNotBlank() && categoryCatalog.incomeTypes.contains(rule.category)
+    if (isKnownIncomeType) rule.category else incomeLabel
+   } else categoryTitle(rule.category)
    ChartValue(title, rule.cents.toDouble(), dollars(rule.cents))
   }
   if (values.isNotEmpty()) {
-   DisplayChart(if (income) "recurring_income" else "recurring_expenses", values, caption = stringResource(R.string.ledger_active_schedules))
+   PanelCard {
+    DisplayChart(if (income) "recurring_income" else "recurring_expenses", values, caption = stringResource(R.string.ledger_active_schedules))
+   }
   }
-  matching.forEach { (rule, next) ->
-   Row(
-    Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-    verticalAlignment = Alignment.CenterVertically
-   ) {
-    if (!income) CategoryMark(rule.category) else AppIcon(AppGlyph.Inflow)
-    Column(Modifier.weight(1f)) {
-     val title = rule.note.ifBlank { if (income) stringResource(R.string.ledger_recurring_income_label) else rule.category }
-     Text(stringResource(R.string.ledger_title_amount, title, dollars(rule.cents)), style = MaterialTheme.typography.titleMedium)
-     val freq = frequencyLabel(rule.frequency)
-     val schedule = if (rule.endDate == null) {
-      stringResource(R.string.ledger_schedule_from, freq, rule.start)
+  if (matching.isEmpty()) {
+   Text(
+    stringResource(if (income) R.string.recurring_income_empty else R.string.recurring_expense_empty),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.fillMaxWidth()
+   )
+  }
+  matching.forEach { (rule, next, _) ->
+   PanelCard {
+    Row(
+     Modifier.fillMaxWidth(),
+     horizontalArrangement = Arrangement.spacedBy(12.dp),
+     verticalAlignment = Alignment.CenterVertically
+    ) {
+     if (!income) {
+      CategoryMark(rule.category)
      } else {
-      stringResource(R.string.ledger_schedule_from_to, freq, rule.start, rule.endDate)
+      val isKnownIncomeType = rule.category.isNotBlank() && categoryCatalog.incomeTypes.contains(rule.category)
+      if (isKnownIncomeType) {
+       CategoryMark(rule.category)
+      } else {
+       AppIcon(AppGlyph.Inflow)
+      }
      }
-     Text(schedule, style = MaterialTheme.typography.bodySmall)
-     if (!income && rule.note.isNotBlank()) Text(rule.category, style = MaterialTheme.typography.bodySmall)
+     Column(Modifier.weight(1f)) {
+      val title = rule.note.ifBlank { if (income) {
+       val isKnownIncomeType = rule.category.isNotBlank() && categoryCatalog.incomeTypes.contains(rule.category)
+       if (isKnownIncomeType) rule.category else stringResource(R.string.ledger_recurring_income_label)
+      } else rule.category }
+      Text(stringResource(R.string.ledger_title_amount, title, dollars(rule.cents)), style = MaterialTheme.typography.titleMedium)
+      val freq = frequencyLabel(rule.frequency)
+      val schedule = if (rule.endDate == null) {
+       stringResource(R.string.ledger_schedule_from, freq, rule.start)
+      } else {
+       stringResource(R.string.ledger_schedule_from_to, freq, rule.start, rule.endDate)
+      }
+      Text(schedule, style = MaterialTheme.typography.bodySmall)
+      if (!income && rule.note.isNotBlank()) Text(rule.category, style = MaterialTheme.typography.bodySmall)
+     }
+     Switch(
+      checked = rule.active,
+      onCheckedChange = { onToggleRule(rule.id, it) },
+      modifier = Modifier.semantics {
+       contentDescription = if (income) {
+        if (rule.note.isBlank()) context.getString(R.string.ledger_repeat_income) else context.getString(R.string.ledger_repeat_income_note, rule.note)
+       } else context.getString(R.string.ledger_repeat_expense, rule.category)
+      }
+     )
     }
-    Switch(
-     checked = rule.active,
-     onCheckedChange = { onToggleRule(rule.id, it) },
-     modifier = Modifier.semantics {
-      contentDescription = if (income) {
-       if (rule.note.isBlank()) context.getString(R.string.ledger_repeat_income) else context.getString(R.string.ledger_repeat_income_note, rule.note)
-      } else context.getString(R.string.ledger_repeat_expense, rule.category)
-     }
-    )
+    Text(if (!rule.active) stringResource(R.string.ledger_paused) else next?.let { stringResource(R.string.ledger_next_payment, it) } ?: stringResource(R.string.ledger_schedule_ended), style = MaterialTheme.typography.bodySmall)
+    Row {
+     TextButton(onClick = { onEditRule(rule) }) { Text(stringResource(R.string.common_edit)) }
+     TextButton(onClick = { onDeleteRule(rule) }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+    }
    }
-   Text(if (!rule.active) stringResource(R.string.ledger_paused) else next?.let { stringResource(R.string.ledger_next_payment, it) } ?: stringResource(R.string.ledger_schedule_ended), style = MaterialTheme.typography.bodySmall)
-   Row {
-    TextButton(onClick = { onEditRule(rule) }) { Text(stringResource(R.string.common_edit)) }
-    TextButton(onClick = { onDeleteRule(rule) }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
-   }
-   HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-  }
-  OutlinedButton(onClick = { onAddRule(income) }) {
-   Text(stringResource(if (income) R.string.ledger_add_recurring_income else R.string.ledger_add_recurring_expense))
   }
  }
 }
 
+/** Body of the Recurring payments page. Settings hosts it inside its ScreenContent and owns the add button. */
 @Composable
 internal fun RecurringPaymentsScreen(
     rules: Map<Boolean, List<Schedule>>,
-    onAddRule: (Boolean) -> Unit,
+    selectedTab: Int,
+    onTabChange: (Int) -> Unit,
     onToggleRule: (Long, Boolean) -> Unit,
     onEditRule: (RecurringRule) -> Unit,
     onDeleteRule: (RecurringRule) -> Unit
 ) {
-    RecurringSection(false, rules[false].orEmpty(), onAddRule, onToggleRule, onEditRule, onDeleteRule)
-    RecurringSection(true, rules[true].orEmpty(), onAddRule, onToggleRule, onEditRule, onDeleteRule)
+    val income = selectedTab == 1
+    // ScreenContent pads 20dp each side; bleed the tabs back out to full width.
+    TabRow(selectedTabIndex = selectedTab, modifier = Modifier.bleed(start = 20.dp, end = 20.dp)) {
+        Tab(
+            selected = selectedTab == 0,
+            onClick = { onTabChange(0) },
+            text = { Text(stringResource(R.string.ledger_recurring_expenses)) }
+        )
+        Tab(
+            selected = selectedTab == 1,
+            onClick = { onTabChange(1) },
+            text = { Text(stringResource(R.string.ledger_recurring_income)) }
+        )
+    }
+    RecurringSection(income, rules[income].orEmpty(), onToggleRule, onEditRule, onDeleteRule)
 }
 
 private val previewMonth: YearMonth = YearMonth.of(2026, 12)
@@ -130,19 +160,26 @@ private val previewMonth: YearMonth = YearMonth.of(2026, 12)
 private fun RecurringPaymentsScreenPreview() {
     val rent = RecurringRule(10, 145000, "Housing", "Rent", previewMonth.atDay(1).toString(), "Monthly", true, null, false)
     val gym = RecurringRule(11, 4500, "Health", "", previewMonth.atDay(5).toString(), "Monthly", false, null, false)
-    val salary = RecurringRule(12, 240000, "Income", "Salary", previewMonth.atDay(1).toString(), "Biweekly", true, null, true)
+    val salary = RecurringRule(12, 240000, "Salary", "Bi-weekly paycheck", previewMonth.atDay(1).toString(), "Biweekly", true, null, true)
     WalletIQTheme(palette = ExpensePalette.Emerald) {
-        ScreenContent(insets = PaddingValues(0.dp)) {
-            RecurringPaymentsScreen(
-                rules = mapOf(
-                    false to listOf(Schedule(rent, previewMonth.plusMonths(1).atDay(1)), Schedule(gym, null)),
-                    true to listOf(Schedule(salary, previewMonth.atDay(15)))
-                ),
-                onAddRule = {},
-                onToggleRule = { _, _ -> },
-                onEditRule = {},
-                onDeleteRule = {}
-            )
+        androidx.compose.material3.Scaffold(
+            bottomBar = {
+                BottomActionBar(primary = BottomAction(stringResource(R.string.ledger_add_recurring_expense), {}))
+            }
+        ) { insets ->
+            ScreenContent(insets = insets) {
+                RecurringPaymentsScreen(
+                    rules = mapOf(
+                        false to listOf(Schedule(rent, previewMonth.plusMonths(1).atDay(1), 12), Schedule(gym, null, 0)),
+                        true to listOf(Schedule(salary, previewMonth.atDay(15), 24))
+                    ),
+                    selectedTab = 0,
+                    onTabChange = {},
+                    onToggleRule = { _, _ -> },
+                    onEditRule = {},
+                    onDeleteRule = {}
+                )
+            }
         }
     }
 }

@@ -114,7 +114,7 @@ private fun MonthlyForecastPanelPreview() {
         MonthlyForecast(listOf(
             category("Housing", 145000, 0, 0),
             category("Groceries", 0, 41200, 43800),
-            category("Dining", 0, 13500, 9800)
+            category("Eat Out", 0, 13500, 9800)
         ), historyMonths = 3),
         MonthlyForecast(listOf(
             category("Housing", 145000, 0, 0),

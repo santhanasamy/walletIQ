@@ -180,7 +180,7 @@ private fun DisplayChartPreview() {
                 key = "preview",
                 values = listOf(
                     ChartValue("Groceries", 38250.0, dollars(38250)),
-                    ChartValue("Dining", 14600.0, dollars(14600)),
+                    ChartValue("Eat Out", 14600.0, dollars(14600)),
                     ChartValue("Transport", 9200.0, dollars(9200))
                 ),
                 caption = "Last 3 months",

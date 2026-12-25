@@ -19,6 +19,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,7 +37,7 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ScreenContent
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.feature.main.Schedule
-import com.app.walletiq.feature.settings.categories.CategorySettingsScreen
+import com.app.walletiq.feature.settings.categories.ManageCategoriesScreen
 import com.app.walletiq.feature.settings.recurring.RecurringPaymentsScreen
 import com.app.walletiq.feature.settings.reminders.LocationRemindersScreen
 import com.app.walletiq.feature.settings.sections.AppearanceSection
@@ -56,13 +60,19 @@ internal fun SettingsScreen(
     onPage: (Int) -> Unit,
     onBack: () -> Unit,
     categories: List<String>,
+    categoryIcons: Map<String, String>,
+    iconOverrides: Set<String>,
     rules: Map<Boolean, List<Schedule>>,
     threshold: Int,
     onThreshold: (Int) -> Unit,
     onExport: () -> Unit,
-    onAddCategory: (Boolean) -> Unit,
-    onEditCategory: (String) -> Unit,
+    categoryEditorState: com.app.walletiq.feature.settings.categories.CategoryEditState?,
+    onOpenCategoryEditor: (com.app.walletiq.feature.settings.categories.CategoryEditState) -> Unit,
+    onCloseCategoryEditor: () -> Unit,
+    onSaveCategory: (original: String?, parent: String?, leaf: String, icon: String, onComplete: (String?) -> Unit) -> Unit,
     onDeleteCategory: (String) -> Unit,
+    onChangeIcon: (String, String, onComplete: (String?) -> Unit) -> Unit,
+    onResetIcon: (String) -> Unit,
     onAddRule: (Boolean) -> Unit,
     onToggleRule: (Long, Boolean) -> Unit,
     onEditRule: (RecurringRule) -> Unit,
@@ -70,15 +80,93 @@ internal fun SettingsScreen(
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     onBudgets: () -> Unit,
-    feedback: SnackbarHostState
+    onReorder: (List<String>, Int, Int) -> Unit,
+    feedback: SnackbarHostState,
+    recurringEditor: (@Composable () -> Unit)? = null
 ) {
+    // 0 = recurring expenses, 1 = recurring income; drives both the tabs and the add button.
+    // Declared before the editor early-returns so the tab survives opening and closing an editor.
+    var recurringTab by rememberSaveable { mutableIntStateOf(0) }
+    if (recurringEditor != null) {
+        recurringEditor()
+        return
+    }
+    // The editor is its own full-screen Scaffold. Hosting it inside the Settings Scaffold
+    // stacked two top bars (top cut off) and consumed the navigation-bar inset (bottom bar under the system buttons).
+    if (categoryEditorState != null) {
+        com.app.walletiq.feature.settings.categories.CategoryEditorScreen(
+            state = categoryEditorState,
+            categoryIcons = categoryIcons,
+            categories = categories,
+            iconOverrides = iconOverrides,
+            onBack = onCloseCategoryEditor,
+            onSave = { leafName, iconKey ->
+                val fullName = if (categoryEditorState.parent != null) "${categoryEditorState.parent} › $leafName" else leafName
+                val isNameUnchanged = categoryEditorState.originalName == fullName
+                val currentIcon = iconKey ?: com.app.walletiq.core.model.categoryCatalog.defaultIconKey(fullName) ?: "tag"
+                val originalResolvedIcon = com.app.walletiq.core.model.resolveIconKey(categoryIcons[categoryEditorState.originalName.orEmpty()]) ?: com.app.walletiq.core.model.categoryCatalog.defaultIconKey(categoryEditorState.originalName.orEmpty())
+                val isIconUnchanged = com.app.walletiq.core.model.resolveIconKey(currentIcon) == originalResolvedIcon
+
+                if (isNameUnchanged && isIconUnchanged) {
+                    onCloseCategoryEditor()
+                    return@CategoryEditorScreen
+                }
+
+                if (categoryEditorState.isIncome || (isNameUnchanged && !isIconUnchanged)) {
+                    onChangeIcon(categoryEditorState.originalName ?: fullName, currentIcon) { error ->
+                        if (error == null) {
+                            onCloseCategoryEditor()
+                        }
+                    }
+                } else {
+                    onSaveCategory(categoryEditorState.originalName, categoryEditorState.parent, leafName, currentIcon) { error ->
+                        if (error == null) {
+                            onCloseCategoryEditor()
+                        }
+                    }
+                }
+            },
+            onDelete = if (categoryEditorState.isCustom && categoryEditorState.originalName != null) {
+                {
+                    onDeleteCategory(categoryEditorState.originalName)
+                    onCloseCategoryEditor()
+                }
+            } else null,
+            onResetIcon = if (categoryEditorState.originalName != null && categoryEditorState.originalName in iconOverrides) {
+                {
+                    onResetIcon(categoryEditorState.originalName)
+                    onCloseCategoryEditor()
+                }
+            } else null
+        )
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colors.background,
         snackbarHost = { SnackbarHost(feedback) },
+        bottomBar = {
+            if (page == PAGE_RECURRING) {
+                val income = recurringTab == 1
+                com.app.walletiq.core.ui.components.BottomActionBar(
+                    primary = com.app.walletiq.core.ui.components.BottomAction(
+                        stringResource(if (income) R.string.ledger_add_recurring_income else R.string.ledger_add_recurring_expense),
+                        { onAddRule(income) }
+                    )
+                )
+            }
+        },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.ledger_settings_title), style = MaterialTheme.typography.titleMedium) },
+                title = {
+                    val title = when (page) {
+                        PAGE_CATEGORIES -> R.string.settings_manage_categories
+                        PAGE_RECURRING -> R.string.ledger_recurring_payments
+                        PAGE_REMINDERS -> R.string.ledger_location_reminders
+                        else -> R.string.ledger_settings_title
+                    }
+                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         AppIcon(AppGlyph.Previous, description = stringResource(R.string.desc_back))
@@ -98,20 +186,27 @@ internal fun SettingsScreen(
                     page = page,
                     onPage = onPage,
                     categories = categories,
+                    categoryIcons = categoryIcons,
+                    iconOverrides = iconOverrides,
                     rules = rules,
                     threshold = threshold,
                     onThreshold = onThreshold,
                     onExport = onExport,
-                    onAddCategory = onAddCategory,
-                    onEditCategory = onEditCategory,
+                    onOpenCategoryEditor = onOpenCategoryEditor,
+                    onSaveCategory = onSaveCategory,
                     onDeleteCategory = onDeleteCategory,
+                    onChangeIcon = onChangeIcon,
+                    onResetIcon = onResetIcon,
                     onAddRule = onAddRule,
                     onToggleRule = onToggleRule,
                     onEditRule = onEditRule,
                     onDeleteRule = onDeleteRule,
                     onBackup = onBackup,
                     onRestore = onRestore,
-                    onBudgets = onBudgets
+                    onBudgets = onBudgets,
+                    onReorder = onReorder,
+                    recurringTab = recurringTab,
+                    onRecurringTab = { recurringTab = it }
                 )
             }
         }
@@ -124,26 +219,44 @@ private fun SettingsContent(
     page: Int,
     onPage: (Int) -> Unit,
     categories: List<String>,
+    categoryIcons: Map<String, String>,
+    iconOverrides: Set<String>,
     rules: Map<Boolean, List<Schedule>>,
     threshold: Int,
     onThreshold: (Int) -> Unit,
     onExport: () -> Unit,
-    onAddCategory: (Boolean) -> Unit,
-    onEditCategory: (String) -> Unit,
+    onOpenCategoryEditor: (com.app.walletiq.feature.settings.categories.CategoryEditState) -> Unit,
+    onSaveCategory: (original: String?, parent: String?, leaf: String, icon: String, onComplete: (String?) -> Unit) -> Unit,
     onDeleteCategory: (String) -> Unit,
+    onChangeIcon: (String, String, onComplete: (String?) -> Unit) -> Unit,
+    onResetIcon: (String) -> Unit,
     onAddRule: (Boolean) -> Unit,
     onToggleRule: (Long, Boolean) -> Unit,
     onEditRule: (RecurringRule) -> Unit,
     onDeleteRule: (RecurringRule) -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
-    onBudgets: () -> Unit
+    onBudgets: () -> Unit,
+    onReorder: (List<String>, Int, Int) -> Unit,
+    recurringTab: Int,
+    onRecurringTab: (Int) -> Unit
 ) {
     ScreenContent(insets, bottomSpacing = 16.dp) {
-        if (page != PAGE_MAIN) TextButton(onClick = { onPage(PAGE_MAIN) }) { Text(stringResource(R.string.ledger_back_to_settings)) }
         when (page) {
-            PAGE_CATEGORIES -> CategorySettingsScreen(categories, onAddCategory, onEditCategory, onDeleteCategory)
-            PAGE_RECURRING -> RecurringPaymentsScreen(rules, onAddRule, onToggleRule, onEditRule, onDeleteRule)
+            PAGE_CATEGORIES -> ManageCategoriesScreen(
+                categories = categories,
+                categoryIcons = categoryIcons,
+                onOpenEditor = onOpenCategoryEditor,
+                onReorder = onReorder
+            )
+            PAGE_RECURRING -> RecurringPaymentsScreen(
+                rules = rules,
+                selectedTab = recurringTab,
+                onTabChange = onRecurringTab,
+                onToggleRule = onToggleRule,
+                onEditRule = onEditRule,
+                onDeleteRule = onDeleteRule
+            )
             PAGE_REMINDERS -> LocationRemindersScreen(categories)
             else -> {
                 ProfileSection()
@@ -177,14 +290,17 @@ private fun SettingsScreenPreview() {
             page = 0,
             onPage = {},
             onBack = {},
-            categories = listOf("Groceries", "Dining", "Transport"),
+            categories = listOf("Groceries", "Eat Out", "Transport"),
+            categoryIcons = emptyMap(),
+            iconOverrides = emptySet(),
             rules = emptyMap(),
             threshold = 80,
             onThreshold = {},
             onExport = {},
-            onAddCategory = {},
-            onEditCategory = {},
+            onSaveCategory = { _, _, _, _, callback -> callback(null) },
             onDeleteCategory = {},
+            onChangeIcon = { _, _, callback -> callback(null) },
+            onResetIcon = {},
             onAddRule = {},
             onToggleRule = { _, _ -> },
             onEditRule = {},
@@ -192,6 +308,10 @@ private fun SettingsScreenPreview() {
             onBackup = {},
             onRestore = {},
             onBudgets = {},
+            categoryEditorState = null,
+            onOpenCategoryEditor = {},
+            onCloseCategoryEditor = {},
+            onReorder = { _, _, _ -> },
             feedback = SnackbarHostState()
         )
     }

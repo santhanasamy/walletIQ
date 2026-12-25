@@ -1,6 +1,8 @@
 ﻿package com.app.walletiq.feature.transactioneditor
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -8,12 +10,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
-import com.app.walletiq.feature.categories.components.AddCategoryPills
+import com.app.walletiq.feature.categories.components.CategoryActionChips
 import com.app.walletiq.feature.categories.components.CategorySelectors
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
@@ -55,10 +62,24 @@ internal fun CategoryPicker(
  categories: List<String>,
  onAddCategory: () -> Unit,
  onAddSubcategory: () -> Unit,
- onChange: (String) -> Unit
+ onChange: (String) -> Unit,
+ searchQuery: String,
+ onSearchQueryChange: (String) -> Unit
 ) {
- CategorySelectors(selected, categories, onChange)
- AddCategoryPills(onAddCategory, onAddSubcategory)
+ var searchExpanded by rememberSaveable { mutableStateOf(false) }
+
+ Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+  CategoryActionChips(
+   onReorder = null,
+   onAddCategory = onAddCategory,
+   onAddSubcategory = onAddSubcategory,
+   searchQuery = searchQuery,
+   onSearchQueryChange = onSearchQueryChange,
+   searchExpanded = searchExpanded,
+   onSearchExpandedChange = { searchExpanded = it }
+  )
+  CategorySelectors(selected, categories, onChange)
+ }
 }
 
 @Composable

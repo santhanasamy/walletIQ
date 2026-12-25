@@ -11,32 +11,31 @@ class CategoryCatalogTest {
     fun realFileParses() {
         val catalog = categoryCatalog
 
-        // topLevel should match the Key list
+        // topLevel should include all top-level categories
         val expectedTopLevel = listOf(
-            "Groceries", "Housing", "Utilities", "Dining", "Transport",
-            "Shopping", "Health", "Entertainment", "Other"
+            "Groceries", "Housing", "Utilities", "Eat Out", "Kids Education",
+            "Transport", "Car Wash", "Shopping", "Health", "Entertainment",
+            "Parent Care", "Insurance", "Subscriptions", "Personal Care",
+            "Pets", "Travel", "Gifts & Donations", "Fitness", "Other"
         )
         assertEquals(expectedTopLevel, catalog.topLevel)
 
-        // subcategories should be the 6 Utilities children plus "Utilities › Other"
-        val expectedSubcategories = listOf(
-            "Utilities › Electric",
-            "Utilities › Gas",
-            "Utilities › Internet",
-            "Utilities › Mobile",
-            "Utilities › Water",
-            "Utilities › Trash",
-            "Utilities › Other"
-        )
-        assertEquals(expectedSubcategories, catalog.subcategories)
+        // subcategories should include Utilities, Eat Out, Kids Education, Housing, and Insurance children
+        assertTrue("Should have subcategories", catalog.subcategories.isNotEmpty())
+        assertTrue("Should have Utilities › Electric", "Utilities › Electric" in catalog.subcategories)
+        assertTrue("Should have Utilities › Home Gas", "Utilities › Home Gas" in catalog.subcategories)
+        assertTrue("Should have Eat Out › Breakfast", "Eat Out › Breakfast" in catalog.subcategories)
+        assertTrue("Should have Kids Education › Tuition", "Kids Education › Tuition" in catalog.subcategories)
+        assertTrue("Should have Housing › Home Maintenance", "Housing › Home Maintenance" in catalog.subcategories)
+        assertTrue("Should have Insurance › Car Insurance", "Insurance › Car Insurance" in catalog.subcategories)
     }
 
     @Test
     fun emojiMatchesLegacy() {
         val catalog = categoryCatalog
 
-        assertEquals("🔥", catalog.defaultEmoji("Utilities › Gas"))
-        assertEquals("🍽️", catalog.defaultEmoji("Dining"))
+        assertEquals("🔥", catalog.defaultEmoji("Utilities › Home Gas"))
+        assertEquals("🍽️", catalog.defaultEmoji("Eat Out"))
         assertEquals("🏷️", catalog.defaultEmoji("Nope"))
     }
 

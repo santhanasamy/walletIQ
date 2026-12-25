@@ -34,7 +34,7 @@ private fun ReportsScreenPreview() {
         months = 3,
         current = month,
         start = month.minusMonths(2),
-        spending = mapOf("Groceries" to 45000L, "Dining" to 20000L),
+        spending = mapOf("Groceries" to 45000L, "Eat Out" to 20000L),
         series = listOf("Oct" to 55000L, "Nov" to 48000L, "Dec" to 52000L),
         income = 720000L,
         expenses = 155000L,

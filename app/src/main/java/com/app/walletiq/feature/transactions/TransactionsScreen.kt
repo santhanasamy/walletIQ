@@ -86,7 +86,7 @@ private val previewMonth: YearMonth = YearMonth.of(2026, 12)
 
 private val previewEntries = listOf(
     Entry(1, 12580, "Groceries", "Weekly shop", previewMonth.atDay(8).toString(), false),
-    Entry(2, 3875, "Dining", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
+    Entry(2, 3875, "Eat Out", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
     Entry(3, 6420, "Transport", "", previewMonth.atDay(4).toString(), false, description = "Fuel"),
     Entry(4, 240000, "Income", "Paycheck", previewMonth.atDay(1).toString(), true)
 )

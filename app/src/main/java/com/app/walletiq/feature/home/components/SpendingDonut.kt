@@ -40,7 +40,12 @@ private val accents = listOf(Color(0xFF10B981), Color(0xFF4E82E0), Color(0xFF8B5
 
 @Composable
 internal fun SpendingDonut(spending: Map<String, Long>) {
-    val data = spending.filterValues { it > 0 }.toList().sortedByDescending { it.second }
+    // Aggregate spending by parent
+    val parentSpending = spending.entries.groupBy { (category, _) ->
+        category.substringBefore(" › ")
+    }.mapValues { (_, entries) -> entries.sumOf { it.value } }
+
+    val data = parentSpending.filterValues { it > 0 }.toList().sortedByDescending { it.second }
     if (data.isEmpty()) { Text(stringResource(R.string.ledger_no_spending)); return }
     val total = data.sumOf { it.second.toDouble() }
     val hues = accents

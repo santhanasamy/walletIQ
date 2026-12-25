@@ -55,7 +55,7 @@ private fun CalendarScreenPreview() {
     val month = YearMonth.of(2026, 12)
     val entries = listOf(
         Entry(1, 12580, "Groceries", "Weekly shop", month.atDay(8).toString(), false),
-        Entry(2, 3875, "Dining", "Dinner", month.atDay(8).toString(), false)
+        Entry(2, 3875, "Eat Out", "Dinner", month.atDay(8).toString(), false)
     )
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         CalendarScreen(

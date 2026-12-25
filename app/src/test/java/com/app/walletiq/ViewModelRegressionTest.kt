@@ -120,6 +120,7 @@ class ViewModelRegressionTest {
     }
 
     @Test fun budgetSaveUsesIntegerCents() = runTest {
+        every { repo.ledger } returns flowOf(Result.success(Ledger(emptyList(), emptyMap(), emptyList(), emptyList(), listOf("Food"), emptyMap(), emptySet())))
         coEvery { repo.budget("Food", 1250L) } returns Result.success(Unit)
         val plans = PlanViewModel(repo)
         plans.open("Food")
@@ -130,12 +131,101 @@ class ViewModelRegressionTest {
         coVerify(exactly = 1) { repo.budget("Food", 1250L) }
     }
 
+    @Test fun childBudgetOverParentShowsWarning() = runTest {
+        val categories = listOf("Eat Out › Lunch", "Eat Out › Dinner")
+        val budgets = mapOf("Eat Out" to 30000L, "Eat Out › Dinner" to 15000L)
+        every { repo.ledger } returns flowOf(Result.success(Ledger(emptyList(), budgets, emptyList(), emptyList(), categories, emptyMap(), emptySet())))
+        coEvery { repo.budget("Eat Out › Lunch", 50000L) } returns Result.success(Unit)
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Eat Out › Lunch", null)
+        plans.edit(plans.state.value!!.copy(amount = "500.00"))
+        plans.save()
+        runCurrent()
+        // Should show warning (allocated would be 65000, parent budget is 30000)
+        assertNotNull(plans.state.value?.overAllocationWarning)
+        assertEquals("Eat Out", plans.state.value?.overAllocationWarning?.parentCategory)
+        assertEquals(30000L, plans.state.value?.overAllocationWarning?.parentBudget)
+        assertEquals(65000L, plans.state.value?.overAllocationWarning?.allocated)
+        assertEquals(35000L, plans.state.value?.overAllocationWarning?.overBy)
+        coVerify(exactly = 0) { repo.budget(any(), any()) }
+    }
+
+    @Test fun parentBudgetBelowAllocatedShowsWarning() = runTest {
+        val categories = listOf("Eat Out › Lunch", "Eat Out › Dinner")
+        val budgets = mapOf("Eat Out" to 50000L, "Eat Out › Lunch" to 20000L, "Eat Out › Dinner" to 15000L)
+        every { repo.ledger } returns flowOf(Result.success(Ledger(emptyList(), budgets, emptyList(), emptyList(), categories, emptyMap(), emptySet())))
+        coEvery { repo.budget("Eat Out", 30000L) } returns Result.success(Unit)
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Eat Out", 50000L)
+        plans.edit(plans.state.value!!.copy(amount = "300.00"))
+        plans.save()
+        runCurrent()
+        // Should show warning (new parent 30000, allocated 35000)
+        assertNotNull(plans.state.value?.overAllocationWarning)
+        assertEquals("Eat Out", plans.state.value?.overAllocationWarning?.parentCategory)
+        assertEquals(30000L, plans.state.value?.overAllocationWarning?.parentBudget)
+        assertEquals(35000L, plans.state.value?.overAllocationWarning?.allocated)
+        assertEquals(5000L, plans.state.value?.overAllocationWarning?.overBy)
+        coVerify(exactly = 0) { repo.budget(any(), any()) }
+    }
+
+    @Test fun reducingOverAllocationSavesDirectly() = runTest {
+        val categories = listOf("Eat Out › Lunch", "Eat Out › Dinner")
+        val budgets = mapOf("Eat Out" to 30000L, "Eat Out › Lunch" to 20000L, "Eat Out › Dinner" to 20000L)
+        every { repo.ledger } returns flowOf(Result.success(Ledger(emptyList(), budgets, emptyList(), emptyList(), categories, emptyMap(), emptySet())))
+        coEvery { repo.budget("Eat Out › Lunch", 15000L) } returns Result.success(Unit)
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Eat Out › Lunch", 20000L)
+        plans.edit(plans.state.value!!.copy(amount = "150.00"))
+        plans.save()
+        runCurrent()
+        // Should NOT show warning (reducing over-allocation from 10000 to 5000)
+        assertNull(plans.state.value?.overAllocationWarning)
+        assertNull(plans.state.value) // Dialog closed after save
+        coVerify(exactly = 1) { repo.budget("Eat Out › Lunch", 15000L) }
+    }
+
+    @Test fun confirmSavePersistsAfterWarning() = runTest {
+        val categories = listOf("Eat Out › Lunch", "Eat Out › Dinner")
+        val budgets = mapOf("Eat Out" to 30000L, "Eat Out › Dinner" to 15000L)
+        every { repo.ledger } returns flowOf(Result.success(Ledger(emptyList(), budgets, emptyList(), emptyList(), categories, emptyMap(), emptySet())))
+        coEvery { repo.budget("Eat Out › Lunch", 50000L) } returns Result.success(Unit)
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Eat Out › Lunch", null)
+        plans.edit(plans.state.value!!.copy(amount = "500.00"))
+        plans.save()
+        runCurrent()
+        assertNotNull(plans.state.value?.overAllocationWarning)
+        plans.confirmSave()
+        runCurrent()
+        assertNull(plans.state.value) // Dialog closed after save
+        coVerify(exactly = 1) { repo.budget("Eat Out › Lunch", 50000L) }
+    }
+
+    @Test fun cancelWarningKeepsDialog() = runTest {
+        val categories = listOf("Eat Out › Lunch", "Eat Out › Dinner")
+        val budgets = mapOf("Eat Out" to 30000L, "Eat Out › Dinner" to 15000L)
+        every { repo.ledger } returns flowOf(Result.success(Ledger(emptyList(), budgets, emptyList(), emptyList(), categories, emptyMap(), emptySet())))
+        val plans = PlanViewModel(repo)
+        plans.openBudget("Eat Out › Lunch", null)
+        plans.edit(plans.state.value!!.copy(amount = "500.00"))
+        plans.save()
+        runCurrent()
+        assertNotNull(plans.state.value?.overAllocationWarning)
+        plans.cancelOverAllocation()
+        // Should clear warning but keep dialog with amount
+        assertNull(plans.state.value?.overAllocationWarning)
+        assertNotNull(plans.state.value)
+        assertEquals("500.00", plans.state.value?.amount)
+        coVerify(exactly = 0) { repo.budget(any(), any()) }
+    }
+
     @Test fun childNeedsParentAndUniqueName() {
-        val child = CategoryDraft(CategoryTarget.Plan, null, true, "Food", "Gas")
-        val existing = listOf("Utilities", "Utilities › Gas")
+        val child = CategoryDraft(CategoryTarget.Plan, null, true, "Food", "Electric")
+        val existing = listOf("Utilities", "Utilities › Electric")
         assertFalse(child.valid(existing))
-        assertFalse(child.copy(parent = "Utilities", input = "gas").valid(existing))
-        assertTrue(child.copy(parent = "Utilities", input = "Mobile").valid(existing))
+        assertFalse(child.copy(parent = "Utilities", input = "electric").valid(existing))
+        assertTrue(child.copy(parent = "Utilities", input = "New Sub").valid(existing))
     }
 
     @Test fun settingsNavigationAndBack() = runTest {
@@ -281,8 +371,9 @@ class ViewModelRegressionTest {
             icons = emptyMap()
         )
         val report = com.app.walletiq.feature.main.report(ledger, java.time.YearMonth.of(2026, 12), 1)
-        val utilitiesOtherComparison = report.comparisons.find { it.category == "Utilities › Other" }
-        assertNotNull(utilitiesOtherComparison)
-        assertEquals(500L, utilitiesOtherComparison!!.actual)
+        // Parent-level rollup: direct parent spending remapped to "Other" is included in "Utilities" aggregate
+        val utilitiesComparison = report.comparisons.find { it.category == "Utilities" }
+        assertNotNull(utilitiesComparison)
+        assertEquals(500L, utilitiesComparison!!.actual)
     }
 }

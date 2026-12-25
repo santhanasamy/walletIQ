@@ -20,12 +20,14 @@ import androidx.lifecycle.SavedStateHandle
 import com.app.walletiq.core.data.LedgerDocuments
 import com.app.walletiq.core.model.Ledger
 import com.app.walletiq.core.model.budgetSpending
+import com.app.walletiq.core.model.budgetGroups
 import com.app.walletiq.feature.categories.categoryBudgetSpending
+import com.app.walletiq.feature.categories.orderedCategories
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 
 internal data class BudgetComparison(val category: String, val actual: Long, val limit: java.math.BigDecimal)
-internal data class Schedule(val rule: RecurringRule, val next: LocalDate?)
+internal data class Schedule(val rule: RecurringRule, val next: LocalDate?, val postedCount: Int = 0)
 
 internal data class Report(val months: Int, val current: YearMonth, val start: YearMonth,
     val spending: Map<String, Long>, val series: List<Pair<String, Long>>, val income: Long, val expenses: Long,
@@ -46,10 +48,12 @@ internal fun report(ledger: Ledger, current: YearMonth, months: Int): Report {
         period.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault())) to (byMonth[period.toString()] ?: 0L)
     }
     val remappedSpending = budgetSpending(spending, ledger.categories)
-    return Report(months, current, start, spending, series, filtered.filter(Entry::income).sumOf(Entry::cents), expense.sumOf(Entry::cents),
-        ledger.budgets.map { (name, cap) ->
-            BudgetComparison(name, categoryBudgetSpending(name, remappedSpending), cap.toBigDecimal() * months.toBigDecimal())
-        })
+    // Use budgetGroups for parent-level comparisons
+    val groups = budgetGroups(ledger.budgets, remappedSpending, orderedCategories(ledger.categories), months)
+    val comparisons = groups.filter { it.limit > 0 }.map { group ->
+        BudgetComparison(group.parent, group.spent, group.limit.toBigDecimal())
+    }
+    return Report(months, current, start, spending, series, filtered.filter(Entry::income).sumOf(Entry::cents), expense.sumOf(Entry::cents), comparisons)
 }
 
 internal data class ScreenData(val ledger: Ledger, val month: YearMonth, val threshold: Int,
@@ -61,16 +65,24 @@ internal data class ScreenData(val ledger: Ledger, val month: YearMonth, val thr
         it.note.contains(search, true) || it.description.contains(search, true) || it.category.contains(search, true)
     }
     val spending = monthly.filterNot(Entry::income).groupingBy(Entry::category).fold(0L) { sum, item -> sum + item.cents }
-    val schedules = ledger.rules.map { Schedule(it, if (it.active) nextRecurringDate(it) else null) }.groupBy { it.rule.income }
+    // Compute posted counts: occurrences whose entry still exists
+    val entryIds = ledger.entries.map { it.id }.toSet()
+    val postedCounts = ledger.occurrences.filter { it.entryId in entryIds }.groupingBy { it.ruleId }.eachCount()
+    val schedules = ledger.rules.map { rule ->
+        Schedule(rule, if (rule.active) nextRecurringDate(rule) else null, postedCounts[rule.id] ?: 0)
+    }.groupBy { it.rule.income }
     val used = (ledger.categories + ledger.budgets.keys).associateWith {
         categoryBudgetSpending(
             it,
             budgetSpending(spending, ledger.categories)
         )
     }
-    val warnings = ledger.budgets.filter { (category, limit) ->
-        limit > 0 && used.getValue(category).toDouble() / limit >= threshold / 100.0
-    }
+    // Use budgetGroups for parent-level warnings (parent to (spent, limit))
+    val remappedSpending = budgetSpending(spending, ledger.categories)
+    val groups = budgetGroups(ledger.budgets, remappedSpending, orderedCategories(ledger.categories), 1)
+    val warnings = groups.filter { group ->
+        group.limit > 0 && group.spent.toDouble() / group.limit >= threshold / 100.0
+    }.associate { it.parent to (it.spent to it.limit) }
     val income = monthly.filter(Entry::income).sumOf(Entry::cents)
     val total = spending.values.sum()
     val limits = ledger.budgets.values.sum()
@@ -121,6 +133,7 @@ internal class LedgerViewModel @Inject constructor(
     val tab = saved.getStateFlow("tab", 0)
     val page = saved.getStateFlow("page", 0)
     val settingsOpen = saved.getStateFlow("settings", false)
+    val categoryEditorOpen = saved.getStateFlow("categoryEditorOpen", false)
     val day = saved.getStateFlow("day", LocalDate.now().toString())
     val query = saved.getStateFlow("query", "")
     fun search(value: String) { saved["query"] = value }
@@ -129,17 +142,28 @@ internal class LedgerViewModel @Inject constructor(
         saved["page"] = page
         saved["tab"] = tab
         saved["settings"] = false
+        saved["categoryEditorOpen"] = false
     }
     fun openSettings(page: Int = 0) {
         saved["settings"] = true
         saved["page"] = page
+        saved["categoryEditorOpen"] = false
     }
     fun closeSettings() {
         saved["settings"] = false
         saved["page"] = 0
+        saved["categoryEditorOpen"] = false
+    }
+    fun openCategoryEditor() {
+        saved["categoryEditorOpen"] = true
+    }
+    fun closeCategoryEditor() {
+        saved["categoryEditorOpen"] = false
     }
     fun back() {
-        if (settingsOpen.value) {
+        if (categoryEditorOpen.value) {
+            closeCategoryEditor()
+        } else if (settingsOpen.value) {
             if (page.value != 0) saved["page"] = 0
             else closeSettings()
         } else if (tab.value != 0) navigate(0)
@@ -169,12 +193,20 @@ internal class LedgerViewModel @Inject constructor(
 
     fun delete(id: Long) = change { repository.delete(id) }
     fun toggle(id: Long, active: Boolean) = change { repository.activate(id, active) }
-    fun removeRule(id: Long) = change { repository.deleteRule(id) }
+    fun removeRule(id: Long, deletePosted: Boolean = false) = change { repository.deleteRule(id, deletePosted) }
     fun removeCategory(name: String, affected: Set<String>, replacement: String?) = change {
         repository.deleteCategory(name, replacement).onSuccess {
             if (replacement != null && documents.reassign(affected, replacement).isFailure)
                 notices.send(UiText.Res(R.string.ledger_category_deleted_reminder))
         }
+    }
+
+    fun changeIcon(name: String, iconKey: String) = change {
+        repository.setCategoryIcon(name, iconKey)
+    }
+
+    fun resetIcon(name: String) = change {
+        repository.resetCategoryIcon(name)
     }
 
     fun export(uri: String, csv: Boolean, currency: String) {

@@ -31,5 +31,6 @@ internal data class Ledger(
     val rules: List<RecurringRule>,
     val occurrences: List<RecurringOccurrence>,
     val categories: List<String>,
-    val icons: Map<String, String>
+    val icons: Map<String, String>,
+    val iconOverrides: Set<String> = emptySet()
 )

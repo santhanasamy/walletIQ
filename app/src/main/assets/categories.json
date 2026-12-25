@@ -3,85 +3,352 @@
   "categories": [
     {
       "name": "Groceries",
-      "icon": "Groceries",
-      "emoji": "🛒"
+      "icon": "shopping-cart",
+      "emoji": "🛒",
+      "notes": ["Costco", "Publix", "Walmart", "Ross", "TJ Maxx", "Indian Groceries", "Cherians", "Suvidha", "Patel Brothers", "Other"]
     },
     {
       "name": "Housing",
-      "icon": "Housing",
-      "emoji": "🏠"
-    },
-    {
-      "name": "Utilities",
-      "icon": "Utilities",
-      "emoji": "🔌",
+      "icon": "house",
+      "emoji": "🏠",
       "children": [
         {
-          "name": "Electric",
-          "icon": "Electric",
-          "emoji": "⚡"
+          "name": "Home Mortgage",
+          "icon": "house-dollar",
+          "emoji": "🏠"
         },
         {
-          "name": "Gas",
-          "icon": "Gas",
-          "emoji": "🔥"
+          "name": "Property Tax",
+          "icon": "landmark",
+          "emoji": "🏛️"
         },
         {
-          "name": "Internet",
-          "icon": "Internet",
-          "emoji": "🌐"
+          "name": "HOA",
+          "icon": "users",
+          "emoji": "👥"
         },
         {
-          "name": "Mobile",
-          "icon": "Mobile",
-          "emoji": "📱"
+          "name": "Home Maintenance",
+          "icon": "wrench",
+          "emoji": "🔧"
         },
         {
-          "name": "Water",
-          "icon": "Water",
-          "emoji": "💧"
+          "name": "Pest Control",
+          "icon": "bug",
+          "emoji": "🐛"
         },
         {
-          "name": "Trash",
-          "icon": "Trash",
-          "emoji": "🗑️"
+          "name": "Termite Control",
+          "icon": "bug",
+          "emoji": "🪳"
+        },
+        {
+          "name": "Lawn Care",
+          "icon": "leaf",
+          "emoji": "🌿"
         },
         {
           "name": "Other",
-          "icon": "Other",
+          "icon": "tag",
           "emoji": "🏷️"
         }
       ]
     },
     {
-      "name": "Dining",
-      "icon": "Food",
-      "emoji": "🍽️"
+      "name": "Utilities",
+      "icon": "plug",
+      "emoji": "🔌",
+      "children": [
+        {
+          "name": "Electric",
+          "icon": "zap",
+          "emoji": "⚡"
+        },
+        {
+          "name": "Home Gas",
+          "icon": "flame",
+          "emoji": "🔥"
+        },
+        {
+          "name": "Car Gas",
+          "icon": "fuel",
+          "emoji": "⛽"
+        },
+        {
+          "name": "Internet",
+          "icon": "wifi",
+          "emoji": "🌐"
+        },
+        {
+          "name": "Mobile",
+          "icon": "smartphone",
+          "emoji": "📱"
+        },
+        {
+          "name": "Water",
+          "icon": "droplet",
+          "emoji": "💧"
+        },
+        {
+          "name": "Trash",
+          "icon": "trash-2",
+          "emoji": "🗑️"
+        },
+        {
+          "name": "Other",
+          "icon": "tag",
+          "emoji": "🏷️"
+        }
+      ]
+    },
+    {
+      "name": "Eat Out",
+      "icon": "utensils",
+      "emoji": "🍽️",
+      "notes": ["Chipotle", "Panda Express", "Indian Restaurant", "Other"],
+      "children": [
+        {
+          "name": "Breakfast",
+          "icon": "croissant",
+          "emoji": "🥐"
+        },
+        {
+          "name": "Lunch",
+          "icon": "sandwich",
+          "emoji": "🥪"
+        },
+        {
+          "name": "Dinner",
+          "icon": "utensils-crossed",
+          "emoji": "🍕"
+        },
+        {
+          "name": "Snack",
+          "icon": "cookie",
+          "emoji": "🍪"
+        },
+        {
+          "name": "Tea/Coffee",
+          "icon": "coffee",
+          "emoji": "☕"
+        },
+        {
+          "name": "Dessert",
+          "icon": "cake-slice",
+          "emoji": "🍰"
+        },
+        {
+          "name": "Fast Food",
+          "icon": "pizza",
+          "emoji": "🍔"
+        },
+        {
+          "name": "Takeout",
+          "icon": "package",
+          "emoji": "🥡"
+        },
+        {
+          "name": "Other",
+          "icon": "tag",
+          "emoji": "🏷️"
+        }
+      ]
+    },
+    {
+      "name": "Kids Education",
+      "icon": "graduation-cap",
+      "emoji": "🎓",
+      "children": [
+        {
+          "name": "Tuition",
+          "icon": "book-open",
+          "emoji": "📖"
+        },
+        {
+          "name": "Kumon",
+          "icon": "file-text",
+          "emoji": "✏️"
+        },
+        {
+          "name": "Math Tuition",
+          "icon": "calculator",
+          "emoji": "🔢"
+        },
+        {
+          "name": "ELA Tuition",
+          "icon": "book",
+          "emoji": "📚"
+        },
+        {
+          "name": "Swimming Training",
+          "icon": "waves",
+          "emoji": "🏊"
+        },
+        {
+          "name": "Music Tuition",
+          "icon": "music",
+          "emoji": "🎵"
+        },
+        {
+          "name": "Competition Fee",
+          "icon": "trophy",
+          "emoji": "🏆"
+        },
+        {
+          "name": "School Supplies",
+          "icon": "pencil",
+          "emoji": "📝"
+        },
+        {
+          "name": "Other",
+          "icon": "tag",
+          "emoji": "🏷️"
+        }
+      ]
     },
     {
       "name": "Transport",
-      "icon": "Transportation",
+      "icon": "car",
       "emoji": "🚗"
     },
     {
+      "name": "Car Wash",
+      "icon": "sparkles",
+      "emoji": "✨"
+    },
+    {
       "name": "Shopping",
-      "icon": "Shopping",
+      "icon": "shopping-bag",
       "emoji": "🛍️"
     },
     {
       "name": "Health",
-      "icon": "Healthcare",
+      "icon": "heart-pulse",
       "emoji": "💊"
     },
     {
       "name": "Entertainment",
-      "icon": "Entertainment",
+      "icon": "clapperboard",
       "emoji": "🎬"
     },
     {
+      "name": "Parent Care",
+      "icon": "hand-heart",
+      "emoji": "💝"
+    },
+    {
+      "name": "Insurance",
+      "icon": "shield",
+      "emoji": "🛡️",
+      "children": [
+        {
+          "name": "Car Insurance",
+          "icon": "car-front",
+          "emoji": "🚗"
+        },
+        {
+          "name": "Home Insurance",
+          "icon": "house",
+          "emoji": "🏠"
+        },
+        {
+          "name": "Medical Insurance",
+          "icon": "stethoscope",
+          "emoji": "🩺"
+        },
+        {
+          "name": "Personal Insurance",
+          "icon": "user",
+          "emoji": "👤"
+        },
+        {
+          "name": "Other",
+          "icon": "tag",
+          "emoji": "🏷️"
+        }
+      ]
+    },
+    {
+      "name": "Subscriptions",
+      "icon": "repeat",
+      "emoji": "🔄"
+    },
+    {
+      "name": "Personal Care",
+      "icon": "scissors",
+      "emoji": "✂️"
+    },
+    {
+      "name": "Pets",
+      "icon": "paw-print",
+      "emoji": "🐾"
+    },
+    {
+      "name": "Travel",
+      "icon": "plane",
+      "emoji": "✈️"
+    },
+    {
+      "name": "Gifts & Donations",
+      "icon": "gift",
+      "emoji": "🎁"
+    },
+    {
+      "name": "Fitness",
+      "icon": "dumbbell",
+      "emoji": "💪"
+    },
+    {
       "name": "Other",
-      "icon": "Other",
+      "icon": "tag",
       "emoji": "🏷️"
+    }
+  ],
+  "income": [
+    {
+      "name": "Salary",
+      "icon": "banknote",
+      "emoji": "💵"
+    },
+    {
+      "name": "Salary-1",
+      "icon": "briefcase",
+      "emoji": "💵"
+    },
+    {
+      "name": "Salary-2",
+      "icon": "coins",
+      "emoji": "💵"
+    },
+    {
+      "name": "Bonus",
+      "icon": "badge-dollar-sign",
+      "emoji": "💰"
+    },
+    {
+      "name": "Debt Repayment",
+      "icon": "handshake",
+      "emoji": "🤝"
+    },
+    {
+      "name": "Gift",
+      "icon": "gift",
+      "emoji": "🎁"
+    },
+    {
+      "name": "Interest",
+      "icon": "percent",
+      "emoji": "📈"
+    },
+    {
+      "name": "Refund",
+      "icon": "receipt",
+      "emoji": "🧾"
+    },
+    {
+      "name": "Other Income",
+      "icon": "wallet",
+      "emoji": "👛"
     }
   ]
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,10 +41,15 @@ import com.app.walletiq.R
 import com.app.walletiq.feature.categories.components.ChartValue
 import com.app.walletiq.feature.categories.components.DisplayChart
 import com.app.walletiq.core.designsystem.PanelCard
+import com.app.walletiq.core.designsystem.PanelCardPadding
+import com.app.walletiq.core.designsystem.bleed
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.ui.expenseMoney
+import com.app.walletiq.core.ui.components.BudgetGroupRow
+import com.app.walletiq.core.model.BudgetGroup
+import com.app.walletiq.core.model.BudgetChild
 import com.app.walletiq.dollars
 import com.app.walletiq.feature.home.components.SpendingDonut
 import com.app.walletiq.feature.main.Report
@@ -84,21 +90,28 @@ internal fun SpendingReport(report: Report, onRange: (Int) -> Unit) {
     PanelCard {
         SectionTitle(stringResource(R.string.insights_budget_vs_actual))
         Text(stringResource(R.string.insights_budget_comparison_note), style = MaterialTheme.typography.bodySmall)
-        if (report.comparisons.isEmpty()) Text(stringResource(R.string.insights_no_budgets))
-        report.comparisons.forEach { (name, actual, limit) ->
-            Text(name, style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.insights_spent_vs_budgeted, expenseMoney(actual.toBigDecimal()), expenseMoney(limit)))
-            val ceiling = maxOf(actual.toDouble(), limit.toDouble(), 1.0)
-            val actualProgress by animateFloatAsState((actual / ceiling).toFloat(), label = "Actual spending")
-            val budgetProgress by animateFloatAsState((limit.toDouble() / ceiling).toFloat(), label = "Budget amount")
-            LinearProgressIndicator(
-                progress = { actualProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(),
-                color = if (actual.toBigDecimal() > limit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
-            LinearProgressIndicator(
-                progress = { budgetProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.outline
-            )
+        if (report.comparisons.isEmpty()) {
+            Text(stringResource(R.string.insights_no_budgets))
+        } else {
+            // Convert BudgetComparison list to BudgetGroup (already parent-level from report())
+            report.comparisons.forEachIndexed { index, (name, actual, limit) ->
+                // Single thin divider between groups, full card width
+                if (index > 0) HorizontalDivider(Modifier.bleed(start = PanelCardPadding, end = PanelCardPadding))
+
+                // Create a BudgetGroup with no children for display (report comparisons are already parent-level)
+                val group = BudgetGroup(
+                    parent = name,
+                    limit = limit.toLong(),
+                    allocated = 0L,
+                    unallocated = limit.toLong(),
+                    spent = actual,
+                    unbudgetedSpent = 0L,
+                    children = emptyList(),
+                    overCount = if (actual > limit.toLong()) 1 else 0,
+                    hasChildren = false
+                )
+                BudgetGroupRow(group, threshold = 80)
+            }
         }
     }
 }
@@ -148,15 +161,38 @@ private fun SpendingReportPreview() {
     val current = YearMonth.now()
     val report = Report(
         months = 3, current = current, start = current.minusMonths(2),
-        spending = mapOf("Groceries" to 38250L, "Dining" to 14600L, "Transport" to 9200L, "Entertainment" to 4500L),
+        spending = mapOf("Groceries" to 38250L, "Eat Out" to 14600L, "Transport" to 9200L, "Entertainment" to 4500L),
         series = listOf("Oct" to 21800L, "Nov" to 19450L, "Dec" to 25300L),
         income = 720000L, expenses = 66550L,
         comparisons = listOf(
             BudgetComparison("Groceries", 38250L, 135000.toBigDecimal()),
-            BudgetComparison("Dining", 14600L, 12000.toBigDecimal())
+            BudgetComparison("Eat Out", 14600L, 12000.toBigDecimal()),
+            BudgetComparison("Transport", 9200L, 8000.toBigDecimal())
         )
     )
     WalletIQTheme(dark = true, palette = ExpensePalette.Emerald) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SpendingReport(report, onRange = {})
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 1400, name = "Spending report (light)")
+@Composable
+private fun SpendingReportLightPreview() {
+    val current = YearMonth.now()
+    val report = Report(
+        months = 3, current = current, start = current.minusMonths(2),
+        spending = mapOf("Groceries" to 38250L, "Eat Out" to 14600L, "Transport" to 9200L, "Entertainment" to 4500L),
+        series = listOf("Oct" to 21800L, "Nov" to 19450L, "Dec" to 25300L),
+        income = 720000L, expenses = 66550L,
+        comparisons = listOf(
+            BudgetComparison("Groceries", 38250L, 135000.toBigDecimal()),
+            BudgetComparison("Eat Out", 14600L, 12000.toBigDecimal()),
+            BudgetComparison("Transport", 9200L, 8000.toBigDecimal())
+        )
+    )
+    WalletIQTheme(dark = false, palette = ExpensePalette.Emerald) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SpendingReport(report, onRange = {})
         }

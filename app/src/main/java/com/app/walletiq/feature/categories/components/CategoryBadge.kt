@@ -41,7 +41,9 @@ internal fun CategoryBadge(category: String, modifier: Modifier = Modifier) {
         }
     } else {
         val iconKey = categoryCatalog.iconKey(category)
-        CategoryMark(category, modifier.size(40.dp), override = iconKey)
+        Box(modifier = modifier.testTag("utility-badge-$category")) {
+            CategoryMark(category, Modifier.size(40.dp), override = iconKey)
+        }
     }
 }
 
@@ -58,7 +60,7 @@ private fun CategoryBadgePreviewLight() {
                 CategoryBadge("Utilities › Electric")
                 CategoryBadge("Utilities › Water")
                 CategoryBadge("Groceries")
-                CategoryBadge("Dining")
+                CategoryBadge("Eat Out")
                 CategoryBadge("Unknown")
             }
         }
@@ -80,7 +82,7 @@ private fun CategoryBadgePreviewDark() {
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 CategoryBadge("Utilities")
-                CategoryBadge("Utilities › Gas")
+                CategoryBadge("Utilities › Home Gas")
                 CategoryBadge("Utilities › Internet")
                 CategoryBadge("Housing")
                 CategoryBadge("Transport")

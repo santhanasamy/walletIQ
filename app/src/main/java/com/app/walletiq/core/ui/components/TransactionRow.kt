@@ -31,6 +31,7 @@ import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.model.categoryCatalog
 import com.app.walletiq.core.model.Entry
 import com.app.walletiq.dollars
 import java.time.LocalDate
@@ -42,7 +43,10 @@ import java.util.Locale
 internal fun TransactionRow(entry: Entry, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val incomeLabel = stringResource(R.string.ledger_income)
-    val title = if (entry.income) incomeLabel else entry.category
+    val isKnownIncomeType = entry.income && entry.category.isNotBlank() && categoryCatalog.incomeTypes.contains(entry.category)
+    val title = if (entry.income) {
+        if (isKnownIncomeType) entry.category else incomeLabel
+    } else entry.category
     val date = LocalDate.parse(entry.date).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
     val separator = stringResource(R.string.common_separator)
     val detail = listOf(date, entry.description, entry.note).filter(String::isNotBlank).joinToString(separator)
@@ -52,8 +56,12 @@ internal fun TransactionRow(entry: Entry, onEdit: (() -> Unit)? = null, onDelete
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (entry.income) {
-            Surface(shape = RoundedCornerShape(11.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
-                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { AppIcon(AppGlyph.Inflow) }
+            if (isKnownIncomeType) {
+                CategoryMark(entry.category)
+            } else {
+                Surface(shape = RoundedCornerShape(11.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
+                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { AppIcon(AppGlyph.Inflow) }
+                }
             }
         } else CategoryMark(entry.category)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -86,9 +94,10 @@ private val previewMonth: YearMonth = YearMonth.of(2026, 12)
 
 private val previewEntries = listOf(
     Entry(1, 12580, "Groceries", "Weekly shop", previewMonth.atDay(8).toString(), false),
-    Entry(2, 3875, "Dining", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
+    Entry(2, 3875, "Eat Out", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
     Entry(3, 6420, "Transport", "", previewMonth.atDay(4).toString(), false, description = "Fuel"),
-    Entry(4, 240000, "Income", "Paycheck", previewMonth.atDay(1).toString(), true)
+    Entry(4, 240000, "Salary", "Paycheck", previewMonth.atDay(1).toString(), true),
+    Entry(5, 50000, "Bonus", "Year-end", previewMonth.atDay(15).toString(), true)
 )
 
 @Preview(showBackground = true, widthDp = 390, name = "Transaction rows")
@@ -99,6 +108,7 @@ private fun TransactionRowPreview() {
             TransactionRow(previewEntries[0])
             TransactionRow(previewEntries[1], onEdit = {}, onDelete = {})
             TransactionRow(previewEntries[3], onEdit = {}, onDelete = {})
+            TransactionRow(previewEntries[4], onEdit = {}, onDelete = {})
         }
     }
 }

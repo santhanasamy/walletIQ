@@ -1,5 +1,6 @@
 ﻿package com.app.walletiq.feature.transactioneditor
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,22 +48,30 @@ import com.app.walletiq.feature.categories.CategoryTarget
   onDismissRequest = onDismiss,
   title = { Text(stringResource(if (original != null) R.string.editor_edit_category else if (requireParent) R.string.editor_add_subcategory else R.string.editor_add_category)) },
   text = {
-   Column(Modifier.verticalScroll(rememberScrollState())) {
-   OutlinedTextField(
-    value = input,
-    onValueChange = { onEdit(value.copy(input = it)) },
-    label = { Text(stringResource(R.string.editor_category_name)) },
-    singleLine = true,
-    isError = problem != null,
-    supportingText = problem?.let { { Text(it.asString()) } },
-    modifier = Modifier.fillMaxWidth()
-   )
-   SelectField(
-    label = stringResource(R.string.picker_label_parent),
-    value = if (parent.isEmpty()) { if (requireParent) stringResource(R.string.editor_choose_parent) else topLevelLabel } else parent,
-    onClick = { parentOpen = true }
-   )
-   CategoryIconChoices(icon) { onEdit(value.copy(icon = it)) }
+   Column(
+    Modifier.verticalScroll(rememberScrollState()),
+    verticalArrangement = Arrangement.spacedBy(16.dp)
+   ) {
+    OutlinedTextField(
+     value = input,
+     onValueChange = { onEdit(value.copy(input = it)) },
+     label = { Text(stringResource(R.string.editor_category_name)) },
+     singleLine = true,
+     isError = problem != null,
+     supportingText = problem?.let { { Text(it.asString()) } },
+     modifier = Modifier.fillMaxWidth()
+    )
+    SelectField(
+     label = stringResource(R.string.picker_label_parent),
+     value = if (parent.isEmpty()) { if (requireParent) stringResource(R.string.editor_choose_parent) else topLevelLabel } else parent,
+     onClick = { parentOpen = true },
+     modifier = Modifier.fillMaxWidth()
+    )
+    Text(
+     text = stringResource(R.string.category_choose_icon),
+     style = MaterialTheme.typography.labelLarge
+    )
+    CategoryIconChoices(icon) { onEdit(value.copy(icon = it)) }
    }
   },
   confirmButton = {

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,6 +48,26 @@ internal fun ScreenContent(insets: PaddingValues, bottomSpacing: Dp = 96.dp, con
 }
 
 internal val PanelCardPadding = 16.dp
+
+/** Widens the element past its parent's horizontal padding, e.g. a full-width divider inside [PanelCard]. */
+internal fun Modifier.bleed(start: Dp = 0.dp, end: Dp = 0.dp): Modifier = this.layout { measurable, constraints ->
+    // Guard against unbounded width
+    if (!constraints.hasBoundedWidth) {
+        val placeable = measurable.measure(constraints)
+        return@layout layout(placeable.width, placeable.height) {
+            placeable.placeRelative(0, 0)
+        }
+    }
+
+    val startPx = start.roundToPx()
+    val endPx = end.roundToPx()
+    val newMaxWidth = constraints.maxWidth + startPx + endPx
+    val childConstraints = constraints.copy(minWidth = newMaxWidth, maxWidth = newMaxWidth)
+    val placeable = measurable.measure(childConstraints)
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.placeRelative(-startPx, 0)
+    }
+}
 
 @Composable
 internal fun PanelCard(

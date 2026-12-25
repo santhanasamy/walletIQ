@@ -12,10 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsCleanupTest {
-    private val pickable = listOf("Groceries", "Dining", "Other", "Utilities › Electric")
+    private val pickable = listOf("Groceries", "Eat Out", "Other", "Utilities › Electric")
 
     @Test fun savedDefaultWinsWhenStillPickable() {
-        assertEquals("Dining", defaultCategory("Dining", pickable))
+        assertEquals("Eat Out", defaultCategory("Eat Out", pickable))
     }
 
     @Test fun emptyDefaultFallsBackToOtherNotFirst() {
@@ -27,7 +27,7 @@ class SettingsCleanupTest {
     }
 
     @Test fun withoutOtherFallsBackToFirstPickable() {
-        assertEquals("Groceries", defaultCategory("", listOf("Groceries", "Dining")))
+        assertEquals("Groceries", defaultCategory("", listOf("Groceries", "Eat Out")))
     }
 
     @Test fun noCategoriesGivesEmpty() {

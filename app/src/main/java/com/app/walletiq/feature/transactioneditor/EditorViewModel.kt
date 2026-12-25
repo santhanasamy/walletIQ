@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.channels.Channel
 import com.app.walletiq.*
 import com.app.walletiq.core.domain.repository.*
+import com.app.walletiq.core.model.categoryCatalog
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -19,6 +20,8 @@ internal fun parseCents(s: String): Long? { val v=s.trim().toBigDecimalOrNull() 
 internal data class Draft(
     val id: Long?, val amount: String, val category: String, val note: String,
     val date: String, val income: Boolean, val description: String,
+    val expenseCategory: String = "",
+    val incomeType: String = "",
     val saving: Boolean = false, val duplicate: Boolean = false,
     val another: Boolean = false, val error: UiText? = null
 ) {
@@ -36,9 +39,21 @@ internal class EditorViewModel @Inject constructor(private val repository: Ledge
 
     fun open(item: Entry?, income: Boolean, date: String?, category: String) {
         if (draft.value?.saving == true) return
+        val isIncome = item?.income ?: income
+        val expenseCat = if (item != null && !item.income) item.category else category
+        val incomeCat = if (item != null && item.income) {
+            // Editing existing income: keep the category (even if legacy "Income")
+            item.category
+        } else if (isIncome) {
+            // New income: default to first income type
+            categoryCatalog.incomeTypes.firstOrNull() ?: "Income"
+        } else {
+            ""
+        }
         draft.value = Draft(item?.id, item?.let { java.math.BigDecimal.valueOf(it.cents, 2).toPlainString() }.orEmpty(),
-            item?.category?.takeUnless { item.income } ?: category, item?.note.orEmpty(),
-            item?.date ?: date ?: LocalDate.now().toString(), item?.income ?: income, item?.description.orEmpty())
+            if (isIncome) incomeCat else expenseCat, item?.note.orEmpty(),
+            item?.date ?: date ?: LocalDate.now().toString(), isIncome, item?.description.orEmpty(),
+            expenseCategory = expenseCat, incomeType = incomeCat)
     }
 
     fun edit(value: Draft) {
@@ -52,7 +67,7 @@ internal class EditorViewModel @Inject constructor(private val repository: Ledge
     fun save(another: Boolean, confirm: Boolean = false) {
         val d = draft.value ?: return
         if (d.saving || confirm != d.duplicate || !d.copy(duplicate = false).valid) return
-        val entry = Entry(d.id ?: 0L, d.cents ?: return, if (d.income) "Income" else d.category,
+        val entry = Entry(d.id ?: 0L, d.cents ?: return, d.category,
             d.note, d.date, d.income, d.description)
         draft.value = d.copy(saving = true)
         viewModelScope.launch {

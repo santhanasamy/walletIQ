@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +62,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.rememberCoroutineScope
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.ui.components.TransactionRow
@@ -96,10 +99,12 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val tab by vm.tab.collectAsStateWithLifecycle()
  val settingsPage by vm.page.collectAsStateWithLifecycle()
  val settingsOpen by vm.settingsOpen.collectAsStateWithLifecycle()
+ val categoryEditorOpen by vm.categoryEditorOpen.collectAsStateWithLifecycle()
  val selectedDay by vm.day.collectAsStateWithLifecycle()
  val search by vm.query.collectAsStateWithLifecycle()
  var alertsVisible by rememberSaveable { mutableStateOf(false) }
- BackHandler(tab != 0 || settingsOpen, onBack = vm::back)
+ var categoryEditorState by rememberSaveable { mutableStateOf<com.app.walletiq.feature.settings.categories.CategoryEditState?>(null) }
+ BackHandler(tab != 0 || settingsOpen || categoryEditorOpen, onBack = vm::back)
  var deletingRuleId by rememberSaveable { mutableStateOf<Long?>(null) }
  var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
  val confirming by vm.confirming.collectAsStateWithLifecycle()
@@ -153,6 +158,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  val settings = LocalSettings.current
  val stateHolder = rememberSaveableStateHolder()
+ val iconOverrides = screen.ledger.iconOverrides
+ val scope = rememberCoroutineScope()
  CompositionLocalProvider(LocalCategoryIcons provides categoryIcons) {
  if (settingsOpen) {
   SettingsScreen(
@@ -160,21 +167,54 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    onPage = { vm.openSettings(it) },
    onBack = vm::back,
    categories = categories,
+   categoryIcons = categoryIcons,
+   iconOverrides = iconOverrides,
    rules = rules,
    threshold = threshold,
    onThreshold = { value -> settings?.update { copy(threshold = value) } },
    onExport = { exportLauncher.launch("expenses-" + LocalDate.now() + ".csv") },
-   onAddCategory = { child -> categoryEditor.open(CategoryTarget.Settings, child = child) },
-   onEditCategory = { categoryEditor.open(CategoryTarget.Settings, it, icon = categoryIcons[it]) },
+   categoryEditorState = if (categoryEditorOpen) categoryEditorState else null,
+   onOpenCategoryEditor = { state ->
+    categoryEditorState = state
+    vm.openCategoryEditor()
+   },
+   onCloseCategoryEditor = {
+    vm.closeCategoryEditor()
+    categoryEditorState = null
+   },
+   onSaveCategory = { original, parent, leaf, icon, onComplete ->
+    scope.launch {
+     val error = categoryEditor.saveFromSheet(original, parent, leaf, icon, categories)
+     onComplete(error?.asString(context))
+    }
+   },
    onDeleteCategory = { categoryToDelete = it },
+   onChangeIcon = { name, iconKey, onComplete ->
+    scope.launch {
+     val error = categoryEditor.changeIconFromSheet(name, iconKey)
+     onComplete(error?.asString(context))
+    }
+   },
+   onResetIcon = vm::resetIcon,
    onAddRule = { income -> plans.open(pickable.firstOrNull().orEmpty(), income) },
    onToggleRule = vm::toggle,
-   onEditRule = { plans.open(it.category, it.income, it) },
+   onEditRule = { rule ->
+    val posted = screen.schedules[rule.income]?.find { it.rule.id == rule.id }?.postedCount ?: 0
+    plans.open(rule.category, rule.income, rule, posted)
+   },
    onDeleteRule = { deletingRuleId = it.id },
    onBackup = { backupLauncher.launch("expense-backup-" + LocalDate.now() + ".json") },
    onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
    onBudgets = { vm.navigate(4) },
-   feedback = feedback
+   onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) },
+   feedback = feedback,
+   // The recurring editor replaces the Settings Scaffold, like the category editor.
+   recurringEditor = plan?.takeIf { it.income != null }?.let { value -> {
+    com.app.walletiq.feature.settings.recurring.RecurringEditorScreen(
+     value, pickable, { categoryEditor.open(CategoryTarget.Plan) }, { categoryEditor.open(CategoryTarget.Plan, child = true) },
+     plans::edit, plans::close, plans::save
+    )
+   } }
   )
  } else {
  MainScaffold(tab, onTabChange = { vm.navigate(it) }, onAdd = { newTransaction() },
@@ -215,13 +255,15 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     insets = insets,
     month = selectedMonth,
     categories = categories,
+    categoryIcons = categoryIcons,
     budgets = budgets,
-    used = screen.used,
+    spending = spending,
     threshold = threshold,
     onMonthChange = selectMonth,
     onEditBudget = plans::openBudget,
     onAddCategory = { categoryEditor.open(CategoryTarget.Settings) },
-    onAddSubcategory = { categoryEditor.open(CategoryTarget.Settings, child = true) }
+    onAddSubcategory = { categoryEditor.open(CategoryTarget.Settings, child = true) },
+    onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) }
    )
    }
   }
@@ -231,7 +273,10 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   onDismissRequest = { alertsVisible = false }, title = { Text(stringResource(R.string.ledger_budget_alerts)) },
   text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
    if (warnings.isEmpty()) Text(stringResource(R.string.ledger_no_alerts))
-   warnings.forEach { (name, limit) -> Text(stringResource(R.string.ledger_alert_item, name, dollars(screen.used[name] ?: 0L), dollars(limit))) }
+   warnings.forEach { (name, pair) ->
+    val (spent, limit) = pair
+    Text(stringResource(R.string.ledger_alert_item, name, dollars(spent), dollars(limit)))
+   }
   } },
   confirmButton = { TextButton(onClick = { alertsVisible = false; vm.navigate(4) }) { Text(stringResource(R.string.ledger_view_budgets)) } },
   dismissButton = { TextButton(onClick = { alertsVisible = false }) { Text(stringResource(R.string.common_close)) } }
@@ -264,11 +309,37 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
 
  deletingRuleId?.let { id ->
+  val rule = screen.ledger.rules.find { it.id == id }
+  val postedCount = screen.schedules[rule?.income]?.find { it.rule.id == id }?.postedCount ?: 0
+  var deletePosted by rememberSaveable(id) { mutableStateOf(false) }
   AlertDialog(
-   onDismissRequest = { deletingRuleId = null }, title = { Text(stringResource(R.string.ledger_delete_schedule_title)) },
-   text = { Text(stringResource(R.string.ledger_delete_schedule_message)) },
+   onDismissRequest = { deletingRuleId = null },
+   title = { Text(stringResource(R.string.ledger_delete_schedule_title)) },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+     if (postedCount > 0) {
+      Text(pluralStringResource(R.plurals.recurring_delete_posted_message, postedCount, postedCount))
+      Row(
+       Modifier.fillMaxWidth(),
+       horizontalArrangement = Arrangement.SpaceBetween,
+       verticalAlignment = Alignment.CenterVertically
+      ) {
+       Text(
+        pluralStringResource(R.plurals.recurring_delete_posted_option, postedCount, postedCount),
+        modifier = Modifier.weight(1f)
+       )
+       androidx.compose.material3.Checkbox(
+        checked = deletePosted,
+        onCheckedChange = { deletePosted = it }
+       )
+      }
+     } else {
+      Text(stringResource(R.string.ledger_delete_schedule_message))
+     }
+    }
+   },
    confirmButton = { TextButton(onClick = {
-    vm.removeRule(id); deletingRuleId = null
+    vm.removeRule(id, deletePosted); deletingRuleId = null
    }) { Text(stringResource(R.string.ledger_delete_schedule)) } },
    dismissButton = { TextButton(onClick = { deletingRuleId = null }) { Text(stringResource(R.string.common_cancel)) } }
   )
@@ -300,8 +371,12 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   if (value.duplicate) DuplicateDialog(value, { editor.edit(value.copy(duplicate = false)) },
       { editor.save(value.another, true) }, editor::discardDuplicate)
  }
- plan?.let { PlanDialog(it, pickable, { categoryEditor.open(CategoryTarget.Plan) }, { categoryEditor.open(CategoryTarget.Plan, child = true) },
+ // Budget dialog (income == null)
+ plan?.let { if (it.income == null) PlanDialog(it, pickable, { categoryEditor.open(CategoryTarget.Plan) }, { categoryEditor.open(CategoryTarget.Plan, child = true) },
   plans::edit, plans::close, plans::save, onRemove = plans::removeBudget) }
+ plan?.overAllocationWarning?.let { warning ->
+  OverAllocationDialog(warning, plans::confirmSave, plans::cancelOverAllocation)
+ }
  categoryDraft?.let { value ->
   AddCategoryDialog(categories, value, categoryEditor::edit, categoryEditor::close) { categoryEditor.save(categories) }
  }

@@ -25,6 +25,7 @@ import com.app.walletiq.R
 import com.app.walletiq.core.ui.asString
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.model.categoryCatalog
 import com.app.walletiq.core.model.defaultCategories
 import com.app.walletiq.core.model.recurringIncomeFrequencies
 import com.app.walletiq.core.model.recurringExpenseFrequencies
@@ -42,43 +43,26 @@ internal fun PlanDialog(
  onSave: () -> Unit,
  onRemove: () -> Unit = {}
 ) {
- val income = value.income
+ // PlanDialog is now budget-only; recurring rules use RecurringEditorScreen
+ if (value.income != null) return
  AlertDialog(
   onDismissRequest = onDismiss,
-  title = { Text(stringResource(when (income) { null -> R.string.plan_set_monthly_budget; true -> R.string.plan_recurring_income; false -> R.string.plan_recurring_expense })) },
+  title = { Text(stringResource(R.string.plan_set_monthly_budget)) },
   text = {
    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    if (income == null) {
-     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      CategoryBadge(value.category)
-      Text(value.category, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("budget-dialog-category"))
-     }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+     CategoryBadge(value.category)
+     Text(value.category, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("budget-dialog-category"))
     }
     AmountInput(value.amount, { onEdit(value.copy(amount = it)) })
-    if (income == null) {
-     Text(stringResource(R.string.plan_budget_applies_monthly), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    if (income != null) {
-     OutlinedTextField(value.note, { onEdit(value.copy(note = it)) }, label = { Text(stringResource(R.string.plan_description)) }, modifier = Modifier.fillMaxWidth())
-     DateInput(value.date, { onEdit(value.copy(date = it)) }, stringResource(R.string.plan_first_date))
-     DateInput(value.endDate, { onEdit(value.copy(endDate = it)) }, stringResource(R.string.plan_end_date_optional))
-     if (!value.validDates) Text(stringResource(R.string.plan_date_error), color = MaterialTheme.colorScheme.error)
-     Text(stringResource(R.string.plan_frequency), style = MaterialTheme.typography.titleSmall)
-     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      val options = if (income) recurringIncomeFrequencies else recurringExpenseFrequencies
-      options.forEach { option ->
-       FilterChip(selected = value.frequency == option, onClick = { onEdit(value.copy(frequency = option)) }, label = { Text(frequencyLabel(option)) })
-      }
-     }
-    }
-    if (income != null && income != true) CategoryPicker(value.category, categories, onAddCategory, onAddSubcategory) { onEdit(value.copy(category = it)) }
+    Text(stringResource(R.string.plan_budget_applies_monthly), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     value.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
    }
   },
   confirmButton = { TextButton(enabled = value.valid, onClick = onSave) { Text(stringResource(R.string.common_save)) } },
   dismissButton = {
    Row {
-    if (income == null && value.existing != null) {
+    if (value.existing != null) {
      TextButton(enabled = !value.saving, onClick = onRemove, modifier = Modifier.testTag("budget-remove")) {
       Text(stringResource(R.string.plan_remove_budget), color = MaterialTheme.colorScheme.error)
      }
@@ -87,18 +71,6 @@ internal fun PlanDialog(
    }
   }
  )
-}
-
-@Preview(showBackground = true, widthDp = 390, name = "Recurring expense")
-@Composable
-private fun PlanDialogPreview() {
- WalletIQTheme(palette = ExpensePalette.Emerald) {
-  PlanDialog(
-   value = PlanDraft(rule = null, income = false, category = "Housing", amount = "1450.00", note = "Rent", frequency = "Monthly"),
-   categories = defaultCategories,
-   onAddCategory = {}, onAddSubcategory = {}, onEdit = {}, onDismiss = {}, onSave = {}
-  )
- }
 }
 
 @Preview(showBackground = true, widthDp = 390, name = "Monthly budget (new)")

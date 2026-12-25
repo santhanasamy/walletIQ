@@ -36,7 +36,7 @@ private fun parsePath(d: String): Path =
 internal enum class AppGlyph {
     Overview, History, Reports, More, Add, Previous, Next, Options, Inflow, Outflow, Calendar, Settings, Alerts, Budget,
     Lock, Fingerprint, SignOut, Backup, Restore, Export, Currency, Category, Location,
-    Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit, Person
+    Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit, Person, Grid, Drag, Check, Close, Search
 }
 
 @Composable
@@ -230,6 +230,28 @@ internal fun AppIcon(glyph: AppGlyph, modifier: Modifier = Modifier, description
                 AppGlyph.Person -> {
                     drawPath(parsePath("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"), color, style = pathStroke)
                     drawCircle(color, 4f, Offset(12f, 7f), style = stroke)
+                }
+                AppGlyph.Grid -> {
+                    drawRoundRect(color, Offset(4f, 4f), Size(7f, 7f), CornerRadius(1.5f), style = stroke)
+                    drawRoundRect(color, Offset(13f, 4f), Size(7f, 7f), CornerRadius(1.5f), style = stroke)
+                    drawRoundRect(color, Offset(4f, 13f), Size(7f, 7f), CornerRadius(1.5f), style = stroke)
+                    drawRoundRect(color, Offset(13f, 13f), Size(7f, 7f), CornerRadius(1.5f), style = stroke)
+                }
+                AppGlyph.Drag -> {
+                    line(6f, 8f, 18f, 8f)
+                    line(6f, 12f, 18f, 12f)
+                    line(6f, 16f, 18f, 16f)
+                }
+                AppGlyph.Check -> {
+                    drawPath(parsePath("M20 6L9 17l-5-5"), color, style = pathStroke)
+                }
+                AppGlyph.Close -> {
+                    line(6f, 6f, 18f, 18f)
+                    line(18f, 6f, 6f, 18f)
+                }
+                AppGlyph.Search -> {
+                    drawCircle(color, 7f, Offset(10f, 10f), style = stroke)
+                    line(15f, 15f, 20f, 20f)
                 }
             }
         }

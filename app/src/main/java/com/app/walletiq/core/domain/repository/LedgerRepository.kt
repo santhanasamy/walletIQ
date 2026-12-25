@@ -16,11 +16,14 @@ internal interface LedgerRepository {
     suspend fun budget(category: String, cents: Long): Result<Unit>
     suspend fun removeBudget(category: String): Result<Unit>
     suspend fun postDue(today: LocalDate): Result<Unit>
-    suspend fun saveRule(rule: RecurringRule): Result<Unit>
+    suspend fun saveRule(rule: RecurringRule, updatePosted: Boolean = false): Result<Unit>
     suspend fun activate(id: Long, active: Boolean): Result<Unit>
-    suspend fun deleteRule(id: Long): Result<Unit>
+    suspend fun deleteRule(id: Long, deletePosted: Boolean = false): Result<Unit>
+    suspend fun postedCount(ruleId: Long): Result<Int>
     suspend fun saveCategory(original: String?, name: String, icon: String): Result<Unit>
     suspend fun deleteCategory(name: String, replacement: String?): Result<Unit>
+    suspend fun setCategoryIcon(name: String, iconKey: String): Result<Unit>
+    suspend fun resetCategoryIcon(name: String): Result<Unit>
     suspend fun backup(): Result<String>
     suspend fun restore(json: String): Result<Unit>
 }
