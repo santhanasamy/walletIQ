@@ -39,7 +39,9 @@ import com.app.walletiq.feature.settings.reminders.LocationRemindersScreen
 import com.app.walletiq.feature.settings.sections.AppearanceSection
 import com.app.walletiq.feature.settings.sections.DataManagementSection
 import com.app.walletiq.feature.settings.sections.PreferencesSection
+import com.app.walletiq.feature.settings.sections.ProfileSection
 import com.app.walletiq.feature.settings.sections.SecuritySection
+import com.app.walletiq.feature.settings.sections.SignOutSection
 import com.app.walletiq.feature.settings.sections.ThemeSection
 
 private const val PAGE_MAIN = 0
@@ -144,10 +146,9 @@ private fun SettingsContent(
             PAGE_RECURRING -> RecurringPaymentsScreen(rules, onAddRule, onToggleRule, onEditRule, onDeleteRule)
             PAGE_REMINDERS -> LocationRemindersScreen(categories)
             else -> {
+                ProfileSection()
                 AppearanceSection()
                 ThemeSection()
-                SecuritySection()
-                DataManagementSection(onBackup, onRestore, onExport)
                 PanelCard {
                     SectionTitle(stringResource(R.string.ledger_preferences))
                     PreferencesSection(
@@ -160,6 +161,9 @@ private fun SettingsContent(
                         onReminders = { onPage(PAGE_REMINDERS) }
                     )
                 }
+                DataManagementSection(onBackup, onRestore, onExport)
+                SecuritySection()
+                SignOutSection()
             }
         }
     }

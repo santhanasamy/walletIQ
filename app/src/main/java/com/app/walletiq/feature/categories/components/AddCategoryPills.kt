@@ -3,12 +3,18 @@
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
@@ -26,18 +33,23 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 
 @Composable
 internal fun AddCategoryPills(onAddCategory: () -> Unit, onAddSubcategory: () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AddPill(AppGlyph.Category, stringResource(R.string.editor_add_new_category), "add-new-category", onAddCategory)
-        AddPill(AppGlyph.Add, stringResource(R.string.editor_add_new_subcategory), "add-new-subcategory", onAddSubcategory)
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AddPill(AppGlyph.Add, stringResource(R.string.editor_add_new_category), "add-new-category", onAddCategory, Modifier.weight(1f))
+        AddPill(AppGlyph.Add, stringResource(R.string.editor_add_new_subcategory), "add-new-subcategory", onAddSubcategory, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun AddPill(glyph: AppGlyph, label: String, tag: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag), shape = CircleShape) {
-        AppIcon(glyph, Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label)
+private fun AddPill(glyph: AppGlyph, label: String, tag: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.fillMaxHeight().testTag(tag),
+        shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+    ) {
+        AppIcon(glyph, Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

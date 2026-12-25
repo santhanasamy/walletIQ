@@ -88,13 +88,13 @@ internal fun EntryDialog(
       )
       DateInput(date, { onEdit(value.copy(date = it)) }, stringResource(R.string.editor_transaction_date))
       if (!validDate) Text(stringResource(R.string.editor_date_format_error), color = MaterialTheme.colorScheme.error)
+      OutlinedTextField(description, { onEdit(value.copy(description = it)) }, label = { Text(stringResource(R.string.editor_description_optional)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+      OutlinedTextField(note, { onEdit(value.copy(note = it)) }, label = { Text(stringResource(R.string.editor_notes_optional)) }, modifier = Modifier.fillMaxWidth())
       if (!income) {
        Text(stringResource(R.string.editor_category), style = MaterialTheme.typography.titleMedium)
        CategoryGrid(category, categories) { onEdit(value.copy(category = it)) }
        CategoryPicker(category, categories, onAddCategory, onAddSubcategory) { onEdit(value.copy(category = it)) }
       }
-      OutlinedTextField(description, { onEdit(value.copy(description = it)) }, label = { Text(stringResource(R.string.editor_description_optional)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-      OutlinedTextField(note, { onEdit(value.copy(note = it)) }, label = { Text(stringResource(R.string.editor_notes_optional)) }, modifier = Modifier.fillMaxWidth())
      }
      HorizontalDivider()
      Button(enabled = formValid, onClick = { onSave(false) }, modifier = Modifier

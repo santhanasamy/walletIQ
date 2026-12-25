@@ -14,23 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Canvas
@@ -45,49 +42,57 @@ import com.app.walletiq.core.model.selectorParents
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.feature.categories.LocalSettings
+import com.app.walletiq.core.ui.components.SelectField
+import com.app.walletiq.core.ui.components.SelectionDialog
 
 @Composable
 internal fun CategorySelectors(selected: String, categories: List<String>, onSelect: (String) -> Unit) {
     val parent = selected.substringBefore(" › ")
     val children = categories.filter { parent.isNotEmpty() && it.startsWith("$parent › ") }
-    var parentsOpen by remember { mutableStateOf(false) }
-    var childrenOpen by remember { mutableStateOf(false) }
+    var parentsOpen by rememberSaveable { mutableStateOf(false) }
+    var childrenOpen by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.fillMaxWidth()) {
-            OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = categories.isNotEmpty(), onClick = { parentsOpen = true }) {
-                Text(if (parent.isEmpty()) stringResource(R.string.category_select) else stringResource(
-                    R.string.category_selector_title,
-                    categoryTitle(parent)
-                ), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            DropdownMenu(parentsOpen, { parentsOpen = false }) {
-                selectorParents(categories).forEach { name ->
-                    DropdownMenuItem(text = { Text(categoryTitle(name)) }, onClick = {
-                        parentsOpen = false
-                        onSelect(selectionForParent(name, categories))
-                    })
-                }
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SelectField(
+            label = stringResource(R.string.picker_label_category),
+            value = if (parent.isEmpty()) stringResource(R.string.category_select) else categoryTitle(parent),
+            onClick = { parentsOpen = true },
+            enabled = categories.isNotEmpty()
+        )
+
+        SelectField(
+            label = stringResource(R.string.picker_label_subcategory),
+            value = if (" › " in selected) selected.substringAfter(" › ") else stringResource(R.string.picker_value_none),
+            onClick = { childrenOpen = true },
+            enabled = children.isNotEmpty()
+        )
+
+        if (parentsOpen) {
+            SelectionDialog(
+                title = stringResource(R.string.picker_title_category),
+                options = selectorParents(categories),
+                selected = parent.takeIf { it.isNotEmpty() },
+                label = { categoryTitle(it) },
+                onSelect = { onSelect(selectionForParent(it, categories)) },
+                onDismiss = { parentsOpen = false },
+                leading = { CategoryBadge(it, Modifier.size(28.dp)) }
+            )
         }
-        Box(Modifier.fillMaxWidth()) {
-            val hasChild = " › " in selected
-            OutlinedButton(modifier = Modifier.fillMaxWidth(), enabled = children.isNotEmpty(), onClick = { childrenOpen = true }) {
-                Text(if (hasChild) stringResource(R.string.category_subcategory_title, selected.substringAfter(" › ")) else stringResource(R.string.category_subcategory_none), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            DropdownMenu(childrenOpen, { childrenOpen = false }) {
-                if (parent in categories) DropdownMenuItem(text = { Text(stringResource(R.string.category_no_subcategory)) }, onClick = {
-                    onSelect(parent)
-                    childrenOpen = false
-                })
-                children.forEach { name ->
-                    val title = categoryTitle(name).replace(name, name.substringAfter(" › "))
-                    DropdownMenuItem(text = { Text(title) }, onClick = {
-                        onSelect(name)
-                        childrenOpen = false
-                    })
-                }
-            }
+
+        if (childrenOpen) {
+            val subcategoryOptions = (if (parent in categories) listOf(parent) else emptyList()) + children
+            SelectionDialog(
+                title = stringResource(R.string.picker_title_subcategory),
+                options = subcategoryOptions,
+                selected = selected,
+                label = { name ->
+                    if (name == parent) stringResource(R.string.category_no_subcategory)
+                    else categoryTitle(name).replace(name, name.substringAfter(" › "))
+                },
+                onSelect = { onSelect(it) },
+                onDismiss = { childrenOpen = false },
+                leading = { CategoryBadge(it, Modifier.size(28.dp)) }
+            )
         }
     }
 }

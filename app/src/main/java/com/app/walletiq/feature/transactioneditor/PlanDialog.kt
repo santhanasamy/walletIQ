@@ -58,7 +58,6 @@ internal fun PlanDialog(
     if (income == null) {
      Text(stringResource(R.string.plan_budget_applies_monthly), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (income != null && income != true) CategoryPicker(value.category, categories, onAddCategory, onAddSubcategory) { onEdit(value.copy(category = it)) }
     if (income != null) {
      OutlinedTextField(value.note, { onEdit(value.copy(note = it)) }, label = { Text(stringResource(R.string.plan_description)) }, modifier = Modifier.fillMaxWidth())
      DateInput(value.date, { onEdit(value.copy(date = it)) }, stringResource(R.string.plan_first_date))
@@ -72,6 +71,7 @@ internal fun PlanDialog(
       }
      }
     }
+    if (income != null && income != true) CategoryPicker(value.category, categories, onAddCategory, onAddSubcategory) { onEdit(value.copy(category = it)) }
     value.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
    }
   },

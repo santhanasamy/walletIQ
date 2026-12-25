@@ -1,27 +1,36 @@
 ﻿package com.app.walletiq.feature.settings.sections
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.model.defaultCategory
+import com.app.walletiq.core.model.pickableCategories
 import com.app.walletiq.core.ui.activeCurrency
 import com.app.walletiq.core.ui.currencyCodes
 import com.app.walletiq.core.ui.components.SettingsRow
@@ -41,59 +50,55 @@ internal fun PreferencesSection(
 ) {
     val vm = LocalSettings.current ?: return
     val state by vm.state.collectAsStateWithLifecycle()
-    var currencyMenu by remember { mutableStateOf(false) }
-    var categoryMenu by remember { mutableStateOf(false) }
-    val defaultCategory = state.preferred
+    var currencyDialog by rememberSaveable { mutableStateOf(false) }
+    var categoryDialog by rememberSaveable { mutableStateOf(false) }
     val currency = activeCurrency().currencyCode
-    val categoryLabel = defaultCategory.takeIf { it in categories }
-        .orEmpty().ifEmpty { stringResource(R.string.settings_first_available) }
+    val pickable = pickableCategories(categories)
+    val category = defaultCategory(state.preferred, pickable)
 
-    OutlinedTextField(state.name, { value ->
-        vm.update { copy(name = value.take(40)) }
-    }, label = { Text(stringResource(R.string.settings_your_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-
-    Box {
-        SettingsRow(
-            title = stringResource(R.string.settings_display_currency_label),
-            onClick = { currencyMenu = true },
-            glyph = AppGlyph.Currency,
-            value = currency,
-            showChevron = false
-        )
-        DropdownMenu(currencyMenu, { currencyMenu = false }) {
-            currencyCodes.forEach { code ->
-                DropdownMenuItem(text = { Text(code) }, onClick = {
-                    vm.update { copy(currency = code) }
-                    currencyMenu = false
-                })
+    SettingsRowGroup(
+        rows = listOf(
+            {
+                SettingsRow(
+                    title = stringResource(R.string.settings_display_currency_label),
+                    onClick = { currencyDialog = true },
+                    glyph = AppGlyph.Currency,
+                    value = currency
+                )
+            },
+            {
+                SettingsRow(
+                    title = stringResource(R.string.settings_default_category_label),
+                    onClick = { categoryDialog = true },
+                    glyph = AppGlyph.Category,
+                    value = category,
+                    enabled = pickable.isNotEmpty()
+                )
             }
-        }
-    }
+        )
+    )
     Text(
         stringResource(R.string.settings_currency_notice),
-        style = MaterialTheme.typography.bodySmall
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
-    Box {
-        SettingsRow(
-            title = stringResource(R.string.settings_default_category_label),
-            onClick = { categoryMenu = true },
-            glyph = AppGlyph.Category,
-            value = categoryLabel,
-            enabled = categories.isNotEmpty(),
-            showChevron = false
-        )
-        DropdownMenu(categoryMenu, { categoryMenu = false }) {
-            (listOf("") + categories).forEach { category ->
-                DropdownMenuItem(
-                    text = { Text(category.ifEmpty { stringResource(R.string.settings_first_available) }) },
-                    onClick = {
-                        vm.update { copy(preferred = category) }
-                        categoryMenu = false
-                    })
-            }
-        }
-    }
+    if (currencyDialog) SelectionDialog(
+        title = stringResource(R.string.settings_select_currency),
+        options = currencyCodes,
+        selected = currency,
+        label = { it },
+        onSelect = { code -> vm.update { copy(currency = code) }; currencyDialog = false },
+        onDismiss = { currencyDialog = false }
+    )
+    if (categoryDialog) SelectionDialog(
+        title = stringResource(R.string.settings_select_category),
+        options = pickable,
+        selected = category,
+        label = { it },
+        onSelect = { value -> vm.update { copy(preferred = value) }; categoryDialog = false },
+        onDismiss = { categoryDialog = false }
+    )
 
     Text(stringResource(R.string.settings_budget_threshold))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,5 +138,39 @@ internal fun PreferencesSection(
                 )
             }
         )
+    )
+}
+
+/** Radio list in a dialog; tapping an option selects it and closes. */
+@Composable
+internal fun <T> SelectionDialog(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(options) { option ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        RadioButton(selected = option == selected, onClick = null)
+                        Text(label(option), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
     )
 }

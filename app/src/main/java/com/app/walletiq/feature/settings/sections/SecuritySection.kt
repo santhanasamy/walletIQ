@@ -24,6 +24,7 @@ import com.app.walletiq.core.ui.asString
 import com.app.walletiq.core.ui.components.SettingsRow
 import com.app.walletiq.core.ui.components.SettingsRowGroup
 import com.app.walletiq.core.ui.components.SettingsSwitchRow
+import com.app.walletiq.feature.authentication.LocalSignOut
 import com.app.walletiq.feature.authentication.PinInput
 import com.app.walletiq.feature.categories.LocalSettings
 import com.app.walletiq.feature.settings.PinChange
@@ -33,9 +34,9 @@ internal fun SecuritySection() {
     val vm = LocalSettings.current ?: return
     val state by vm.state.collectAsStateWithLifecycle()
     val pin by vm.pin.collectAsStateWithLifecycle()
-    val (changing, current, next, confirm, message, busy) = pin
+    val changing = pin.changing
+    val message = pin.message
     val hasPin = remember(pin) { vm.pinConfigured() }
-    val signOut = com.app.walletiq.feature.authentication.LocalSignOut.current
     PanelCard {
         SectionTitle(stringResource(R.string.settings_security))
         SettingsRowGroup(
@@ -55,17 +56,6 @@ internal fun SecuritySection() {
                         glyph = AppGlyph.Fingerprint
                     )
                 }
-                if (signOut != null) {
-                    add {
-                        SettingsRow(
-                            title = stringResource(R.string.settings_sign_out),
-                            onClick = signOut,
-                            glyph = AppGlyph.SignOut,
-                            destructive = true,
-                            showChevron = false
-                        )
-                    }
-                }
                 if (BuildConfig.DEBUG) {
                     add {
                         SettingsRow(
@@ -82,7 +72,28 @@ internal fun SecuritySection() {
             Text(message.asString())
         }
     }
-    if (changing) AlertDialog(
+    if (changing) PinDialog(vm, pin)
+}
+
+/** Last card on the Settings page; hidden when no sign-out handler is provided (previews). */
+@Composable
+internal fun SignOutSection() {
+    val signOut = LocalSignOut.current ?: return
+    PanelCard {
+        SettingsRow(
+            title = stringResource(R.string.settings_sign_out),
+            onClick = signOut,
+            glyph = AppGlyph.SignOut,
+            destructive = true,
+            showChevron = false
+        )
+    }
+}
+
+@Composable
+private fun PinDialog(vm: com.app.walletiq.feature.settings.SettingsViewModel, pin: PinChange) {
+    val (_, current, next, confirm, message, busy) = pin
+    AlertDialog(
         onDismissRequest = { if (!busy) vm.editPin(PinChange()) },
         title = { Text(stringResource(if (pin.setting) R.string.settings_dialog_set_passcode else R.string.settings_dialog_change_pin)) },
         text = {

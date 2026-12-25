@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -21,8 +22,11 @@ import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.walletiq.R
 import com.app.walletiq.feature.categories.categoryTitle
+import com.app.walletiq.feature.categories.components.CategoryBadge
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.SectionTitle
+import com.app.walletiq.core.ui.components.SelectField
+import com.app.walletiq.core.ui.components.SelectionDialog
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -32,7 +36,7 @@ internal fun PlaceReminderPanel(categories: List<String>) {
     val saved by vm.state.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(categories.firstOrNull().orEmpty()) }
-    var menu by remember { mutableStateOf(false) }
+    var categoryOpen by rememberSaveable { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var savingHome by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -80,17 +84,12 @@ internal fun PlaceReminderPanel(categories: List<String>) {
                 if (savingHome) Text(stringResource(R.string.places_dialog_home_description))
                 else {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.places_place_name)) }, singleLine = true)
-                Box {
-                    OutlinedButton(onClick = { menu = true }) { Text(if (category.isEmpty()) stringResource(R.string.places_select_category) else categoryTitle(
-                        category
-                    )
-                    ) }
-                    DropdownMenu(menu, { menu = false }) {
-                        categories.forEach { item ->
-                            DropdownMenuItem(text = { Text(categoryTitle(item)) }, onClick = { category = item; menu = false })
-                        }
-                    }
-                }
+                SelectField(
+                    label = stringResource(R.string.picker_label_category),
+                    value = if (category.isEmpty()) stringResource(R.string.places_select_category) else categoryTitle(category),
+                    onClick = { categoryOpen = true },
+                    enabled = categories.isNotEmpty()
+                )
                 }
                 if (message.isNotEmpty()) {
                     Text(message)
@@ -150,4 +149,16 @@ internal fun PlaceReminderPanel(categories: List<String>) {
         },
         dismissButton = { TextButton(enabled = !busy, onClick = { adding = false }) { Text(stringResource(R.string.common_cancel)) } }
     )
+
+    if (categoryOpen) {
+        SelectionDialog(
+            title = stringResource(R.string.picker_title_category),
+            options = categories,
+            selected = category.takeIf { it.isNotEmpty() },
+            label = { categoryTitle(it) },
+            onSelect = { category = it },
+            onDismiss = { categoryOpen = false },
+            leading = { CategoryBadge(it, Modifier.size(28.dp)) }
+        )
+    }
 }

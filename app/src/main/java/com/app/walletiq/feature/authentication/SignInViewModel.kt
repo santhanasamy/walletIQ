@@ -278,6 +278,8 @@ internal class SignInViewModel @Inject constructor(
         unlock()
     }
 
+    fun profile(): GoogleProfile? = authenticator.currentProfile()
+
     fun signOut() {
         pending?.cancel()
         googleJob?.cancel()

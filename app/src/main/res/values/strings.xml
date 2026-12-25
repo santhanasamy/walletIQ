@@ -42,10 +42,16 @@
     <string name="settings_error_pin_mismatch">Current PIN did not match.</string>
     <string name="settings_error_change_pin">Could not change PIN. Please try again.</string>
     <string name="settings_your_name">Your name</string>
+    <string name="settings_profile_add_name">Add your name</string>
+    <string name="settings_profile_name_hint">Tap + to set how WalletIQ greets you</string>
+    <string name="settings_profile_edit_name">Edit name</string>
+    <string name="settings_profile_photo">Profile picture</string>
+    <string name="settings_profile_google">Signed in with Google</string>
+    <string name="settings_select_currency">Select currency</string>
+    <string name="settings_select_category">Select default category</string>
     <string name="settings_display_currency_label">Display currency</string>
     <string name="settings_currency_notice">Currency changes the display unit. Existing amounts keep their values.</string>
     <string name="settings_default_category_label">Default expense category</string>
-    <string name="settings_first_available">First available</string>
     <string name="settings_budget_threshold">Budget alert threshold</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_light">Light</string>
@@ -122,10 +128,14 @@
     <string name="category_icons_title">Category icons</string>
     <string name="category_search_icons">Search icons</string>
     <string name="category_select">Select category</string>
-    <string name="category_selector_title">Category · %1$s</string>
-    <string name="category_subcategory_title">Subcategory · %1$s</string>
-    <string name="category_subcategory_none">Subcategory · None</string>
     <string name="category_no_subcategory">No subcategory</string>
+    <string name="picker_label_category">Category</string>
+    <string name="picker_title_category">Choose category</string>
+    <string name="picker_label_subcategory">Subcategory</string>
+    <string name="picker_title_subcategory">Choose subcategory</string>
+    <string name="picker_label_parent">Parent category</string>
+    <string name="picker_title_parent">Choose parent category</string>
+    <string name="picker_value_none">None</string>
     <string name="category_chart_list">List</string>
     <string name="category_chart_bars">Bars</string>
     <string name="category_chart_ring">Ring</string>
@@ -137,6 +147,8 @@
     <string name="category_palette_amber">Amber</string>
     <string name="category_palette_orchid">Orchid</string>
     <string name="category_palette_slate">Slate</string>
+    <string name="category_palette_ocean">Ocean</string>
+    <string name="category_palette_rose">Rose</string>
 
     <!-- Transaction Editor -->
     <string name="editor_transaction_saved">Transaction saved</string>
@@ -274,7 +286,6 @@
     <string name="editor_add_category">Add category</string>
     <string name="editor_category_name">Category name</string>
     <string name="editor_choose_parent">Choose parent category</string>
-    <string name="editor_under_parent">Under %1$s</string>
     <string name="editor_top_level">Top-level category</string>
     <string name="editor_add_new_category">Add new Category</string>
     <string name="editor_add_new_subcategory">Add new Sub-Category</string>

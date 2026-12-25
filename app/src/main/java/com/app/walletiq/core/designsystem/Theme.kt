@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.app.walletiq.core.model.CategoryCatalogSource
@@ -90,6 +91,29 @@ private val trackerTypography = defaultTypography.copy(
     titleMedium = defaultTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
 )
 
+/** Typography for a palette; Ocean and Rose bring their own font family. */
+internal fun paletteTypography(palette: ExpensePalette): Typography = when (palette.font) {
+    PaletteFont.Default -> trackerTypography
+    PaletteFont.Mono -> trackerTypography.copy(
+        headlineLarge = trackerTypography.headlineLarge.copy(fontFamily = FontFamily.Monospace),
+        headlineMedium = trackerTypography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
+        headlineSmall = trackerTypography.headlineSmall.copy(fontFamily = FontFamily.Monospace),
+        titleLarge = trackerTypography.titleLarge.copy(fontFamily = FontFamily.Monospace),
+        titleMedium = trackerTypography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+        titleSmall = trackerTypography.titleSmall.copy(fontFamily = FontFamily.Monospace)
+    )
+    PaletteFont.Serif -> with(trackerTypography) {
+        fun TextStyle.serif() = copy(fontFamily = FontFamily.Serif)
+        Typography(
+            displayLarge.serif(), displayMedium.serif(), displaySmall.serif(),
+            headlineLarge.serif(), headlineMedium.serif(), headlineSmall.serif(),
+            titleLarge.serif(), titleMedium.serif(), titleSmall.serif(),
+            bodyLarge.serif(), bodyMedium.serif(), bodySmall.serif(),
+            labelLarge.serif(), labelMedium.serif(), labelSmall.serif()
+        )
+    }
+}
+
 @Composable
 internal fun WalletIQTheme(dark: Boolean = false, palette: ExpensePalette = ExpensePalette.Emerald, content: @Composable () -> Unit) {
     // Preview never runs WalletIQApplication, so load the asset catalog here.
@@ -102,6 +126,6 @@ internal fun WalletIQTheme(dark: Boolean = false, palette: ExpensePalette = Expe
             if (dark) nightColors else trackerColors,
             palette,
             dark
-        ), typography = trackerTypography, content = content)
+        ), typography = paletteTypography(palette), content = content)
     }
 }

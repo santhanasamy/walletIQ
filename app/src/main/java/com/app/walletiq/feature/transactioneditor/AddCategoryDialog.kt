@@ -3,25 +3,31 @@
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import com.app.walletiq.feature.categories.components.CategoryIconChoices
+import com.app.walletiq.feature.categories.components.CategoryBadge
 import com.app.walletiq.core.ui.asString
+import com.app.walletiq.core.ui.components.SelectField
+import com.app.walletiq.core.ui.components.SelectionDialog
+import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.model.defaultCategories
@@ -33,7 +39,7 @@ import com.app.walletiq.feature.categories.CategoryTarget
  onEdit: (CategoryDraft) -> Unit, onDismiss: () -> Unit, onSave: () -> Unit
 ) {
  val (_, original, requireParent, icon, input, parent) = value
- var parentMenu by remember { mutableStateOf(false) }
+ var parentOpen by rememberSaveable { mutableStateOf(false) }
  val problem = value.problem(categories)
  val topLevelLabel = stringResource(R.string.editor_top_level)
  AlertDialog(
@@ -50,15 +56,12 @@ import com.app.walletiq.feature.categories.CategoryTarget
     supportingText = problem?.let { { Text(it.asString()) } },
     modifier = Modifier.fillMaxWidth()
    )
-   Box {
-    TextButton(onClick = { parentMenu = true }) { Text(if (parent.isEmpty()) { if (requireParent) stringResource(R.string.editor_choose_parent) else topLevelLabel } else stringResource(R.string.editor_under_parent, parent)) }
-    DropdownMenu(parentMenu, { parentMenu = false }) {
-     ((if (requireParent) emptyList() else listOf("")) + categories.filter { " › " !in it && it != original }).forEach { option ->
-      DropdownMenuItem(text = { Text(option.ifEmpty { topLevelLabel }) }, onClick = { onEdit(value.copy(parent = option)); parentMenu = false })
-     }
-    }
-   }
-       CategoryIconChoices(icon) { onEdit(value.copy(icon = it)) }
+   SelectField(
+    label = stringResource(R.string.picker_label_parent),
+    value = if (parent.isEmpty()) { if (requireParent) stringResource(R.string.editor_choose_parent) else topLevelLabel } else parent,
+    onClick = { parentOpen = true }
+   )
+   CategoryIconChoices(icon) { onEdit(value.copy(icon = it)) }
    }
   },
   confirmButton = {
@@ -66,6 +69,18 @@ import com.app.walletiq.feature.categories.CategoryTarget
   },
   dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }
  )
+
+ if (parentOpen) {
+  SelectionDialog(
+   title = stringResource(R.string.picker_title_parent),
+   options = (if (requireParent) emptyList() else listOf("")) + categories.filter { " › " !in it && it != original },
+   selected = parent,
+   label = { it.ifEmpty { topLevelLabel } },
+   onSelect = { onEdit(value.copy(parent = it)) },
+   onDismiss = { parentOpen = false },
+   leading = { if (it.isEmpty()) Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { AppIcon(AppGlyph.Category) } else CategoryBadge(it, Modifier.size(28.dp)) }
+  )
+ }
 }
 
 @Preview(showBackground = true, widthDp = 390, name = "Add category dialog")

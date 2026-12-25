@@ -46,6 +46,7 @@ import com.app.walletiq.feature.categories.LocalSettings
 import com.app.walletiq.feature.categories.orderedCategories
 import com.app.walletiq.feature.categories.components.CategorySelectors
 import com.app.walletiq.core.model.pickableCategories
+import com.app.walletiq.core.model.defaultCategory
 import androidx.compose.ui.platform.LocalContext
 import com.app.walletiq.core.ui.asString
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,7 +123,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val threshold = screen.threshold
  val previousSpending = screen.previous
  val draft by editor.state.collectAsStateWithLifecycle()
- val preferred = prefs.preferred.takeIf { it in pickable } ?: pickable.firstOrNull().orEmpty()
+ val preferred = defaultCategory(prefs.preferred, pickable)
  fun newTransaction(income: Boolean = false, date: String? = null) {
   editor.open(null, income, date, preferred)
  }

@@ -33,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import com.app.walletiq.feature.main.MainRoute
 import com.app.walletiq.feature.transactioneditor.*
 
 internal val LocalSignOut = staticCompositionLocalOf<(() -> Unit)?> { null }
+internal val LocalProfile = staticCompositionLocalOf<GoogleProfile?> { null }
 
 @Composable
 internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger: LedgerViewModel,
@@ -66,7 +68,8 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
                       suggestion: String?, onSuggestionUsed: () -> Unit) {
  val state by lock.state.collectAsStateWithLifecycle()
  if (state.unlocked) {
-  CompositionLocalProvider(LocalSignOut provides lock::signOut) {
+  val profile = remember(state.unlocked) { lock.profile() }
+  CompositionLocalProvider(LocalSignOut provides lock::signOut, LocalProfile provides profile) {
    MainRoute(ledger, editor, prefs, suggestion, onSuggestionUsed)
   }
   return

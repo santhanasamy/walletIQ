@@ -54,3 +54,13 @@ internal fun selectionForParent(parent: String, categories: List<String>): Strin
     val children = categories.filter { it.startsWith("$parent › ") }
     return children.firstOrNull { it == otherChildOf(parent) } ?: children.firstOrNull() ?: parent
 }
+
+/** Built-in fallback category for new expenses when the user hasn't picked one. */
+internal const val DEFAULT_EXPENSE_CATEGORY = "Other"
+
+/** The saved default if it can still be picked, else "Other", else the first pickable category. */
+internal fun defaultCategory(preferred: String, pickable: List<String>): String = when {
+    preferred in pickable -> preferred
+    DEFAULT_EXPENSE_CATEGORY in pickable -> DEFAULT_EXPENSE_CATEGORY
+    else -> pickable.firstOrNull().orEmpty()
+}

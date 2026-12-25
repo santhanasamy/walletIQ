@@ -44,11 +44,15 @@ internal fun mapSignInFailure(e: Throwable): GoogleSignInResult = when (e) {
     else -> GoogleSignInResult.Error(UiText.Res(R.string.signin_error_generic))
 }
 
+/** Who is signed in with Google, for the Settings profile header. Never stored by the app. */
+internal data class GoogleProfile(val name: String?, val email: String?, val photoUrl: String?)
+
 internal interface GoogleAuthenticator {
     val available: Boolean
     suspend fun signIn(activity: Activity): GoogleSignInResult
     fun signOut()
     fun currentUid(): String?
+    fun currentProfile(): GoogleProfile? = null
 }
 
 internal class FirebaseGoogleAuthenticator @Inject constructor(
@@ -124,5 +128,10 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
 
     override fun currentUid(): String? {
         return if (available) auth.currentUser?.uid else null
+    }
+
+    override fun currentProfile(): GoogleProfile? {
+        val user = (if (available) auth.currentUser else null) ?: return null
+        return GoogleProfile(user.displayName, user.email, user.photoUrl?.toString())
     }
 }

@@ -16,6 +16,7 @@ WalletIQ uses path data from the following Lucide icons:
 - Gas (`AppGlyph.Gas`)
 - Water (`AppGlyph.Water`)
 - Eye (`AppGlyph.Eye`)
+- User (`AppGlyph.Person`)
 
 Lucide is licensed under the ISC License:
 

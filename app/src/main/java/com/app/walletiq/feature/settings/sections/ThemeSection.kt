@@ -21,6 +21,7 @@ import com.app.walletiq.core.designsystem.LocalAppearance
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.designsystem.paletteTypography
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -28,12 +29,12 @@ internal fun ThemeSection() {
     val appearance = LocalAppearance.current
     PanelCard {
         SectionTitle(stringResource(R.string.category_theme))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ExpensePalette.entries.forEach { palette ->
                 FilterChip(
                     selected = appearance.palette == palette,
                     onClick = { appearance.selectPalette(palette) },
-                    label = { Text(stringResource(palette.labelRes)) },
+                    label = { Text(stringResource(palette.labelRes), fontFamily = paletteTypography(palette).titleMedium.fontFamily) },
                     leadingIcon = {
                         Surface(
                             Modifier.size(16.dp),
