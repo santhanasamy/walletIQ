@@ -131,6 +131,12 @@
     <string name="settings_biometric_auth">Biometric authentication</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_legal">Legal</string>
+    <string name="settings_demo_data">Load demo data</string>
+    <string name="settings_demo_data_title">Load Demo Data</string>
+    <string name="settings_demo_data_warning">This adds sample transactions, budgets and recurring payments to the current account. With sync on it also creates a shared ledger and a trip.</string>
+    <string name="settings_demo_data_done">Demo data added: %1$d transactions</string>
+    <string name="settings_demo_data_failed">Couldn\'t add demo data</string>
+    <string name="settings_demo_data_load">Load</string>
     <string name="legal_privacy_title">Privacy Policy</string>
     <string name="legal_terms_title">Terms &amp; Conditions</string>
     <string name="legal_load_error">Couldn\'t load this page. Check your connection and try again.</string>

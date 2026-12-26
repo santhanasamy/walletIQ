@@ -1,0 +1,97 @@
+﻿package com.app.walletiq.demo
+
+import com.app.walletiq.core.demo.DemoDataSeeder
+import com.app.walletiq.core.domain.collab.CollaborationService
+import com.app.walletiq.core.domain.repository.LedgerRepository
+import com.app.walletiq.core.domain.repository.SaveResult
+import com.app.walletiq.core.model.Entry
+import com.app.walletiq.core.model.LedgerType
+import com.app.walletiq.core.model.MemberRole
+import com.app.walletiq.core.model.trip.SplitResult
+import com.app.walletiq.core.model.trip.SplitRules
+import com.app.walletiq.core.sync.SyncController
+import java.time.Clock
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+/**
+ * Debug-only seeder behind Settings → Load demo data. Writes through the repository and the
+ * collaboration service so the data looks exactly like data a user entered (and syncs the same way).
+ */
+internal class DebugDemoDataSeeder @Inject constructor(
+    private val repository: LedgerRepository,
+    private val collaboration: CollaborationService,
+    private val sync: SyncController,
+    private val clock: Clock,
+    private val io: CoroutineDispatcher
+) : DemoDataSeeder {
+
+    override suspend fun seed(includeCollaboration: Boolean): Result<Int> = withContext(io) {
+        runCatching {
+            val today = LocalDate.now(clock)
+            val original = repository.activeLedgerId.value
+            try {
+                var written = seedPersonal(today)
+                if (includeCollaboration && sync.isEnabled) {
+                    written += seedShared(today)
+                    written += seedTrip(today)
+                }
+                written
+            } finally {
+                repository.selectLedger(original)
+            }
+        }
+    }
+
+    private suspend fun seedPersonal(today: LocalDate): Int {
+        val personal = repository.ledgers.first().getOrThrow().first { it.type == LedgerType.PERSONAL }
+        repository.selectLedger(personal.id).getOrThrow()
+        val demo = demoPersonal(today)
+        val before = repository.ledger.first().getOrThrow().entries.size
+        demo.budgets.forEach { (category, cents) -> repository.budget(category, cents).getOrThrow() }
+        demo.rules.forEach { repository.saveRule(it).getOrThrow() }
+        // Post the rules now: the Home screen only posts once a day, so they could otherwise wait until tomorrow.
+        repository.postDue(today).getOrThrow()
+        // An entry the rules just posted (the Salary on the 1st) is not written a second time.
+        val posted = demo.rules.filter { it.start <= today.toString() }
+        demo.entries
+            .filterNot { e -> posted.any { it.category == e.category && it.cents == e.cents && it.income == e.income && it.start == e.date } }
+            .forEach { repository.save(it, acceptDuplicate = true).getOrThrow() }
+        return repository.ledger.first().getOrThrow().entries.size - before
+    }
+
+    private suspend fun seedShared(today: LocalDate): Int {
+        val id = collaboration.createLedger(LedgerType.SHARED, DEMO_SHARED_NAME, DEMO_SHARED_EMOJI).getOrThrow()
+        repository.selectLedger(id).getOrThrow()
+        return demoSharedEntries(today).count { repository.save(it, acceptDuplicate = true).getOrThrow() is SaveResult.Saved }
+    }
+
+    private suspend fun seedTrip(today: LocalDate): Int {
+        val (start, end) = demoTripDates(today)
+        val id = collaboration.createLedger(
+            type = LedgerType.TRIP,
+            name = DEMO_TRIP_NAME,
+            emoji = DEMO_TRIP_EMOJI,
+            startDate = start.toString(),
+            endDate = end.toString()
+        ).getOrThrow()
+        demoTripParticipants.forEach { (email, name) ->
+            collaboration.invite(id, email, MemberRole.EDITOR, name).getOrThrow()
+        }
+        repository.selectLedger(id).getOrThrow()
+        val members = repository.tripMembers.first().getOrThrow()
+        check(members.isNotEmpty()) { "Trip has no members" }
+        val memberIds = members.map { it.id }
+        return demoTripEntries(today).withIndex().count { (index, entry) ->
+            saveSplitEqually(entry, payer = memberIds[index % memberIds.size], memberIds)
+        }
+    }
+
+    private suspend fun saveSplitEqually(entry: Entry, payer: String, memberIds: List<String>): Boolean {
+        val splits = (SplitRules.splitEqually(entry.cents, memberIds) as SplitResult.Success).splits
+        return repository.saveTripEntry(entry, payer, splits, acceptDuplicate = true).getOrThrow() is SaveResult.Saved
+    }
+}

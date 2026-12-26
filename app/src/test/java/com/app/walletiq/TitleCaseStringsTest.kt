@@ -98,6 +98,7 @@ class TitleCaseStringsTest {
             "legal_privacy_title",
             "legal_terms_title",
             "terms_gate_title",
+            "settings_demo_data_title",
             "ledger_export_confirm_title"
         )
 

@@ -44,6 +44,7 @@ import com.app.walletiq.feature.settings.recurring.RecurringPaymentsScreen
 import com.app.walletiq.feature.settings.reminders.LocationRemindersScreen
 import com.app.walletiq.feature.settings.sections.AppearanceSection
 import com.app.walletiq.feature.settings.sections.DataManagementSection
+import com.app.walletiq.feature.settings.sections.DemoDataSection
 import com.app.walletiq.feature.settings.sections.LegalSection
 import com.app.walletiq.feature.settings.sections.PreferencesSection
 import com.app.walletiq.feature.settings.sections.ProfileSection
@@ -244,7 +245,8 @@ internal fun SettingsScreen(
                     onRemoveMember = onRemoveMember,
                     onLeaveLedger = onLeaveLedger,
                     onRenameLedger = onRenameLedger,
-                    onDeleteLedger = onDeleteLedger
+                    onDeleteLedger = onDeleteLedger,
+                    feedback = feedback
                 )
             }
         }
@@ -287,7 +289,8 @@ private fun SettingsContent(
     onRemoveMember: (ledgerId: String, memberId: String) -> Unit,
     onLeaveLedger: (ledgerId: String) -> Unit,
     onRenameLedger: (ledgerId: String, newName: String) -> Unit,
-    onDeleteLedger: (ledgerId: String) -> Unit
+    onDeleteLedger: (ledgerId: String) -> Unit,
+    feedback: SnackbarHostState
 ) {
     ScreenContent(insets, bottomSpacing = 16.dp) {
         when (page) {
@@ -336,6 +339,7 @@ private fun SettingsContent(
                 DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow)
                 SecuritySection()
                 LegalSection(onPrivacy = { onPage(PAGE_PRIVACY) }, onTerms = { onPage(PAGE_TERMS) })
+                DemoDataSection(syncEnabled = syncStatus.enabled, feedback = feedback)
                 SignOutSection()
             }
         }
