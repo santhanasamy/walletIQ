@@ -26,6 +26,30 @@ class LedgerSwitcherSheetTest {
     )
 
     @Test
+    fun allThreeSectionsShowWithEducationWhenEmpty() {
+        composeRule.setContent {
+            WalletIQTheme(palette = ExpensePalette.Emerald) {
+                Surface {
+                    LedgerSwitcherContent(ledgers.take(1), "p", syncEnabled = true,
+                        onSelect = {}, onCreateSharedLedger = {}, onCreateTrip = {})
+                }
+            }
+        }
+        // The section header and the personal ledger row both read "Personal".
+        composeRule.onAllNodesWithText("Personal").assertCountEquals(2)
+        composeRule.onNodeWithText("Your private ledger. It can't be shared.").assertExists()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Share a Ledger"))
+        composeRule.onNodeWithText("Shared").assertExists()
+        composeRule.onNodeWithText("Share a Ledger").assertExists()
+        composeRule.onNodeWithText("New shared ledger").assertExists()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Track a Trip"))
+        composeRule.onNodeWithText("Trips").assertExists()
+        composeRule.onNodeWithText("Track a Trip").assertExists()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("New trip"))
+        composeRule.onNodeWithText("New trip").assertExists()
+    }
+
+    @Test
     fun selectingALedgerAndCreateActionsWork() {
         var selected = ""
         var trips = 0
@@ -37,8 +61,11 @@ class LedgerSwitcherSheetTest {
                 }
             }
         }
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("New shared ledger"))
         composeRule.onNodeWithText("New shared ledger").assertIsDisplayed().assertIsEnabled()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("New trip"))
         composeRule.onNodeWithText("New trip").assertIsDisplayed().performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Orlando"))
         composeRule.onNodeWithText("Orlando").performClick()
         assertEquals("t", selected)
         assertEquals(1, trips)
@@ -65,9 +92,8 @@ class LedgerSwitcherSheetTest {
     }
 
     @Test
-    fun ownerMenuEditsAddsMemberAndDeletes() {
-        var edited: Triple<String, String, String>? = null
-        var added: Triple<String, String, String>? = null
+    fun ownerMenuShowsOnlyEditAndDelete() {
+        var opened: LedgerInfo? = null
         var deleted = ""
         composeRule.setContent {
             WalletIQTheme(palette = ExpensePalette.Emerald) {
@@ -75,25 +101,23 @@ class LedgerSwitcherSheetTest {
                     LedgerSwitcherContent(ledgers, "p", syncEnabled = true,
                         onSelect = {}, onCreateSharedLedger = {}, onCreateTrip = {},
                         currentUid = "u",
-                        onEditLedger = { id, name, emoji -> edited = Triple(id, name, emoji) },
-                        onAddMember = { id, email, name -> added = Triple(id, email, name) },
+                        onOpenDetails = { opened = it },
                         onDeleteLedger = { deleted = it })
                 }
             }
         }
-        composeRule.onNodeWithContentDescription("Options for Orlando").performClick()
+        composeRule.onNodeWithContentDescription("Options for Household").performClick()
+        composeRule.onNodeWithText("Edit").assertExists()
+        composeRule.onNodeWithText("Delete ledger").assertExists()
+        composeRule.onNodeWithText("Add member").assertDoesNotExist()
+        composeRule.onNodeWithText("Trip details").assertDoesNotExist()
         composeRule.onNodeWithText("Edit").performClick()
-        composeRule.onNode(hasSetTextAction() and hasText("Orlando")).performTextReplacement("Orlando 2027")
-        composeRule.onNodeWithText("Save").performClick()
-        assertEquals(Triple("t", "Orlando 2027", "✈️"), edited)
+        assertEquals("s", opened?.id)
 
-        composeRule.onNodeWithContentDescription("Options for Orlando").performClick()
-        composeRule.onNodeWithText("Add member").performClick()
-        composeRule.onNode(hasSetTextAction() and hasText("Email")).performTextInput("Sam.Lee@example.com")
-        // The name defaults to the email prefix.
-        composeRule.onNode(hasSetTextAction() and hasText("Sam.Lee")).assertExists()
-        composeRule.onNodeWithText("Send invite").performClick()
-        assertEquals(Triple("t", "sam.lee@example.com", "Sam.Lee"), added)
+        composeRule.onNodeWithContentDescription("Options for Personal").performClick()
+        composeRule.onNodeWithText("Edit").assertExists()
+        composeRule.onNodeWithText("Delete ledger").assertDoesNotExist()
+        composeRule.onNodeWithText("Edit").performClick()
 
         composeRule.onNodeWithContentDescription("Options for Household").performClick()
         composeRule.onNodeWithText("Delete ledger").performClick()
@@ -102,7 +126,8 @@ class LedgerSwitcherSheetTest {
     }
 
     @Test
-    fun memberWhoIsNotOwnerCanOnlyLeave() {
+    fun memberWhoIsNotOwnerSeesDetailsAndLeave() {
+        var opened: LedgerInfo? = null
         var left = ""
         composeRule.setContent {
             WalletIQTheme(palette = ExpensePalette.Emerald) {
@@ -110,14 +135,20 @@ class LedgerSwitcherSheetTest {
                     LedgerSwitcherContent(ledgers, "p", syncEnabled = true,
                         onSelect = {}, onCreateSharedLedger = {}, onCreateTrip = {},
                         currentUid = "someone-else",
+                        onOpenDetails = { opened = it },
                         onLeaveLedger = { left = it })
                 }
             }
         }
         composeRule.onNodeWithContentDescription("Options for Personal").assertDoesNotExist()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Options for Orlando"))
         composeRule.onNodeWithContentDescription("Options for Orlando").performClick()
         composeRule.onNodeWithText("Edit").assertDoesNotExist()
         composeRule.onNodeWithText("Delete ledger").assertDoesNotExist()
+        composeRule.onNodeWithText("Details").performClick()
+        assertEquals("t", opened?.id)
+
+        composeRule.onNodeWithContentDescription("Options for Orlando").performClick()
         composeRule.onNodeWithText("Leave ledger").performClick()
         composeRule.onNodeWithText("Leave").performClick()
         assertEquals("t", left)

@@ -54,6 +54,9 @@ import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.model.LedgerInfo
 import com.app.walletiq.core.model.LedgerType
+import com.app.walletiq.feature.main.components.LedgerBadgeArt
+import com.app.walletiq.feature.main.components.SharedLedgerArt
+import com.app.walletiq.feature.main.components.TripLedgerArt
 
 /**
  * Phase 2: Ledger switcher pill for the top bar.
@@ -93,8 +96,8 @@ internal fun LedgerSwitcherPill(
 }
 
 /**
- * Ledger switcher bottom sheet: ledgers grouped by type in rounded cards, with a pinned footer
- * for creating a shared ledger or trip. The footer sits above the system navigation bar.
+ * Ledger switcher bottom sheet: a badge header, then Personal, Shared and Trips sections. Empty
+ * Shared and Trips sections show an education card; each section carries its own create action.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,11 +111,9 @@ internal fun LedgerSwitcherSheet(
     onCreateTrip: () -> Unit,
     sheetState: SheetState,
     currentUid: String = "",
-    onEditLedger: (ledgerId: String, name: String, emoji: String) -> Unit = { _, _, _ -> },
-    onAddMember: (ledgerId: String, email: String, name: String) -> Unit = { _, _, _ -> },
+    onOpenDetails: (LedgerInfo) -> Unit = {},
     onDeleteLedger: (ledgerId: String) -> Unit = {},
-    onLeaveLedger: (ledgerId: String) -> Unit = {},
-    onOpenTripDetails: (ledgerId: String) -> Unit = {}
+    onLeaveLedger: (ledgerId: String) -> Unit = {}
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -127,14 +128,16 @@ internal fun LedgerSwitcherSheet(
             onCreateSharedLedger = { onCreateSharedLedger(); onDismiss() },
             onCreateTrip = { onCreateTrip(); onDismiss() },
             currentUid = currentUid,
-            onEditLedger = onEditLedger,
-            onAddMember = onAddMember,
+            onOpenDetails = { onOpenDetails(it); onDismiss() },
             onDeleteLedger = onDeleteLedger,
-            onLeaveLedger = onLeaveLedger,
-            onOpenTripDetails = { onOpenTripDetails(it); onDismiss() }
+            onLeaveLedger = onLeaveLedger
         )
     }
 }
+
+// Task 4 moves this rule to feature/ledgers/LedgerDetailsRouting.kt.
+private fun isLedgerOwner(ledger: LedgerInfo, uid: String): Boolean =
+    ledger.ownerUid.isBlank() || ledger.ownerUid == uid
 
 @Composable
 internal fun LedgerSwitcherContent(
@@ -145,24 +148,122 @@ internal fun LedgerSwitcherContent(
     onCreateSharedLedger: () -> Unit,
     onCreateTrip: () -> Unit,
     currentUid: String = "",
-    onEditLedger: (ledgerId: String, name: String, emoji: String) -> Unit = { _, _, _ -> },
-    onAddMember: (ledgerId: String, email: String, name: String) -> Unit = { _, _, _ -> },
+    onOpenDetails: (LedgerInfo) -> Unit = {},      // menu "Edit" (owner) and "Details" (non-owner)
     onDeleteLedger: (ledgerId: String) -> Unit = {},
-    onLeaveLedger: (ledgerId: String) -> Unit = {},
-    onOpenTripDetails: (ledgerId: String) -> Unit = {}
+    onLeaveLedger: (ledgerId: String) -> Unit = {}
 ) {
-    var editing by remember { mutableStateOf<LedgerInfo?>(null) }
-    var addingTo by remember { mutableStateOf<LedgerInfo?>(null) }
     var deleting by remember { mutableStateOf<LedgerInfo?>(null) }
     var leaving by remember { mutableStateOf<LedgerInfo?>(null) }
-    val groups = listOf(
-        R.string.ledger_section_personal to ledgers.filter { it.type == LedgerType.PERSONAL },
-        R.string.ledger_section_shared to ledgers.filter { it.type == LedgerType.SHARED },
-        R.string.ledger_section_trips to ledgers.filter { it.type == LedgerType.TRIP }
-    ).filter { it.second.isNotEmpty() }
+    val personal = ledgers.filter { it.type == LedgerType.PERSONAL }
+    val shared = ledgers.filter { it.type == LedgerType.SHARED }
+    val trips = ledgers.filter { it.type == LedgerType.TRIP }
+
+    @Composable
+    fun Rows(items: List<LedgerInfo>) {
+        LedgerRowsCard(
+            items = items,
+            activeLedgerId = activeLedgerId,
+            currentUid = currentUid,
+            onSelect = onSelect,
+            onOpenDetails = onOpenDetails,
+            onDelete = { deleting = it },
+            onLeave = { leaving = it }
+        )
+    }
 
     Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        SwitcherHeader()
+
+        LazyColumn(
+            modifier = Modifier.weight(1f, fill = false),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            item(key = "personal") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader(stringResource(R.string.ledger_section_personal))
+                    if (personal.isNotEmpty()) Rows(personal)
+                    Text(
+                        text = stringResource(R.string.ledger_personal_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
+            }
+            item(key = "shared") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader(stringResource(R.string.ledger_section_shared))
+                    val action: @Composable () -> Unit = {
+                        CreateAction(
+                            label = stringResource(R.string.ledger_create_shared),
+                            glyph = AppGlyph.Person,
+                            enabled = syncEnabled,
+                            onClick = onCreateSharedLedger,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (shared.isEmpty()) {
+                        EducationCard(
+                            art = { SharedLedgerArt(it) },
+                            title = stringResource(R.string.ledger_shared_edu_title),
+                            body = stringResource(R.string.ledger_shared_edu_body),
+                            syncEnabled = syncEnabled,
+                            action = action
+                        )
+                    } else {
+                        Rows(shared)
+                        ActionWithHint(syncEnabled, action)
+                    }
+                }
+            }
+            item(key = "trips") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionHeader(stringResource(R.string.ledger_section_trips))
+                    val action: @Composable () -> Unit = {
+                        CreateAction(
+                            label = stringResource(R.string.trip_create_new),
+                            glyph = AppGlyph.Location,
+                            enabled = syncEnabled,
+                            onClick = onCreateTrip,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (trips.isEmpty()) {
+                        EducationCard(
+                            art = { TripLedgerArt(it) },
+                            title = stringResource(R.string.ledger_trips_edu_title),
+                            body = stringResource(R.string.ledger_trips_edu_body),
+                            syncEnabled = syncEnabled,
+                            action = action
+                        )
+                    } else {
+                        Rows(trips)
+                        ActionWithHint(syncEnabled, action)
+                    }
+                }
+            }
+        }
+    }
+
+    LedgerActionDialogs(
+        deleting = deleting,
+        leaving = leaving,
+        onClose = { deleting = null; leaving = null },
+        onDeleteLedger = onDeleteLedger,
+        onLeaveLedger = onLeaveLedger
+    )
+}
+
+@Composable
+private fun SwitcherHeader() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 24.dp)
+    ) {
+        LedgerBadgeArt(Modifier.size(40.dp))
+        Spacer(Modifier.width(16.dp))
+        Column {
             Text(
                 text = stringResource(R.string.ledger_switcher_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -174,118 +275,106 @@ internal fun LedgerSwitcherContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
 
-        LazyColumn(
-            modifier = Modifier.weight(1f, fill = false),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            groups.forEach { (title, items) ->
-                item(key = title) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader(stringResource(title))
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Column {
-                                items.forEachIndexed { index, ledger ->
-                                    if (index > 0) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(start = 72.dp),
-                                            color = MaterialTheme.colorScheme.outlineVariant
-                                        )
-                                    }
-                                    LedgerRow(
-                                        ledger = ledger,
-                                        isActive = ledger.id == activeLedgerId,
-                                        isOwner = ledger.ownerUid.isBlank() || ledger.ownerUid == currentUid,
-                                        onClick = { onSelect(ledger.id) },
-                                        onEdit = { editing = ledger },
-                                        onAddMember = { addingTo = ledger },
-                                        onDelete = { deleting = ledger },
-                                        onLeave = { leaving = ledger },
-                                        onOpenTripDetails = { onOpenTripDetails(ledger.id) }
-                                    )
-                                }
-                            }
-                        }
-                    }
+@Composable
+private fun LedgerRowsCard(
+    items: List<LedgerInfo>,
+    activeLedgerId: String,
+    currentUid: String,
+    onSelect: (String) -> Unit,
+    onOpenDetails: (LedgerInfo) -> Unit,
+    onDelete: (LedgerInfo) -> Unit,
+    onLeave: (LedgerInfo) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column {
+            items.forEachIndexed { index, ledger ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 72.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
                 }
-            }
-        }
-
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CreateAction(
-                    label = stringResource(R.string.ledger_create_shared),
-                    glyph = AppGlyph.Person,
-                    enabled = syncEnabled,
-                    onClick = onCreateSharedLedger,
-                    modifier = Modifier.weight(1f)
-                )
-                CreateAction(
-                    label = stringResource(R.string.trip_create_new),
-                    glyph = AppGlyph.Location,
-                    enabled = syncEnabled,
-                    onClick = onCreateTrip,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            if (!syncEnabled) {
-                Text(
-                    text = stringResource(R.string.collab_sync_required_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                LedgerRow(
+                    ledger = ledger,
+                    isActive = ledger.id == activeLedgerId,
+                    isOwner = isLedgerOwner(ledger, currentUid),
+                    onClick = { onSelect(ledger.id) },
+                    onOpenDetails = { onOpenDetails(ledger) },
+                    onDelete = { onDelete(ledger) },
+                    onLeave = { onLeave(ledger) }
                 )
             }
         }
     }
+}
 
-    LedgerActionDialogs(
-        editing = editing,
-        addingTo = addingTo,
-        deleting = deleting,
-        leaving = leaving,
-        onClose = { editing = null; addingTo = null; deleting = null; leaving = null },
-        onEditLedger = onEditLedger,
-        onAddMember = onAddMember,
-        onDeleteLedger = onDeleteLedger,
-        onLeaveLedger = onLeaveLedger
-    )
+@Composable
+private fun EducationCard(
+    art: @Composable (Modifier) -> Unit,
+    title: String,
+    body: String,
+    syncEnabled: Boolean,
+    action: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                art(Modifier.size(72.dp))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            ActionWithHint(syncEnabled, action)
+        }
+    }
+}
+
+/** A create action; with sync off it is disabled and the sync hint sits under it. */
+@Composable
+private fun ActionWithHint(syncEnabled: Boolean, action: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        action()
+        if (!syncEnabled) {
+            Text(
+                text = stringResource(R.string.collab_sync_required_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
+    }
 }
 
 @Composable
 private fun LedgerActionDialogs(
-    editing: LedgerInfo?,
-    addingTo: LedgerInfo?,
     deleting: LedgerInfo?,
     leaving: LedgerInfo?,
     onClose: () -> Unit,
-    onEditLedger: (ledgerId: String, name: String, emoji: String) -> Unit,
-    onAddMember: (ledgerId: String, email: String, name: String) -> Unit,
     onDeleteLedger: (ledgerId: String) -> Unit,
     onLeaveLedger: (ledgerId: String) -> Unit
 ) {
-    editing?.let { ledger ->
-        EditLedgerDialog(
-            ledger = ledger,
-            onDismiss = onClose,
-            onSave = { name, emoji -> onEditLedger(ledger.id, name, emoji); onClose() }
-        )
-    }
-    addingTo?.let { ledger ->
-        com.app.walletiq.feature.trips.AddParticipantDialog(
-            ledgerName = ledger.name,
-            onDismiss = onClose,
-            onAdd = { email, name -> onAddMember(ledger.id, email, name); onClose() }
-        )
-    }
     deleting?.let { ledger ->
         ConfirmLedgerDialog(
             title = stringResource(R.string.collab_delete_confirm_title),
@@ -306,6 +395,8 @@ private fun LedgerActionDialogs(
     }
 }
 
+// Unused since the menu opens the details screen; Task 4 deletes it.
+@Suppress("unused")
 @Composable
 private fun EditLedgerDialog(
     ledger: LedgerInfo,
@@ -408,11 +499,9 @@ private fun LedgerRow(
     isActive: Boolean,
     isOwner: Boolean,
     onClick: () -> Unit,
-    onEdit: () -> Unit,
-    onAddMember: () -> Unit,
+    onOpenDetails: () -> Unit,
     onDelete: () -> Unit,
-    onLeave: () -> Unit,
-    onOpenTripDetails: () -> Unit
+    onLeave: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -459,7 +548,7 @@ private fun LedgerRow(
             }
         }
         val shared = ledger.type != LedgerType.PERSONAL
-        // A personal ledger can only be edited by its owner; a member who isn't the owner can only leave.
+        // Personal: Edit, owner only. Shared or trip: the owner edits or deletes; a member views details or leaves.
         if (isOwner || shared) {
             Box {
                 IconButton(onClick = { menuOpen = true }) {
@@ -467,18 +556,12 @@ private fun LedgerRow(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     if (isOwner) {
-                        LedgerMenuItem(R.string.ledger_menu_edit, AppGlyph.Edit) { menuOpen = false; onEdit() }
-                    }
-                    // Trips manage participants on their details page; shared ledgers add members here.
-                    if (ledger.type == LedgerType.TRIP) {
-                        LedgerMenuItem(R.string.trip_details_menu, AppGlyph.Location) { menuOpen = false; onOpenTripDetails() }
-                    } else if (isOwner && shared) {
-                        LedgerMenuItem(R.string.ledger_menu_add_member, AppGlyph.Person) { menuOpen = false; onAddMember() }
-                    }
-                    if (isOwner && shared) {
-                        LedgerMenuItem(R.string.collab_delete_ledger, AppGlyph.Trash, destructive = true) { menuOpen = false; onDelete() }
-                    }
-                    if (!isOwner && shared) {
+                        LedgerMenuItem(R.string.ledger_menu_edit, AppGlyph.Edit) { menuOpen = false; onOpenDetails() }
+                        if (shared) {
+                            LedgerMenuItem(R.string.collab_delete_ledger, AppGlyph.Trash, destructive = true) { menuOpen = false; onDelete() }
+                        }
+                    } else {
+                        LedgerMenuItem(R.string.ledger_menu_details, AppGlyph.Eye) { menuOpen = false; onOpenDetails() }
                         LedgerMenuItem(R.string.collab_leave_ledger, AppGlyph.SignOut, destructive = true) { menuOpen = false; onLeave() }
                     }
                 }
@@ -563,6 +646,21 @@ private fun LedgerSwitcherContentPreview() {
                 ),
                 activeLedgerId = "t",
                 syncEnabled = true,
+                onSelect = {}, onCreateSharedLedger = {}, onCreateTrip = {}
+            )
+        }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, name = "Switcher empty sections, sync off", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun LedgerSwitcherEmptyPreview() {
+    com.app.walletiq.core.designsystem.WalletIQTheme(dark = true, palette = com.app.walletiq.core.designsystem.ExpensePalette.Emerald) {
+        Surface {
+            LedgerSwitcherContent(
+                ledgers = listOf(LedgerInfo("p", LedgerType.PERSONAL, "Personal", "👤", "", "u", emptyList())),
+                activeLedgerId = "p",
+                syncEnabled = false,
                 onSelect = {}, onCreateSharedLedger = {}, onCreateTrip = {}
             )
         }

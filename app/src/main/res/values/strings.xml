@@ -587,6 +587,11 @@
     <string name="ledger_section_shared">Shared</string>
     <string name="ledger_section_trips">Trips</string>
     <string name="ledger_create_shared">New shared ledger</string>
+    <string name="ledger_personal_note">Your private ledger. It can\'t be shared.</string>
+    <string name="ledger_shared_edu_title">Share a Ledger</string>
+    <string name="ledger_shared_edu_body">Share a household ledger with family. Everyone sees and adds transactions. Needs cloud sync.</string>
+    <string name="ledger_trips_edu_title">Track a Trip</string>
+    <string name="ledger_trips_edu_body">A trip is its own ledger with dates, participants, a budget and split expenses. Settle up at the end.</string>
     <!-- Phase 5: Collaboration / Connected accounts -->
     <string name="collab_title">Connected Accounts</string>
     <string name="collab_no_shared_ledgers">No shared ledgers yet. Create one to collaborate with others.</string>
@@ -655,6 +660,7 @@
     <string name="trip_participant_name_hint">Shown in splits and balances</string>
     <string name="ledger_menu_options">Options for %1$s</string>
     <string name="ledger_menu_edit">Edit</string>
+    <string name="ledger_menu_details">Details</string>
     <string name="ledger_menu_add_member">Add member</string>
     <string name="ledger_edit_title">Edit Ledger</string>
     <string name="collab_error_edit_failed">Could not save the ledger</string>

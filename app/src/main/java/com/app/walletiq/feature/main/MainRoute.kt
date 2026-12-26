@@ -541,18 +541,6 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    }
   },
   currentUid = collaborationViewModel.currentUserUid,
-  onEditLedger = { ledgerId, name, emoji ->
-   collaborationViewModel.editLedger(ledgerId, name, emoji) { result ->
-    result.onSuccess { vm.retry() }
-     .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_edit_failed)) } }
-   }
-  },
-  onAddLedgerMember = { ledgerId, email, name ->
-   collaborationViewModel.inviteMember(ledgerId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
-    result.onSuccess { vm.retry() }
-     .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_invite_failed)) } }
-   }
-  },
   onDeleteLedger = { ledgerId ->
    collaborationViewModel.deleteLedger(ledgerId) { result ->
     result.onSuccess {
@@ -573,10 +561,13 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_leave_failed)) } }
    }
   },
+  // Temporary wiring: a trip opens Trip details; Task 4 adds the shared/personal Ledger details screen.
   // Select the trip first; selectLedger() closes details, so openTripDetails() must come after it.
-  onOpenTripDetails = { ledgerId ->
-   vm.selectLedger(ledgerId)
-   vm.openTripDetails()
+  onOpenDetails = { ledger ->
+   if (ledger.type == com.app.walletiq.core.model.LedgerType.TRIP) {
+    vm.selectLedger(ledger.id)
+    vm.openTripDetails()
+   }
   }
  ) { destination, insets ->
   stateHolder.SaveableStateProvider(destination) {
