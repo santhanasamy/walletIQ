@@ -110,7 +110,7 @@ private fun PanelCardPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         Box(Modifier.padding(16.dp)) {
             PanelCard {
-                SectionTitle("Recent activity")
+                SectionTitle(stringResource(R.string.ledger_recent_transactions))
                 Text("Groceries  " + dollars(12580), style = MaterialTheme.typography.bodyMedium)
                 Text("Dining  " + dollars(3875), style = MaterialTheme.typography.bodyMedium)
             }

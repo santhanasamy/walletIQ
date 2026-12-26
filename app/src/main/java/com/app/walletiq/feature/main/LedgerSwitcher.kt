@@ -394,7 +394,7 @@ private fun CreateAction(
 @Composable
 private fun SectionHeader(text: String) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,

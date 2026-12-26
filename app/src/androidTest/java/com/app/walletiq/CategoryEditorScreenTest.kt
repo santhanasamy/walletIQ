@@ -63,8 +63,8 @@ class CategoryEditorScreenTest {
         // Verify parent label is shown
         composeTestRule.onNodeWithText("in Groceries").assertIsDisplayed()
 
-        // Verify screen title is "New sub-category"
-        composeTestRule.onNodeWithText("New sub-category").assertIsDisplayed()
+        // Verify screen title is "New Sub-Category"
+        composeTestRule.onNodeWithText("New Sub-Category").assertIsDisplayed()
     }
 
     @Test
@@ -175,8 +175,8 @@ class CategoryEditorScreenTest {
             }
         }
 
-        // Verify editor title shows "Edit category"
-        composeTestRule.onNodeWithText("Edit category").assertIsDisplayed()
+        // Verify editor title shows "Edit Category"
+        composeTestRule.onNodeWithText("Edit Category").assertIsDisplayed()
     }
 
     @Test
