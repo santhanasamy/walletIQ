@@ -253,6 +253,18 @@
     <string name="editor_error_save_failed">Save failed. Your draft is still here.</string>
     <string name="editor_error_delete_failed">Could not delete this transaction.</string>
 
+    <!-- Transaction Preview -->
+    <string name="preview_transaction_details">Transaction details</string>
+    <string name="preview_amount">Amount</string>
+    <string name="preview_category">Category</string>
+    <string name="preview_type">Type</string>
+    <string name="preview_type_expense">Expense</string>
+    <string name="preview_type_income">Income</string>
+    <string name="preview_date">Date</string>
+    <string name="preview_description">Description</string>
+    <string name="preview_note">Note</string>
+    <string name="preview_payment_method">Payment method</string>
+
     <!-- Plan / Budget / Recurring -->
     <string name="plan_error_save_failed">Could not save. Please try again.</string>
     <string name="plan_frequency_daily">Daily</string>

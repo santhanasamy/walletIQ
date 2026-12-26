@@ -1,112 +1,71 @@
 ﻿package com.app.walletiq.core.data.database
 
+import android.content.Context
 import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.app.walletiq.core.model.*
 
-@Entity(tableName = "entries")
-internal data class EntryRow(
-    @PrimaryKey(autoGenerate = true) val id: Long,
-    val cents: Long, val category: String, val note: String, val date: String,
-    val income: Boolean, @ColumnInfo(defaultValue = "''") val description: String
-)
-
-@Entity(tableName = "recurring")
-internal data class RuleRow(
-    @PrimaryKey(autoGenerate = true) val id: Long,
-    val cents: Long, val category: String, val note: String,
-    @ColumnInfo(name = "start_date") val start: String,
-    val frequency: String,
-    @ColumnInfo(defaultValue = "1") val active: Boolean,
-    @ColumnInfo(name = "end_date") val endDate: String?,
-    @ColumnInfo(defaultValue = "0") val income: Boolean,
-    @ColumnInfo(name = "effective_on") val effectiveOn: String?
-)
-
-@Entity(tableName = "recurring_occurrences", primaryKeys = ["recurring_id", "date"])
-internal data class OccurrenceRow(
-    @ColumnInfo(name = "recurring_id") val ruleId: Long, val date: String,
-    @ColumnInfo(name = "entry_id") val entryId: Long
-)
-
-@Entity(tableName = "budgets")
-internal data class BudgetRow(@PrimaryKey val category: String, val cents: Long)
-
-@Entity(tableName = "custom_categories")
-internal data class CategoryRow(
-    @PrimaryKey @ColumnInfo(name = "name_key") val key: String,
-    val name: String, @ColumnInfo(defaultValue = "'🏷️'") val icon: String
-)
-
-@Entity(tableName = "hidden_categories")
-internal data class HiddenRow(@PrimaryKey val name: String)
-
-@Entity(tableName = "deleted_categories")
-internal data class DeletedRow(@PrimaryKey @ColumnInfo(name = "name_key") val key: String)
-
-@Entity(tableName = "category_icons")
-internal data class CategoryIconRow(
-    @PrimaryKey @ColumnInfo(name = "name_key") val key: String,
-    val name: String,
-    val icon: String
-)
-
 @Dao
 internal interface LedgerDao {
-    @Query("SELECT * FROM entries ORDER BY date DESC, id DESC")
-    fun entries(): List<Entry>
+    // Note: v12 DAO methods are intentionally minimal.
+    // LedgerStore uses raw SQL for all operations to handle sync columns and complex queries.
+    // These methods are kept for Room validation but not actively used.
 
-    @Query("SELECT id,cents,category,note,start_date AS start,frequency,active,end_date AS endDate,income,effective_on AS effectiveOn FROM recurring ORDER BY id DESC")
-    fun rules(): List<RecurringRule>
+    @Query("SELECT COUNT(*) FROM entries")
+    fun entryCount(): Int
 
-    @Query("SELECT recurring_id AS ruleId,date,entry_id AS entryId FROM recurring_occurrences")
-    fun occurrences(): List<RecurringOccurrence>
+    @Query("SELECT COUNT(*) FROM recurring")
+    fun ruleCount(): Int
 
-    @Query("SELECT * FROM budgets")
-    fun budgets(): List<BudgetRow>
-
-    @Query("SELECT * FROM custom_categories ORDER BY name_key")
-    fun categories(): List<CategoryRow>
-
-    @Query("SELECT name FROM hidden_categories")
-    fun hidden(): List<String>
-
-    @Query("SELECT name_key FROM deleted_categories")
-    fun deleted(): List<String>
-
-    @Query("SELECT EXISTS(SELECT 1 FROM entries WHERE date=:date AND cents=:cents AND (:exceptId IS NULL OR id<>:exceptId))")
-    fun hasDuplicate(date: String, cents: Long, exceptId: Long?): Boolean
-
-    @Insert fun insert(entry: EntryRow): Long
-    @Update fun update(entry: EntryRow): Int
-    @Query("DELETE FROM entries WHERE id=:id") fun delete(id: Long): Int
-    @Upsert fun setBudget(row: BudgetRow)
+    @Query("SELECT COUNT(*) FROM budgets")
+    fun budgetCount(): Int
 }
 
 @Database(
-    entities = [EntryRow::class, RuleRow::class, OccurrenceRow::class, BudgetRow::class,
-        CategoryRow::class, HiddenRow::class, DeletedRow::class, CategoryIconRow::class],
-    version = 11, exportSchema = true
+    entities = [
+        LedgerRow::class,
+        MemberRow::class,
+        CategoryRow::class,
+        EntryRow::class,
+        EntrySplitRow::class,
+        RuleRow::class,
+        BudgetRow::class,
+        SettlementRow::class,
+        SyncStateRow::class
+    ],
+    version = 12,
+    exportSchema = true
 )
 internal abstract class ExpenseDatabase : RoomDatabase() {
     abstract fun ledger(): LedgerDao
 
     companion object {
-        private val MIGRATION_10_11 = object : Migration(10, 11) {
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            lateinit var context: Context
+
             override fun migrate(db: SupportSQLiteDatabase) {
-                upgradeToV11(db)
+                upgradeToV12(db, context)
             }
         }
 
-        val migrations = ((1..9).map { version ->
-            object : Migration(version, 11) {
+        fun migrations(context: Context) = ((1..10).map { version ->
+            object : Migration(version, 12) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     upgradeLegacy(db, version)
                     upgradeToV11(db)
+                    upgradeToV12(db, context)
                 }
             }
-        } + MIGRATION_10_11).toTypedArray()
+        } + MIGRATION_11_12.also { it.context = context }).toTypedArray()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // For fresh installs, create the same indexes the migration creates
+        openHelper.writableDatabase.apply {
+            createSyncIndexes(this)
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 # Plan: Online sync, ledgers and connected accounts
 
 - **Created:** 2026-12-25 21:24
-- **Status:** Draft, awaiting approval
+- **Status:** Approved 2026-12-25 23:19 (code first, review + test at the end)
 - **Order:** Plan 2 of 3.
   - **Depends on:** Plan 1 (`plan_auth_account_switch_20261225_2124.md`).
   - **Enables:** Plan 3 (`plan_trip_management_20261225_2124.md`).

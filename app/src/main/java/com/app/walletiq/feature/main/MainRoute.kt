@@ -133,6 +133,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   uri?.let { vm.export(it.toString(), true, prefs.currency) }
  }
  var pendingDelete by remember { mutableStateOf<Entry?>(null) }
+ var previewEntry by remember { mutableStateOf<Entry?>(null) }
  val plans: PlanViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val plan by plans.state.collectAsStateWithLifecycle()
  val monthly = screen.monthly
@@ -142,6 +143,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val previousSpending = screen.previous
  val draft by editor.state.collectAsStateWithLifecycle()
  val preferred = defaultCategory(prefs.preferred, pickable)
+ var previousDraft by remember { mutableStateOf<Draft?>(null) }
  fun newTransaction(income: Boolean = false, date: String? = null) {
   editor.open(null, income, date, preferred)
  }
@@ -150,6 +152,13 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    editor.open(null, false, null, suggestion.takeIf { it in pickable } ?: preferred)
    onSuggestionUsed()
   }
+ }
+ LaunchedEffect(draft) {
+  // Navigate to Transactions tab after successfully saving a NEW entry
+  if (previousDraft?.id == null && previousDraft?.saving == true && draft == null) {
+   vm.navigate(1)
+  }
+  previousDraft = draft
  }
  val feedback = remember { SnackbarHostState() }
  val context = LocalContext.current
@@ -240,10 +249,12 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     previousSpending = previousSpending, threshold = threshold, used = screen.used, total = screen.total, income = screen.income, limits = screen.limits,
     forecast = { com.app.walletiq.feature.reports.components.MonthlyForecastPanel(screen.current, screen.forecasts) },
     onDay = { calendarDay = it }, onExpense = { newTransaction() }, onIncome = { newTransaction(true) },
-    onViewAll = { vm.navigate(1) }, onReports = { vm.navigate(3) }, onBudgets = { vm.navigate(4) }
+    onViewAll = { vm.navigate(1) }, onReports = { vm.navigate(3) }, onBudgets = { vm.navigate(4) },
+    onPreviewTransaction = { previewEntry = it }
    )
    1 -> TransactionsScreen(insets, screen.matches(search), search, vm::search,
     onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
+    onPreview = { previewEntry = it },
     onEdit = { editor.open(it, it.income, it.date, preferred) }, onDelete = { pendingDelete = it })
    2 -> com.app.walletiq.feature.calendar.CalendarScreen(
     insets = insets,
@@ -254,6 +265,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     onMonthChange = { selectMonth(it); vm.selectDay(it.atDay(1)) },
     onSelectDay = vm::selectDay,
     onAddForDay = { date -> newTransaction(date = date) },
+    onPreview = { previewEntry = it },
     onEdit = { editor.open(it, it.income, it.date, preferred) },
     onDelete = { pendingDelete = it }
    )
@@ -377,7 +389,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
       title = stringResource(R.string.ledger_no_transactions_for_date),
       message = stringResource(R.string.ledger_no_transactions_for_date_hint)
      )
-     dayEntries.forEach { TransactionRow(it) }
+     dayEntries.forEach { TransactionRow(it, onClick = { previewEntry = it }) }
     }
    },
    confirmButton = {
@@ -390,6 +402,10 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   )
  }
  pendingDelete?.let { item -> AlertDialog(onDismissRequest={pendingDelete=null},title={Text(stringResource(R.string.ledger_delete_transaction))},text={Text(stringResource(R.string.ledger_cannot_undo))},confirmButton={TextButton(onClick={vm.delete(item.id);pendingDelete=null}) { Text(stringResource(R.string.common_delete)) }},dismissButton={TextButton(onClick={pendingDelete=null}) { Text(stringResource(R.string.common_cancel)) }}) }
+ previewEntry?.let { item -> TransactionPreviewDialog(item,
+  onEdit = { editor.open(item, item.income, item.date, preferred) },
+  onDelete = { pendingDelete = item },
+  onDismiss = { previewEntry = null }) }
  draft?.let { value ->
   EntryDialog(pickable, { categoryEditor.open(CategoryTarget.Transaction) }, { categoryEditor.open(CategoryTarget.Transaction, child = true) },
    value, editor::edit, editor::close, { editor.save(it) })

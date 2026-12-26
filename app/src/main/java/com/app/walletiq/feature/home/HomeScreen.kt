@@ -58,7 +58,8 @@ internal fun HomeScreen(
     onIncome: () -> Unit = {},
     onViewAll: () -> Unit = {},
     onReports: () -> Unit = {},
-    onBudgets: () -> Unit = {}
+    onBudgets: () -> Unit = {},
+    onPreviewTransaction: (Entry) -> Unit = {}
 ) {
     ScreenContent(insets) {
         HomeGreeting()
@@ -82,7 +83,7 @@ internal fun HomeScreen(
             )
             entries.take(4).forEachIndexed { index, entry ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                TransactionRow(entry)
+                TransactionRow(entry, onClick = { onPreviewTransaction(entry) })
             }
         }
         PanelCard {

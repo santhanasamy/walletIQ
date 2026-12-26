@@ -8,6 +8,7 @@ import java.util.Locale
 @Serializable
 internal data class IncomeType(
     val name: String,
+    val key: String,
     val icon: String,
     val emoji: String
 )
@@ -15,6 +16,7 @@ internal data class IncomeType(
 @Serializable
 internal data class CatalogNode(
     val name: String,
+    val key: String,
     val icon: String,
     val emoji: String,
     val notes: List<String> = emptyList(),

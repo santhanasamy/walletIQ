@@ -1,5 +1,6 @@
 ﻿package com.app.walletiq.core.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +41,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun TransactionRow(entry: Entry, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
+internal fun TransactionRow(entry: Entry, onClick: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val incomeLabel = stringResource(R.string.ledger_income)
     val isKnownIncomeType = entry.income && entry.category.isNotBlank() && categoryCatalog.incomeTypes.contains(entry.category)
@@ -51,7 +52,9 @@ internal fun TransactionRow(entry: Entry, onEdit: (() -> Unit)? = null, onDelete
     val separator = stringResource(R.string.common_separator)
     val detail = listOf(date, entry.description, entry.note).filter(String::isNotBlank).joinToString(separator)
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

@@ -39,6 +39,7 @@ internal fun TransactionsScreen(
     entries: List<Entry>,
     search: String, onSearch: (String) -> Unit,
     onExport: () -> Unit,
+    onPreview: (Entry) -> Unit,
     onEdit: (Entry) -> Unit,
     onDelete: (Entry) -> Unit
 ) {
@@ -81,7 +82,7 @@ internal fun TransactionsScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Box(Modifier.padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp)) {
-                    TransactionRow(entry, onEdit = { onEdit(entry) }, onDelete = { onDelete(entry) })
+                    TransactionRow(entry, onClick = { onPreview(entry) }, onEdit = { onEdit(entry) }, onDelete = { onDelete(entry) })
                 }
             }
         }
@@ -101,7 +102,7 @@ private val previewEntries = listOf(
 @Composable
 private fun TransactionsScreenPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
-        TransactionsScreen(PaddingValues(0.dp), previewEntries, search = "", onSearch = {}, onExport = {}, onEdit = {}, onDelete = {})
+        TransactionsScreen(PaddingValues(0.dp), previewEntries, search = "", onSearch = {}, onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
     }
 }
 
@@ -109,6 +110,6 @@ private fun TransactionsScreenPreview() {
 @Composable
 private fun TransactionsScreenEmptyPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
-        TransactionsScreen(PaddingValues(0.dp), emptyList(), search = "coffee", onSearch = {}, onExport = {}, onEdit = {}, onDelete = {})
+        TransactionsScreen(PaddingValues(0.dp), emptyList(), search = "coffee", onSearch = {}, onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
     }
 }

@@ -34,6 +34,7 @@ internal fun CalendarScreen(
     onMonthChange: (YearMonth) -> Unit,
     onSelectDay: (LocalDate) -> Unit,
     onAddForDay: (String) -> Unit,
+    onPreview: (Entry) -> Unit,
     onEdit: (Entry) -> Unit,
     onDelete: (Entry) -> Unit
 ) {
@@ -50,7 +51,7 @@ internal fun CalendarScreen(
                 message = stringResource(R.string.ledger_no_transactions_for_date_hint)
             )
             dailyEntries.forEach { item ->
-                TransactionRow(item, onEdit = { onEdit(item) }, onDelete = { onDelete(item) })
+                TransactionRow(item, onClick = { onPreview(item) }, onEdit = { onEdit(item) }, onDelete = { onDelete(item) })
             }
             Button(
                 onClick = { onAddForDay(day.toString()) },
@@ -78,6 +79,7 @@ private fun CalendarScreenPreview() {
             onMonthChange = {},
             onSelectDay = {},
             onAddForDay = {},
+            onPreview = {},
             onEdit = {},
             onDelete = {}
         )

@@ -110,7 +110,7 @@ internal class LedgerViewModel @Inject constructor(
     private val retryCount = MutableStateFlow(0)
     private val current = MutableStateFlow(LocalDate.now())
     private val month = saved.getStateFlow("month", YearMonth.from(current.value).toString())
-    private val range = saved.getStateFlow("range", 3)
+    private val range = saved.getStateFlow("range", 1)
     private val threshold = MutableStateFlow(80)
     private val notices = Channel<UiText>(Channel.BUFFERED)
     val messages = notices.receiveAsFlow()

@@ -218,6 +218,7 @@ class UIScreenshotTest {
                         search = "",
                         onSearch = {},
                         onExport = {},
+                        onPreview = {},
                         onEdit = {},
                         onDelete = {}
                     )
@@ -246,6 +247,7 @@ class UIScreenshotTest {
                         search = "coffee",
                         onSearch = {},
                         onExport = {},
+                        onPreview = {},
                         onEdit = {},
                         onDelete = {}
                     )

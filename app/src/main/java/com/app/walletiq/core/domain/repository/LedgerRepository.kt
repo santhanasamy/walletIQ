@@ -6,21 +6,21 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
 internal sealed interface SaveResult {
-    data class Saved(val id: Long) : SaveResult
+    data class Saved(val id: String) : SaveResult
     data object PossibleDuplicate : SaveResult
 }
 
 internal interface LedgerRepository {
     val ledger: Flow<Result<Ledger>>
     suspend fun save(entry: Entry, acceptDuplicate: Boolean = false): Result<SaveResult>
-    suspend fun delete(id: Long): Result<Unit>
+    suspend fun delete(id: String): Result<Unit>
     suspend fun budget(category: String, cents: Long): Result<Unit>
     suspend fun removeBudget(category: String): Result<Unit>
     suspend fun postDue(today: LocalDate): Result<Unit>
     suspend fun saveRule(rule: RecurringRule, updatePosted: Boolean = false): Result<Unit>
-    suspend fun activate(id: Long, active: Boolean): Result<Unit>
-    suspend fun deleteRule(id: Long, deletePosted: Boolean = false): Result<Unit>
-    suspend fun postedCount(ruleId: Long): Result<Int>
+    suspend fun activate(id: String, active: Boolean): Result<Unit>
+    suspend fun deleteRule(id: String, deletePosted: Boolean = false): Result<Unit>
+    suspend fun postedCount(ruleId: String): Result<Int>
     suspend fun saveCategory(original: String?, name: String, icon: String): Result<Unit>
     suspend fun deleteCategory(name: String, replacement: String?): Result<Unit>
     suspend fun setCategoryIcon(name: String, iconKey: String): Result<Unit>

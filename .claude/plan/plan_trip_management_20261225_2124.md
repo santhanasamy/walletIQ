@@ -1,7 +1,7 @@
 # Plan: Trip management (shared trip expenses with splits)
 
 - **Created:** 2026-12-25 21:24
-- **Status:** Draft, awaiting approval
+- **Status:** Approved 2026-12-25 23:19 (code first, review + test at the end)
 - **Order:** Plan 3 of 3. It depends on Plan 2 (`plan_sync_connected_accounts_20261225_2124.md`): ledgers, sync, invites, and schema v12, which already contains the trip tables.
 
 ## 1. Why

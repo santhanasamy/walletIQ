@@ -1,5 +1,3 @@
 ## Pending features
-- Receipt scanning feature while adding transactions.
-- Default reports preference to "This month".
-- After creating expense, move to the transaction screen
-- Tapping on the transaction show the quick preview pop-up.
+[x] After creating recurring expense, move to the transaction screen
+[ ] Receipt scanning feature while adding transactions.
