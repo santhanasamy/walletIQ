@@ -322,6 +322,20 @@
     <string name="ledger_transactions_title">Transactions</string>
     <string name="ledger_search_transactions">Search transactions</string>
     <string name="ledger_export_csv">Export transactions to CSV</string>
+    <string name="ledger_filter_this_month">This Month</string>
+    <string name="ledger_filter_previous_month">Previous Month</string>
+    <string name="ledger_filter_all_time">All Time</string>
+    <string name="ledger_filter_custom">Custom Range</string>
+    <string name="ledger_export_confirm_title">Export Transactions</string>
+    <string name="ledger_export_confirm_range">Range: %1$s</string>
+    <plurals name="ledger_export_confirm_count">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <string name="ledger_export_confirm_income">Income: %1$s</string>
+    <string name="ledger_export_confirm_expenses">Expenses: %1$s</string>
+    <string name="ledger_export_confirm_search">Search: “%1$s”</string>
+    <string name="ledger_export_confirm_action">Export</string>
     <string name="ledger_no_transactions_yet">No transactions yet</string>
     <string name="ledger_no_matching">No matching transactions</string>
     <string name="ledger_transaction_options">Options for %1$s transaction</string>
@@ -574,6 +588,8 @@
     <string name="ledger_no_spending_hint">Expenses you record for this period show up here.</string>
     <string name="ledger_no_transactions_yet_hint">Add your first expense or income and it will appear here.</string>
     <string name="ledger_no_matching_hint">Try a different word or clear the search.</string>
+    <string name="ledger_no_transactions_in_range">No transactions in this range</string>
+    <string name="ledger_no_transactions_in_range_hint">Try another range or add a transaction.</string>
     <string name="ledger_no_transactions_for_date_hint">Tap Add expense to record one for this day.</string>
     <string name="places_empty">No place reminders yet</string>
     <string name="places_empty_hint">Save a place and WalletIQ reminds you to log expenses when you get there.</string>

@@ -19,6 +19,7 @@ import java.time.YearMonth
 import androidx.lifecycle.SavedStateHandle
 import com.app.walletiq.core.data.LedgerDocuments
 import com.app.walletiq.core.data.backup.BackupService
+import com.app.walletiq.core.data.backup.ExportScope
 import com.app.walletiq.core.data.backup.RescueOutcome
 import com.app.walletiq.core.domain.backup.BackupKind
 import com.app.walletiq.core.model.LedgerData
@@ -26,6 +27,9 @@ import com.app.walletiq.core.model.budgetSpending
 import com.app.walletiq.core.model.budgetGroups
 import com.app.walletiq.feature.categories.categoryBudgetSpending
 import com.app.walletiq.feature.categories.orderedCategories
+import com.app.walletiq.feature.transactions.TxFilter
+import com.app.walletiq.feature.transactions.TxRange
+import com.app.walletiq.feature.transactions.filterTransactions
 import java.util.Locale
 import java.time.format.DateTimeFormatter
 
@@ -67,6 +71,8 @@ internal data class ScreenData(val ledger: LedgerData, val month: YearMonth, val
     fun matches(search: String) = if (search.isBlank()) ledger.entries else ledger.entries.filter {
         it.note.contains(search, true) || it.description.contains(search, true) || it.category.contains(search, true)
     }
+    /** The Transactions tab list: the search matches inside the range filter. */
+    fun filtered(filter: TxFilter, search: String, today: LocalDate): List<Entry> = filterTransactions(matches(search), filter, today)
     val spending = monthly.filterNot(Entry::income).groupingBy(Entry::category).fold(0L) { sum, item -> sum + item.cents }
     // Compute posted counts: occurrences whose entry still exists
     val entryIds = ledger.entries.map { it.id }.toSet()
@@ -207,6 +213,9 @@ internal class LedgerViewModel @Inject constructor(
     fun range(value: Int) { saved["range"] = value }
     fun threshold(value: Int) { threshold.value = value }
 
+    /** Today from the clock-based state that [resume] refreshes. */
+    fun today(): LocalDate = current.value
+
     fun resume() {
         val today = LocalDate.now()
         current.value = today
@@ -260,6 +269,16 @@ internal class LedgerViewModel @Inject constructor(
         }
     }
 
+    /** Writes the Transactions tab's visible rows (range filter plus search) as CSV. */
+    fun exportFiltered(uri: String, currency: String) {
+        val data = (state.value as? LedgerState.Ready)?.data ?: return
+        val entries = data.filtered(txFilter.value, query.value, today())
+        viewModelScope.launch {
+            val result = documents.write(uri, null, entries, currency)
+            notices.send(if (result.isFailure) UiText.Res(R.string.ledger_error_write_file) else UiText.Res(R.string.ledger_csv_exported))
+        }
+    }
+
     fun saveRescueBackup(uri: String) {
         viewModelScope.launch {
             _rescueBackupOutcome.value = RescueBackupOutcome.Saving
@@ -302,6 +321,9 @@ internal class LedgerViewModel @Inject constructor(
 
     fun fileName(kind: BackupKind): String = backups.fileName(kind)
 
+    /** File name for a Transactions CSV export of [scope]. */
+    fun exportFileName(scope: ExportScope): String = backups.fileName(BackupKind.Transactions, scope)
+
     // ========== Phase 2: Multi-ledger support ==========
 
     val ledgers = repository.ledgers.map { result ->
@@ -319,9 +341,36 @@ internal class LedgerViewModel @Inject constructor(
         list.find { it.id == activeId }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    private val txRangeSaved = saved.getStateFlow<String?>("txFilter", null)
+    private val txFromSaved = saved.getStateFlow<String?>("txFrom", null)
+    private val txToSaved = saved.getStateFlow<String?>("txTo", null)
+
+    /**
+     * The Transactions range filter. With nothing saved it is All Time while a trip is active
+     * and This Month otherwise; [selectLedger] clears the saved filter so the default re-applies.
+     */
+    val txFilter: StateFlow<TxFilter> = combine(txRangeSaved, txFromSaved, txToSaved, activeLedger) { range, from, to, ledger ->
+        val fallback = if (ledger?.type == com.app.walletiq.core.model.LedgerType.TRIP) TxRange.ALL_TIME else TxRange.THIS_MONTH
+        TxFilter(
+            range = range?.let { name -> TxRange.entries.firstOrNull { it.name == name } } ?: fallback,
+            from = from?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            to = to?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, TxFilter())
+
+    fun setTxFilter(filter: TxFilter) {
+        saved["txFrom"] = filter.from?.toString()
+        saved["txTo"] = filter.to?.toString()
+        saved["txFilter"] = filter.range.name
+    }
+
     fun selectLedger(ledgerId: String) {
         // Trip details belong to one trip; switching ledgers closes them (reopen with openTripDetails()).
         saved["tripDetails"] = false
+        // The range filter belongs to one ledger; clearing it re-applies the default for the new one.
+        saved["txFilter"] = null
+        saved["txFrom"] = null
+        saved["txTo"] = null
         viewModelScope.launch {
             repository.selectLedger(ledgerId)
         }

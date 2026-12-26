@@ -72,6 +72,13 @@ import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.ui.components.TransactionRow
 import com.app.walletiq.feature.home.HomeScreen
 import com.app.walletiq.feature.transactions.TransactionsScreen
+import com.app.walletiq.feature.transactions.TxRange
+import com.app.walletiq.feature.transactions.bounds
+import com.app.walletiq.feature.transactions.exportScope
+import com.app.walletiq.feature.transactions.exportSummary
+import com.app.walletiq.feature.transactions.rangeLabel
+import com.app.walletiq.feature.transactions.components.ExportConfirmDialog
+import com.app.walletiq.feature.transactions.components.txRangeChipLabel
 import com.app.walletiq.feature.settings.SettingsScreen
 import com.app.walletiq.feature.settings.SyncOperation
 import com.app.walletiq.feature.main.RescueBackupOutcome
@@ -139,6 +146,10 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val ledgerDetailsId by vm.ledgerDetailsId.collectAsStateWithLifecycle()
  val selectedDay by vm.day.collectAsStateWithLifecycle()
  val search by vm.query.collectAsStateWithLifecycle()
+ val txFilter by vm.txFilter.collectAsStateWithLifecycle()
+ val today = vm.today()
+ val visibleTx = screen.filtered(txFilter, search, today)
+ var exportConfirmOpen by rememberSaveable { mutableStateOf(false) }
  var alertsVisible by rememberSaveable { mutableStateOf(false) }
  // Phase 2: Ledger switcher
  val ledgers by vm.ledgers.collectAsStateWithLifecycle()
@@ -177,6 +188,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
   uri?.let { vm.export(it.toString(), true, prefs.currency) }
+ }
+ val filteredExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+  uri?.let { vm.exportFiltered(it.toString(), prefs.currency) }
  }
  var pendingDelete by remember { mutableStateOf<Entry?>(null) }
  var previewEntry by remember { mutableStateOf<Entry?>(null) }
@@ -655,8 +669,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
      )
     }
    }
-   1 -> TransactionsScreen(insets, screen.matches(search), search, vm::search,
-    onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
+   1 -> TransactionsScreen(insets, visibleTx, search, vm::search,
+    filter = txFilter, onFilterChange = vm::setTxFilter, exportEnabled = visibleTx.isNotEmpty(), today = today,
+    onExport = { exportConfirmOpen = true },
     onPreview = { previewEntry = it },
     onEdit = { editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) }, onDelete = { pendingDelete = it },
     splitSummary = splitSummaryFor)
@@ -837,6 +852,23 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   AddCategoryDialog(categories, value, categoryEditor::edit, categoryEditor::close) { categoryEditor.save(categories) }
  }
  // Phase 5: Create shared ledger dialogs
+ if (exportConfirmOpen) {
+  // The chip name, plus its dates when the range has bounds ("This Month (12/01/2026 – 12/31/2026)").
+  val bounds = txFilter.bounds(today)
+  val rangeName = if (txFilter.range == TxRange.CUSTOM && bounds != null) stringResource(R.string.ledger_filter_custom)
+   else txRangeChipLabel(txFilter)
+  val rangeText = bounds?.let { "$rangeName (${rangeLabel(it.start, it.endInclusive, Locale.getDefault())})" } ?: rangeName
+  ExportConfirmDialog(
+   rangeText = rangeText,
+   search = search,
+   summary = exportSummary(visibleTx),
+   onConfirm = {
+    exportConfirmOpen = false
+    filteredExportLauncher.launch(vm.exportFileName(txFilter.exportScope(today)))
+   },
+   onDismiss = { exportConfirmOpen = false }
+  )
+ }
  if (showSyncRequiredDialog) {
   AlertDialog(
    onDismissRequest = { showSyncRequiredDialog = false },

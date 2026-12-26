@@ -97,7 +97,8 @@ class TitleCaseStringsTest {
             "settings_legal",
             "legal_privacy_title",
             "legal_terms_title",
-            "terms_gate_title"
+            "terms_gate_title",
+            "ledger_export_confirm_title"
         )
 
         // Minor words from spec: a, an, the, and, or, of, to, in, on, for, by, vs, versus

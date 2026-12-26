@@ -27,6 +27,8 @@ import com.app.walletiq.feature.categories.LocalCategoryIcons
 import com.app.walletiq.feature.main.Schedule
 import com.app.walletiq.feature.settings.recurring.RecurringPaymentsScreen
 import com.app.walletiq.feature.transactions.TransactionsScreen
+import com.app.walletiq.feature.transactions.TxFilter
+import com.app.walletiq.feature.transactions.TxRange
 import com.app.walletiq.feature.categories.orderedCategories
 import junit.framework.TestCase.assertTrue
 import org.junit.Rule
@@ -34,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileOutputStream
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
@@ -217,6 +220,10 @@ class UIScreenshotTest {
                         entries = emptyList(),
                         search = "",
                         onSearch = {},
+                        filter = TxFilter(TxRange.ALL_TIME),
+                        onFilterChange = {},
+                        exportEnabled = false,
+                        today = LocalDate.of(2026, 12, 26),
                         onExport = {},
                         onPreview = {},
                         onEdit = {},
@@ -246,6 +253,10 @@ class UIScreenshotTest {
                         entries = emptyList(),
                         search = "coffee",
                         onSearch = {},
+                        filter = TxFilter(TxRange.ALL_TIME),
+                        onFilterChange = {},
+                        exportEnabled = false,
+                        today = LocalDate.of(2026, 12, 26),
                         onExport = {},
                         onPreview = {},
                         onEdit = {},
