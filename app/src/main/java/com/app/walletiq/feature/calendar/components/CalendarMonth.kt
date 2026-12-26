@@ -1,5 +1,6 @@
 ﻿package com.app.walletiq.feature.calendar.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,13 +33,23 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
+internal fun weekIndexOf(month: YearMonth, date: LocalDate): Int {
+    return (month.atDay(1).dayOfWeek.value - 1 + date.dayOfMonth - 1) / 7
+}
+
 @Composable
-internal fun CalendarMonth(month: YearMonth, totals: Map<String, Long>, selected: LocalDate? = null, onDay: (LocalDate) -> Unit) {
+internal fun CalendarMonth(month: YearMonth, totals: Map<String, Long>, selected: LocalDate? = null, collapsed: Boolean = false, onDay: (LocalDate) -> Unit) {
     val firstDay = month.atDay(1)
     val offset = firstDay.dayOfWeek.value - 1
     val today = LocalDate.now()
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val focus = when {
+        selected != null && YearMonth.from(selected) == month -> selected
+        YearMonth.from(today) == month -> today
+        else -> month.atDay(1)
+    }
+    val focusWeek = if (collapsed) weekIndexOf(month, focus) else -1
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth()) {
             listOf("M", "T", "W", "T", "F", "S", "S").forEach { label ->
                 Box(Modifier
@@ -48,45 +60,48 @@ internal fun CalendarMonth(month: YearMonth, totals: Map<String, Long>, selected
             }
         }
         repeat((offset + month.lengthOfMonth() + 6) / 7) { week ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(7) { weekday ->
-                    val day = week * 7 + weekday - offset + 1
-                    if (day in 1..month.lengthOfMonth()) {
-                        val date = month.atDay(day)
-                        val total = totals[date.toString()] ?: 0L
-                        val color = when {
-                            date == selected -> colors.primary
-                            date == today -> colors.primaryContainer
-                            total > 0 -> colors.surfaceVariant
-                            else -> colors.surface
-                        }
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        Surface(
-                            onClick = { onDay(date) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .semantics {
-                                    contentDescription = if (total > 0) context.getString(R.string.ledger_calendar_day_spent, date, dollars(total)) else date.toString()
-                                },
-                            shape = RoundedCornerShape(10.dp),
-                            color = color,
-                            contentColor = if (date == selected) colors.onPrimary else colors.onSurface
-                        ) {
-                            Column(
-                                Modifier.padding(vertical = 6.dp),
-                                verticalArrangement = Arrangement.Center,
-                                horizontalAlignment = Alignment.CenterHorizontally
+            if (!collapsed || week == focusWeek) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(7) { weekday ->
+                        val day = week * 7 + weekday - offset + 1
+                        if (day in 1..month.lengthOfMonth()) {
+                            val date = month.atDay(day)
+                            val total = totals[date.toString()] ?: 0L
+                            val color = when {
+                                date == selected -> colors.primary
+                                date == today -> colors.primaryContainer
+                                total > 0 -> colors.surfaceVariant
+                                else -> colors.surface
+                            }
+                            val context = androidx.compose.ui.platform.LocalContext.current
+                            Surface(
+                                onClick = { onDay(date) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(date.toString())
+                                    .semantics {
+                                        contentDescription = if (total > 0) context.getString(R.string.ledger_calendar_day_spent, date, dollars(total)) else date.toString()
+                                    },
+                                shape = RoundedCornerShape(10.dp),
+                                color = color,
+                                contentColor = if (date == selected) colors.onPrimary else colors.onSurface
                             ) {
-                                Text(day.toString(), style = MaterialTheme.typography.labelMedium)
-                                if (total > 0) {
-                                    val shortAmount = expenseMoneyShort(total)
-                                    Text(shortAmount, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+                                Column(
+                                    Modifier.padding(vertical = 6.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(day.toString(), style = MaterialTheme.typography.labelMedium)
+                                    if (total > 0) {
+                                        val shortAmount = expenseMoneyShort(total)
+                                        Text(shortAmount, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
                             }
+                        } else {
+                            Spacer(Modifier.weight(1f))
                         }
-                    } else {
-                        Spacer(Modifier.weight(1f))
                     }
                 }
             }

@@ -91,7 +91,7 @@ internal fun SectionTitle(title: String) {
 }
 
 @Composable
-internal fun MonthSwitcher(month: YearMonth, onMonthChange: (YearMonth) -> Unit) {
+internal fun MonthSwitcher(month: YearMonth, onMonthChange: (YearMonth) -> Unit, trailing: (@Composable () -> Unit)? = null) {
     val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(month.format(formatter), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -101,6 +101,7 @@ internal fun MonthSwitcher(month: YearMonth, onMonthChange: (YearMonth) -> Unit)
         IconButton(onClick = { onMonthChange(month.plusMonths(1)) }, enabled = month < YearMonth.now()) {
             AppIcon(AppGlyph.Next, description = stringResource(R.string.desc_next_month))
         }
+        trailing?.invoke()
     }
 }
 

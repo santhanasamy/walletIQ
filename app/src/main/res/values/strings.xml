@@ -422,6 +422,8 @@
     <string name="ledger_calendar_day_spent">%1$s, %2$s spent</string>
     <string name="ledger_add_expense_date">Add expense for this date</string>
     <string name="ledger_no_transactions_for_date">Nothing on this day</string>
+    <string name="calendar_collapse">Collapse calendar</string>
+    <string name="calendar_expand">Expand calendar</string>
 
     <!-- Transaction Editor Forms -->
     <string name="editor_pick_label">Pick %1$s</string>
