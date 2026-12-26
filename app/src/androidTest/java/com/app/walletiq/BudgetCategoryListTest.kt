@@ -12,6 +12,7 @@ import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.feature.budget.components.BudgetCategoryList
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -174,7 +175,7 @@ class BudgetCategoryListTest {
         compose.onNodeWithText("Housing", useUnmergedTree = true).performClick()
 
         // Housing › Lawn Care has 5000 spending but no budget
-        compose.onNodeWithText("Not budgeted: $50.00").assertExists()
+        compose.onNodeWithText("Not budgeted: $ 50.00").assertExists()
     }
 
     @Test
@@ -333,9 +334,9 @@ class BudgetCategoryListTest {
 
         compose.onNodeWithText("Eat Out", useUnmergedTree = true).performClick()
 
-        // Should show "Over-allocated by $50.00" in red
+        // Should show "Over-allocated by $ 50.00" in red
         compose.onNodeWithText("Over-allocated by", substring = true).assertExists()
-        compose.onNodeWithText("$50.00", substring = true).assertExists()
+        compose.onNodeWithText("$ 50.00", substring = true).assertExists()
     }
 
     @Test
@@ -370,7 +371,35 @@ class BudgetCategoryListTest {
 
         compose.onNodeWithText("Eat Out", useUnmergedTree = true).performClick()
 
-        // Should show "Unallocated: $150.00" (full text to avoid matching child pill with same amount)
-        compose.onNodeWithText("Unallocated: $150.00").assertExists()
+        // Should show "Unallocated: $ 150.00" (full text to avoid matching child pill with same amount)
+        compose.onNodeWithText("Unallocated: $ 150.00").assertExists()
+    }
+
+    @Test
+    fun budgetPillFitsFourDigitAmount() {
+        val budgets = mapOf("Groceries" to 125000L)
+
+        compose.setContent {
+            WalletIQTheme {
+                Surface {
+                    Box(Modifier.padding(16.dp)) {
+                        BudgetCategoryList(
+                            categories = listOf("Groceries"),
+                            budgets = budgets,
+                            spending = emptyMap(),
+                            threshold = 80,
+                            onEditBudget = { _, _ -> }
+                        )
+                    }
+                }
+            }
+        }
+
+        val node = compose.onNodeWithText("$ 1,250.00")
+        node.assertExists()
+
+        val textLayoutResults = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(textLayoutResults)
+        assertFalse(textLayoutResults[0].hasVisualOverflow)
     }
 }

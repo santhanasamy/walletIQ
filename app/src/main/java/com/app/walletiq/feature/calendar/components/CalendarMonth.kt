@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
-import com.app.walletiq.core.ui.activeCurrency
+import com.app.walletiq.core.ui.expenseMoneyShort
 import com.app.walletiq.dollars
 import java.time.LocalDate
 import java.time.YearMonth
@@ -80,8 +80,7 @@ internal fun CalendarMonth(month: YearMonth, totals: Map<String, Long>, selected
                             ) {
                                 Text(day.toString(), style = MaterialTheme.typography.labelMedium)
                                 if (total > 0) {
-                                    val symbol = activeCurrency().getSymbol(Locale.US)
-                                    val shortAmount = if (total >= 100000) "$symbol${total / 100000}k" else "$symbol${total / 100}"
+                                    val shortAmount = expenseMoneyShort(total)
                                     Text(shortAmount, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                                 }
                             }

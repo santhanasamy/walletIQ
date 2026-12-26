@@ -28,6 +28,7 @@ import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.model.trip.SplitMode
 import com.app.walletiq.core.ui.UiText
 import com.app.walletiq.core.ui.activeCurrency
+import com.app.walletiq.core.ui.amountPrefix
 
 /**
  * "Paid by" section for trip entries.
@@ -191,13 +192,14 @@ private fun SplitParticipantRow(
                 onValueChange = onChangeValue,
                 modifier = Modifier.weight(0.6f),
                 singleLine = true,
+                prefix = if (splitMode == SplitMode.EXACT) amountPrefix(value)?.let { p -> { Text(p) } } else null,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = if (splitMode == SplitMode.EXACT) KeyboardType.Decimal else KeyboardType.Number
                 ),
                 label = {
                     Text(
                         when (splitMode) {
-                            SplitMode.EXACT -> activeCurrency().symbol
+                            SplitMode.EXACT -> ""
                             SplitMode.PERCENT -> "%"
                             SplitMode.SHARES -> stringResource(R.string.editor_trip_split_shares_label)
                             else -> ""

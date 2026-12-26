@@ -34,6 +34,7 @@ import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.model.categoryCatalog
 import com.app.walletiq.core.model.Entry
+import com.app.walletiq.core.ui.signedMoney
 import com.app.walletiq.dollars
 import java.time.LocalDate
 import java.time.YearMonth
@@ -79,7 +80,7 @@ internal fun TransactionRow(
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        val amount = (if (entry.income) "+" else "−") + dollars(entry.cents)
+        val amount = signedMoney(entry.cents, entry.income)
         Text(
             amount,
             Modifier.widthIn(max = 138.dp),

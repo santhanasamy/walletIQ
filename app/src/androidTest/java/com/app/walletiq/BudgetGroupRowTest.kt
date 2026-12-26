@@ -49,7 +49,7 @@ class BudgetGroupRowTest {
         // Leaf group should not have expand arrow
         compose.onNodeWithText("Groceries").assertExists()
         // Should show amount directly, not be clickable to expand
-        compose.onNodeWithText("$125.80 of $450.00").assertExists()
+        compose.onNodeWithText("$ 125.80 of $ 450.00").assertExists()
     }
 
     @Test
@@ -224,13 +224,13 @@ class BudgetGroupRowTest {
         }
 
         // Initially collapsed, "Not budgeted" line should not be visible
-        compose.onNodeWithText("Not budgeted: $50.00").assertDoesNotExist()
+        compose.onNodeWithText("Not budgeted: $ 50.00").assertDoesNotExist()
 
         // Expand
         compose.onNodeWithText("Housing").performClick()
 
         // Now "Not budgeted" line should be visible
-        compose.onNodeWithText("Not budgeted: $50.00").assertExists()
+        compose.onNodeWithText("Not budgeted: $ 50.00").assertExists()
     }
 
     @Test
