@@ -118,6 +118,7 @@ class LedgerSwitcherSheetTest {
         composeRule.onNodeWithText("Edit").assertExists()
         composeRule.onNodeWithText("Delete ledger").assertDoesNotExist()
         composeRule.onNodeWithText("Edit").performClick()
+        assertEquals("p", opened?.id)
 
         composeRule.onNodeWithContentDescription("Options for Household").performClick()
         composeRule.onNodeWithText("Delete ledger").performClick()

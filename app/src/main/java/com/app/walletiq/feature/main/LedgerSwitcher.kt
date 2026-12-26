@@ -54,6 +54,7 @@ import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.model.LedgerInfo
 import com.app.walletiq.core.model.LedgerType
+import com.app.walletiq.feature.ledgers.isLedgerOwner
 import com.app.walletiq.feature.main.components.LedgerBadgeArt
 import com.app.walletiq.feature.main.components.SharedLedgerArt
 import com.app.walletiq.feature.main.components.TripLedgerArt
@@ -134,10 +135,6 @@ internal fun LedgerSwitcherSheet(
         )
     }
 }
-
-// Task 4 moves this rule to feature/ledgers/LedgerDetailsRouting.kt.
-private fun isLedgerOwner(ledger: LedgerInfo, uid: String): Boolean =
-    ledger.ownerUid.isBlank() || ledger.ownerUid == uid
 
 @Composable
 internal fun LedgerSwitcherContent(
@@ -393,49 +390,6 @@ private fun LedgerActionDialogs(
             onConfirm = { onLeaveLedger(ledger.id); onClose() }
         )
     }
-}
-
-// Unused since the menu opens the details screen; Task 4 deletes it.
-@Suppress("unused")
-@Composable
-private fun EditLedgerDialog(
-    ledger: LedgerInfo,
-    onDismiss: () -> Unit,
-    onSave: (name: String, emoji: String) -> Unit
-) {
-    var name by rememberSaveable(ledger.id) { mutableStateOf(ledger.name) }
-    var emoji by rememberSaveable(ledger.id) { mutableStateOf(ledger.emoji) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ledger_edit_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.collab_create_ledger_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = emoji,
-                    onValueChange = { emoji = it },
-                    label = { Text(stringResource(R.string.collab_create_ledger_emoji)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(name.trim(), emoji.trim()) },
-                enabled = name.isNotBlank() && emoji.isNotBlank()
-            ) { Text(stringResource(R.string.common_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-        }
-    )
 }
 
 @Composable

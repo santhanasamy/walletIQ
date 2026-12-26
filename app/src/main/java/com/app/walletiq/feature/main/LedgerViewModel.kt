@@ -147,6 +147,8 @@ internal class LedgerViewModel @Inject constructor(
     val categoryEditorOpen = saved.getStateFlow("categoryEditorOpen", false)
     /** The full-screen Trip details page, shown over the tabs while the active ledger is a trip. */
     val tripDetailsOpen = saved.getStateFlow("tripDetails", false)
+    /** The id of the ledger shown on the full-screen Ledger Details page (personal or shared), or null. */
+    val ledgerDetailsId: StateFlow<String?> = saved.getStateFlow<String?>("ledgerDetails", null)
     val day = saved.getStateFlow("day", LocalDate.now().toString())
     val query = saved.getStateFlow("query", "")
     fun search(value: String) { saved["query"] = value }
@@ -157,6 +159,14 @@ internal class LedgerViewModel @Inject constructor(
         saved["settings"] = false
         saved["categoryEditorOpen"] = false
         saved["tripDetails"] = false
+        saved["ledgerDetails"] = null
+    }
+    /** Shows Ledger Details for [id]. It does not switch the active ledger. */
+    fun openLedgerDetails(id: String) {
+        saved["ledgerDetails"] = id
+    }
+    fun closeLedgerDetails() {
+        saved["ledgerDetails"] = null
     }
     fun openTripDetails() {
         saved["tripDetails"] = true
@@ -181,7 +191,9 @@ internal class LedgerViewModel @Inject constructor(
         saved["categoryEditorOpen"] = false
     }
     fun back() {
-        if (tripDetailsOpen.value) {
+        if (ledgerDetailsId.value != null) {
+            closeLedgerDetails()
+        } else if (tripDetailsOpen.value) {
             closeTripDetails()
         } else if (categoryEditorOpen.value) {
             closeCategoryEditor()
@@ -295,6 +307,13 @@ internal class LedgerViewModel @Inject constructor(
     val ledgers = repository.ledgers.map { result ->
         result.getOrElse { emptyList() }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** False until the repository's ledger list first emits, so an empty start isn't read as "no ledgers". */
+    val ledgersLoaded = repository.ledgers.map { true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** The active ledger id straight from the repository; unlike [activeLedger] it never resolves to null. */
+    val activeLedgerId: StateFlow<String> = repository.activeLedgerId
 
     val activeLedger = combine(ledgers, repository.activeLedgerId) { list, activeId ->
         list.find { it.id == activeId }

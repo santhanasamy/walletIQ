@@ -661,8 +661,16 @@
     <string name="ledger_menu_options">Options for %1$s</string>
     <string name="ledger_menu_edit">Edit</string>
     <string name="ledger_menu_details">Details</string>
-    <string name="ledger_menu_add_member">Add member</string>
-    <string name="ledger_edit_title">Edit Ledger</string>
+    <!-- Ledger details (personal and shared) -->
+    <string name="ledger_details_title">Ledger Details</string>
+    <string name="ledger_details_section_details">Details</string>
+    <string name="ledger_details_section_manage">Manage Ledger</string>
+    <string name="ledger_details_type_label">Type</string>
+    <string name="ledger_details_type_personal">Personal</string>
+    <string name="ledger_details_type_shared">Shared</string>
+    <string name="ledger_details_owner_label">Owner</string>
+    <string name="ledger_details_edit">Edit ledger</string>
+    <string name="ledger_details_invite">Invite member</string>
     <string name="collab_error_edit_failed">Could not save the ledger</string>
     <string name="trip_remove_button">Remove</string>
     <string name="trip_next_button">Next</string>
@@ -708,7 +716,6 @@
     </plurals>
     <!-- Trip details -->
     <string name="trip_details_title">Trip Details</string>
-    <string name="trip_details_menu">Trip details</string>
     <string name="trip_details_open">Open trip details</string>
     <string name="trip_details_edit">Edit Trip</string>
     <string name="trip_details_section_details">Details</string>

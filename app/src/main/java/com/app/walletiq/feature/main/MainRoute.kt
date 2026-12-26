@@ -136,11 +136,13 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val settingsOpen by vm.settingsOpen.collectAsStateWithLifecycle()
  val categoryEditorOpen by vm.categoryEditorOpen.collectAsStateWithLifecycle()
  val tripDetailsOpen by vm.tripDetailsOpen.collectAsStateWithLifecycle()
+ val ledgerDetailsId by vm.ledgerDetailsId.collectAsStateWithLifecycle()
  val selectedDay by vm.day.collectAsStateWithLifecycle()
  val search by vm.query.collectAsStateWithLifecycle()
  var alertsVisible by rememberSaveable { mutableStateOf(false) }
  // Phase 2: Ledger switcher
  val ledgers by vm.ledgers.collectAsStateWithLifecycle()
+ val ledgersLoaded by vm.ledgersLoaded.collectAsStateWithLifecycle()
  val activeLedger by vm.activeLedger.collectAsStateWithLifecycle()
  var ledgerSwitcherVisible by rememberSaveable { mutableStateOf(false) }
  // Phase 3: Trip management
@@ -153,7 +155,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val isTrip = activeLedger?.type == com.app.walletiq.core.model.LedgerType.TRIP
  val isTripArchived = activeLedger?.archived == true
  var categoryEditorState by rememberSaveable { mutableStateOf<com.app.walletiq.feature.settings.categories.CategoryEditState?>(null) }
- BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen, onBack = vm::back)
+ BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen || ledgerDetailsId != null, onBack = vm::back)
+ // A ledger deleted or left elsewhere (or by sync) closes its Ledger Details page.
+ LaunchedEffect(ledgerDetailsId, ledgers, ledgersLoaded) {
+  if (com.app.walletiq.feature.ledgers.shouldCloseDetails(ledgerDetailsId, ledgers, ledgersLoaded)) vm.closeLedgerDetails()
+ }
  var deletingRuleId by rememberSaveable { mutableStateOf<String?>(null) }
  var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
  val confirming by vm.confirming.collectAsStateWithLifecycle()
@@ -322,7 +328,51 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  CompositionLocalProvider(LocalCategoryIcons provides categoryIcons) {
  val detailsTrip = activeLedger?.takeIf { isTrip }
- if (tripDetailsOpen && detailsTrip != null) {
+ val detailsLedger = com.app.walletiq.feature.ledgers.resolveDetailsLedger(ledgerDetailsId, ledgers)
+ if (detailsLedger != null) {
+  // Full-screen Ledger details (personal or shared) for the ledger picked in the switcher. It does
+  // not switch the active ledger.
+  val ledgerId = detailsLedger.id
+  val showError: (Int) -> Unit = { message -> scope.launch { feedback.showSnackbar(context.getString(message)) } }
+  val leaveDetails: () -> Unit = {
+   if (vm.activeLedgerId.value == ledgerId) {
+    ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+   }
+   vm.retry()
+   vm.closeLedgerDetails()
+  }
+  com.app.walletiq.feature.ledgers.LedgerDetailsScreen(
+   ledger = detailsLedger,
+   currentUserUid = collaborationViewModel.currentUserUid,
+   feedback = feedback,
+   onBack = vm::back,
+   onSave = { name, emoji, onSaved ->
+    collaborationViewModel.editLedger(ledgerId, name, emoji) { result ->
+     result.onSuccess { onSaved(); vm.retry() }.onFailure { showError(R.string.collab_error_edit_failed) }
+    }
+   },
+   onInvite = { email, name ->
+    collaborationViewModel.inviteMember(ledgerId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_invite_failed) }
+    }
+   },
+   onRemoveMember = { memberId ->
+    collaborationViewModel.removeMember(ledgerId, memberId) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_remove_failed) }
+    }
+   },
+   onDelete = {
+    collaborationViewModel.deleteLedger(ledgerId) { result ->
+     result.onSuccess { leaveDetails() }.onFailure { showError(R.string.collab_error_delete_failed) }
+    }
+   },
+   onLeave = {
+    collaborationViewModel.leaveLedger(ledgerId) { result ->
+     result.onSuccess { leaveDetails() }.onFailure { showError(R.string.collab_error_leave_failed) }
+    }
+   }
+  )
+ } else if (tripDetailsOpen && detailsTrip != null) {
   // Full-screen Trip details replace the tabs, like Settings. The dialogs below (budget, settle up)
   // render after this branch, so they still show over it.
   val tripId = detailsTrip.id
@@ -340,7 +390,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    summary = tripSummary,
    tripBudget = screen.ledger.tripBudget,
    balances = tripBalances,
-   isOwner = detailsTrip.ownerUid.isBlank() || detailsTrip.ownerUid == uid,
+   isOwner = com.app.walletiq.feature.ledgers.isLedgerOwner(detailsTrip, uid),
    feedback = feedback,
    onBack = vm::back,
    onEditTrip = { name, emoji, start, end, currency ->
@@ -544,7 +594,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   onDeleteLedger = { ledgerId ->
    collaborationViewModel.deleteLedger(ledgerId) { result ->
     result.onSuccess {
-     if (activeLedger?.id == ledgerId) {
+     if (vm.activeLedgerId.value == ledgerId) {
       ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
      }
      vm.retry()
@@ -554,19 +604,21 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   onLeaveLedger = { ledgerId ->
    collaborationViewModel.leaveLedger(ledgerId) { result ->
     result.onSuccess {
-     if (activeLedger?.id == ledgerId) {
+     if (vm.activeLedgerId.value == ledgerId) {
       ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
      }
      vm.retry()
     }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_leave_failed)) } }
    }
   },
-  // Temporary wiring: a trip opens Trip details; Task 4 adds the shared/personal Ledger details screen.
+  // A trip opens Trip details; personal and shared ledgers open Ledger details without switching.
   // Select the trip first; selectLedger() closes details, so openTripDetails() must come after it.
   onOpenDetails = { ledger ->
    if (ledger.type == com.app.walletiq.core.model.LedgerType.TRIP) {
     vm.selectLedger(ledger.id)
     vm.openTripDetails()
+   } else {
+    vm.openLedgerDetails(ledger.id)
    }
   }
  ) { destination, insets ->
