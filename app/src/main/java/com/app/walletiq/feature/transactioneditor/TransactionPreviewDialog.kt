@@ -41,7 +41,9 @@ internal fun TransactionPreviewDialog(
     entry: Entry,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    tripSplitSummary: String? = null,
+    tripSplitDetails: List<Pair<String, String>>? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val date = LocalDate.parse(entry.date).format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault()))
@@ -118,6 +120,35 @@ internal fun TransactionPreviewDialog(
                         value = entry.note
                     )
                 }
+
+                // Trip split summary (if present)
+                if (tripSplitSummary != null) {
+                    HorizontalDivider()
+                    PreviewField(
+                        label = stringResource(R.string.editor_trip_split),
+                        value = tripSplitSummary
+                    )
+                }
+
+                // Trip split breakdown (if present)
+                if (tripSplitDetails != null && tripSplitDetails.isNotEmpty()) {
+                    tripSplitDetails.forEach { (memberName, amount) ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                memberName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant
+                            )
+                            Text(
+                                amount,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
@@ -160,7 +191,7 @@ private fun TransactionPreviewDialogPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         TransactionPreviewDialog(
             entry = Entry(
-                1,
+                "00000000-0000-0000-0000-000000000001",
                 12580,
                 "Groceries",
                 "Weekly shop at the market",

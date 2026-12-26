@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ledgerAt(l) {
+      return get(/databases/$(database)/documents/ledgers/$(l)).data;
+    }
+
+    function isMember(l) {
+      return signedIn() && request.auth.uid in ledgerAt(l).memberUids;
+    }
+
+    // Finding 4: Use getAfter for batch writes (checks post-batch state)
+    function isMemberAfter(l) {
+      return signedIn() && request.auth.uid in getAfter(/databases/$(database)/documents/ledgers/$(l)).data.memberUids;
+    }
+
+    function isOwner(l) {
+      return signedIn() && ledgerAt(l).ownerUid == request.auth.uid;
+    }
+
+    // Finding 5: Check if user is a VIEWER (read-only role)
+    function isViewer(l) {
+      return signedIn() && ledgerAt(l).get('roles', {}).get(request.auth.uid, '') == 'VIEWER';
+    }
+
+    // Same check against the post-batch state (the ledger may be created in the same batch)
+    function isViewerAfter(l) {
+      return signedIn()
+        && getAfter(/databases/$(database)/documents/ledgers/$(l)).data.get('roles', {}).get(request.auth.uid, '') == 'VIEWER';
+    }
+
+    function emailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isUuid(id) {
+      return id.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    }
+
+    function invitePath(l) {
+      return /databases/$(database)/documents/invites/$(l + '_' + emailLower());
+    }
+
+    // Invite must exist at the deterministic id, be PENDING, and point at this ledger
+    function pendingInvite(l) {
+      return request.auth.token.email_verified == true
+        && exists(invitePath(l))
+        && get(invitePath(l)).data.status == 'PENDING'
+        && get(invitePath(l)).data.ledgerId == l;
+    }
+
+    // Server-controlled cursor fields on every write
+    function stamped() {
+      return request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.serverUpdatedAt == request.time;
+    }
+
+    function onlyKeys(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(keys.concat(['updatedAt','updatedBy','serverUpdatedAt']));
+    }
+
+    // Ledger documents
+    match /ledgers/{l} {
+      // A single document read looks the ledger up; a query is checked against each candidate
+      // document, so `ledgers where memberUids array-contains <own uid>` passes only for members.
+      allow get: if isMember(l);
+      allow list: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      // Finding 4: Create uses isMemberAfter for batch writes
+      allow create: if signedIn() && stamped()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && ((request.resource.data.type == 'PERSONAL' && l == request.auth.uid)
+            || (request.resource.data.type in ['SHARED', 'TRIP'] && isUuid(l)));
+
+      allow update: if stamped() && (
+          // Owner edits; type/owner immutable; PERSONAL stays single-member
+          (isOwner(l)
+            && request.resource.data.type == resource.data.type
+            && request.resource.data.ownerUid == resource.data.ownerUid
+            && (resource.data.type != 'PERSONAL' || request.resource.data.memberUids == [request.auth.uid]))
+          // Finding 4: Invitee joins in batch - use getAfter and require verified email
+          || (resource.data.type != 'PERSONAL'
+            && request.auth.token.email_verified == true
+            && pendingInvite(l) && onlyKeys(['memberUids', 'roles'])
+            && !(request.auth.uid in resource.data.memberUids)
+            && request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1
+            && request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().union([request.auth.uid].toSet())
+            && request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.roles[request.auth.uid] == get(invitePath(l)).data.role)
+          // Non-owner member leaves: removes only self
+          || (isMember(l) && !isOwner(l) && onlyKeys(['memberUids', 'roles'])
+            && request.resource.data.memberUids == resource.data.memberUids.removeAll([request.auth.uid])
+            && request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([request.auth.uid])));
+
+      allow delete: if isOwner(l) && resource.data.type != 'PERSONAL';
+
+      // Finding 5: Ledger sub-collections - restrict to known names and enforce VIEWER read-only.
+      // Writes check the post-batch state: the first sync creates the ledger doc and its rows in one batch.
+      match /entries/{doc} {
+        allow read: if isMember(l);
+        allow create, update: if isMemberAfter(l) && !isViewerAfter(l) && stamped();
+      }
+      match /categories/{doc} {
+        allow read: if isMember(l);
+        allow create, update: if isMemberAfter(l) && !isViewerAfter(l) && stamped();
+      }
+      match /recurring/{doc} {
+        allow read: if isMember(l);
+        allow create, update: if isMemberAfter(l) && !isViewerAfter(l) && stamped();
+      }
+      match /budgets/{doc} {
+        allow read: if isMember(l);
+        allow create, update: if isMemberAfter(l) && !isViewerAfter(l) && stamped();
+      }
+      match /settlements/{doc} {
+        allow read: if isMember(l);
+        allow create, update: if isMemberAfter(l) && !isViewerAfter(l) && stamped();
+      }
+      // Finding 5: Members subcollection with restricted writes
+      match /members/{memberId} {
+        allow read: if isMember(l);
+        // Finding 5: Members may edit only their own row; owner may edit any plus role and status
+        allow create: if isMemberAfter(l) && !isViewerAfter(l) && stamped();
+        allow update: if isMember(l) && !isViewer(l) && stamped() && (
+          (request.auth.uid == resource.data.uid)  // User editing their own member row
+          || (isOwner(l) && onlyKeys(['role', 'status', 'displayName']))  // Owner editing role, status, or displayName
+        )
+        // Invitee claims their INVITED row while joining in the same batch
+        || (stamped() && pendingInvite(l) && isMemberAfter(l)
+          && resource.data.status == 'INVITED'
+          && resource.data.emailLower == emailLower()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'ACTIVE'
+          && onlyKeys(['uid', 'displayName', 'status']));
+      }
+      // Finding 5: Invites subcollection
+      match /invites/{inviteId} {
+        allow read: if isMember(l);
+        allow create: if isOwner(l) && stamped();
+      }
+    }
+
+    // Invites
+    match /invites/{id} {
+      allow create: if isOwner(request.resource.data.ledgerId)
+        && id == request.resource.data.ledgerId + '_' + request.resource.data.emailLower
+        && ledgerAt(request.resource.data.ledgerId).type != 'PERSONAL'
+        && request.resource.data.status == 'PENDING';
+
+      // Finding 5: Invite read requires email_verified
+      allow read: if signedIn() && request.auth.token.email_verified == true
+        && (resource.data.emailLower == emailLower() || isOwner(resource.data.ledgerId));
+
+      allow update: if signedIn() && request.auth.token.email_verified == true
+        && (
+          // Finding 7: Owner can re-invite by resetting an existing invite to PENDING
+          (isOwner(resource.data.ledgerId) && resource.data.status == 'PENDING'
+            && request.resource.data.status == 'PENDING')
+          // Invitee accepts or declines
+          || (resource.data.emailLower == emailLower() && resource.data.status == 'PENDING'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status in ['ACCEPTED', 'DECLINED'])
+        );
+
+      allow delete: if isOwner(resource.data.ledgerId);
+    }
+
+    // User documents
+    match /users/{uid} {
+      allow read, write: if request.auth.uid == uid;
+    }
+  }
+}

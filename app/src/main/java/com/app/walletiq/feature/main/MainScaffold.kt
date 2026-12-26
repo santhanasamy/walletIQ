@@ -65,6 +65,22 @@ internal fun MainScaffold(
     onAlerts: () -> Unit = {},
     onSettings: (() -> Unit)? = null,
     feedback: SnackbarHostState? = null,
+    // Phase 2: Ledger switcher
+    ledgers: List<com.app.walletiq.core.model.LedgerInfo> = emptyList(),
+    activeLedger: com.app.walletiq.core.model.LedgerInfo? = null,
+    onLedgerSelect: (String) -> Unit = {},
+    showLedgerSwitcher: Boolean = false,
+    onShowLedgerSwitcher: () -> Unit = {},
+    onDismissLedgerSwitcher: () -> Unit = {},
+    syncEnabled: Boolean = false,
+    onCreateSharedLedger: () -> Unit = {},
+    onCreateTrip: () -> Unit = {},
+    currentUid: String = "",
+    onEditLedger: (ledgerId: String, name: String, emoji: String) -> Unit = { _, _, _ -> },
+    onAddLedgerMember: (ledgerId: String, email: String, name: String) -> Unit = { _, _, _ -> },
+    onDeleteLedger: (ledgerId: String) -> Unit = {},
+    onLeaveLedger: (ledgerId: String) -> Unit = {},
+    onOpenTripDetails: (ledgerId: String) -> Unit = {},
     content: @Composable (Int, PaddingValues) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -73,7 +89,18 @@ internal fun MainScaffold(
         snackbarHost = { if (feedback != null) SnackbarHost(feedback) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    // Always show the switcher pill: it is also the entry point for
+                    // creating a trip or shared ledger, even when only Personal exists.
+                    if (activeLedger != null) {
+                        LedgerSwitcherPill(
+                            activeLedger = activeLedger,
+                            onClick = onShowLedgerSwitcher
+                        )
+                    } else {
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 actions = {
                     IconButton(onClick = onAlerts) {
                         BadgedBox(badge = { if (alerts > 0) Badge { Text(alerts.toString()) } }) {
@@ -125,6 +152,26 @@ internal fun MainScaffold(
                     content(destination, padding)
                 }
             }
+        }
+
+        // Phase 2: Ledger switcher sheet
+        if (showLedgerSwitcher && activeLedger != null) {
+            LedgerSwitcherSheet(
+                ledgers = ledgers,
+                activeLedgerId = activeLedger.id,
+                syncEnabled = syncEnabled,
+                onSelect = onLedgerSelect,
+                onDismiss = onDismissLedgerSwitcher,
+                onCreateSharedLedger = onCreateSharedLedger,
+                onCreateTrip = onCreateTrip,
+                sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                currentUid = currentUid,
+                onEditLedger = onEditLedger,
+                onAddMember = onAddLedgerMember,
+                onDeleteLedger = onDeleteLedger,
+                onLeaveLedger = onLeaveLedger,
+                onOpenTripDetails = onOpenTripDetails
+            )
         }
     }
 }

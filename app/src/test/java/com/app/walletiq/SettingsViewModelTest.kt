@@ -22,6 +22,7 @@ class SettingsViewModelTest {
     private lateinit var settings: SettingsRepository
     private lateinit var charts: ChartPreferences
     private lateinit var pins: PinStore
+    private lateinit var syncController: com.app.walletiq.core.sync.SyncController
     private lateinit var vm: SettingsViewModel
 
     @Before
@@ -30,6 +31,7 @@ class SettingsViewModelTest {
         settings = mockk<SettingsRepository>(relaxed = true)
         charts = mockk<ChartPreferences>(relaxed = true)
         pins = mockk(relaxed = false)
+        syncController = mockk(relaxed = true)
     }
 
     @After
@@ -42,7 +44,7 @@ class SettingsViewModelTest {
         every { pins.configured() } returns false
         every { pins.set(any()) } just Runs
 
-        vm = SettingsViewModel(settings, charts, pins)
+        vm = SettingsViewModel(settings, charts, pins, syncController)
 
         // Open the PIN change dialog
         vm.editPin(PinChange(changing = true))

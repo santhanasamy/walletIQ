@@ -45,17 +45,20 @@ internal fun PlanDialog(
 ) {
  // PlanDialog is now budget-only; recurring rules use RecurringEditorScreen
  if (value.income != null) return
+ val tripTotal = value.category == com.app.walletiq.core.model.TRIP_TOTAL_BUDGET
  AlertDialog(
   onDismissRequest = onDismiss,
-  title = { Text(stringResource(R.string.plan_set_monthly_budget)) },
+  title = { Text(stringResource(if (tripTotal) R.string.trip_budget_title else R.string.plan_set_monthly_budget)) },
   text = {
    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-     CategoryBadge(value.category)
-     Text(value.category, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("budget-dialog-category"))
+    if (!tripTotal) {
+     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      CategoryBadge(value.category)
+      Text(value.category, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("budget-dialog-category"))
+     }
     }
     AmountInput(value.amount, { onEdit(value.copy(amount = it)) })
-    Text(stringResource(R.string.plan_budget_applies_monthly), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(if (tripTotal) R.string.trip_budget_hint else R.string.plan_budget_applies_monthly), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     value.error?.let { Text(it.asString(), color = MaterialTheme.colorScheme.error) }
    }
   },

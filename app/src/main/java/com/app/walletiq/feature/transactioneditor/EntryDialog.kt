@@ -72,12 +72,17 @@ internal fun EntryDialog(
  value: Draft,
  onEdit: (Draft) -> Unit,
  onDismiss: () -> Unit,
- onSave: (Boolean) -> Unit
+ onSave: (Boolean) -> Unit,
+ isTripLedger: Boolean = false,
+ tripMembers: List<com.app.walletiq.core.model.Member> = emptyList(),
+ currentMemberId: String = "",
+ computedSplitAmounts: Map<String, Long> = emptyMap()
 ) {
  val (_, amount, category, note, date, income, description) = value
  val validDate = value.validDate
  val cents = value.cents
- val formValid = value.valid
+ val splitError = if (isTripLedger) value.splitError(tripMembers) else null
+ val formValid = value.valid(isTripLedger, tripMembers)
  var searchQuery by rememberSaveable { mutableStateOf("") }
 
  Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -191,6 +196,48 @@ internal fun EntryDialog(
       onEdit(value.copy(category = it, expenseCategory = it))
      }
     }
+
+    // Trip sections
+    if (isTripLedger && !income && tripMembers.isNotEmpty()) {
+     Spacer(Modifier.height(12.dp))
+     HorizontalDivider()
+     Spacer(Modifier.height(12.dp))
+
+     PaidBySection(
+      paidByMemberId = value.paidByMemberId,
+      members = tripMembers,
+      currentMemberId = currentMemberId,
+      onSelectPayer = { onEdit(value.copy(paidByMemberId = it)) }
+     )
+
+     Spacer(Modifier.height(16.dp))
+
+     SplitSection(
+      splitMode = value.splitMode,
+      splitParticipants = value.splitParticipants,
+      splitValues = value.splitValues,
+      members = tripMembers,
+      currentMemberId = currentMemberId,
+      totalCents = cents,
+      splitError = splitError,
+      computedAmounts = computedSplitAmounts,
+      onChangeSplitMode = { mode ->
+       onEdit(value.copy(splitMode = mode, splitValues = emptyMap()))
+      },
+      onToggleParticipant = { memberId, selected ->
+       val newParticipants = if (selected) {
+        value.splitParticipants + memberId
+       } else {
+        value.splitParticipants - memberId
+       }
+       onEdit(value.copy(splitParticipants = newParticipants))
+      },
+      onChangeSplitValue = { memberId, splitValue ->
+       val newValues = value.splitValues + (memberId to splitValue)
+       onEdit(value.copy(splitValues = newValues))
+      }
+     )
+    }
    }
    }
   }
@@ -240,7 +287,7 @@ private fun EntryDialogIncomeDarkPreview() {
    categories = defaultCategories,
    onAddCategory = {},
    onAddSubcategory = {},
-   value = Draft(7L, "2400.00", "Salary", "", LocalDate.now().withDayOfMonth(1).toString(), income = true, description = "Paycheck", incomeType = "Salary"),
+   value = Draft("00000000-0000-0000-0000-000000000007", "2400.00", "Salary", "", LocalDate.now().withDayOfMonth(1).toString(), income = true, description = "Paycheck", incomeType = "Salary"),
    onEdit = {}, onDismiss = {}, onSave = {}
   )
  }

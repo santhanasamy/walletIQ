@@ -44,6 +44,9 @@ internal class PlanViewModel @Inject constructor(private val repository: LedgerR
     private val draft = MutableStateFlow<PlanDraft?>(null)
     val state = draft.asStateFlow()
 
+    private val _newRuleSaved = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val newRuleSaved = _newRuleSaved.asSharedFlow()
+
     fun open(first: String, income: Boolean? = null, rule: RecurringRule? = null, postedCount: Int = 0) {
         val category = rule?.category ?: if (income == true) {
             com.app.walletiq.core.model.categoryCatalog.incomeTypes.firstOrNull() ?: "Salary"
@@ -73,7 +76,7 @@ internal class PlanViewModel @Inject constructor(private val repository: LedgerR
         if (!d.valid) return
 
         // For budgets, check for over-allocation before saving
-        if (d.income == null) {
+        if (d.income == null && d.category != com.app.walletiq.core.model.TRIP_TOTAL_BUDGET) {
             viewModelScope.launch {
                 val ledger = repository.ledger.first().getOrNull()
                 if (ledger == null) {
@@ -115,10 +118,19 @@ internal class PlanViewModel @Inject constructor(private val repository: LedgerR
         draft.value = d.copy(saving = true)
         viewModelScope.launch {
             val result = if (d.income == null) repository.budget(d.category, cents)
-            else repository.saveRule(RecurringRule(d.rule?.id ?: 0L, cents,
+            else repository.saveRule(RecurringRule(d.rule?.id ?: "", cents,
                 d.category, d.note, d.date, d.frequency,
                 d.rule?.active ?: true, d.endDate.ifBlank { null }, d.income, d.rule?.effectiveOn), d.updatePosted)
-            draft.value = if (result.isSuccess) null else d.copy(saving = false, error = UiText.Res(R.string.plan_error_save_failed))
+            if (result.isSuccess) {
+                val wasNew = d.income != null && d.rule == null
+                draft.value = null
+                // Emit event when a NEW recurring rule is saved
+                if (wasNew) {
+                    _newRuleSaved.tryEmit(Unit)
+                }
+            } else {
+                draft.value = d.copy(saving = false, error = UiText.Res(R.string.plan_error_save_failed))
+            }
         }
     }
 

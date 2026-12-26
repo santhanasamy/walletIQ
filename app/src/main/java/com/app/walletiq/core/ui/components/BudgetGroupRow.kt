@@ -204,26 +204,56 @@ private fun BudgetGroupHeader(
                 style = MaterialTheme.typography.titleMedium
             )
 
-            if (trailing != null && !expandable) {
-                trailing(parent)
-            } else {
+            if (trailing != null) {
+                // Budget tab: always use Row with spacing + chevron slot for alignment
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (trailing != null && expandable) {
-                        trailing(parent)
-                    } else {
-                        Text(
-                            if (limit > 0) {
-                                stringResource(R.string.budget_spent_of_limit, dollars(spent), dollars(limit))
-                            } else {
-                                stringResource(R.string.ledger_budget_not_set)
-                            },
-                            color = if (limit == 0L) colors.onSurfaceVariant else colors.onSurface,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                    trailing(parent)
+
+                    if (overCount > 0) {
+                        Box(
+                            Modifier
+                                .background(colors.error, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                pluralStringResource(R.plurals.budget_children_over, overCount, overCount),
+                                color = colors.onError,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
+
+                    // Reserve space for chevron to keep trailing pills aligned
+                    Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                        if (expandable) {
+                            AppIcon(
+                                AppGlyph.Next,
+                                Modifier
+                                    .size(18.dp)
+                                    .rotate(if (expanded) -90f else 90f),
+                                description = toggleLabel
+                            )
+                        }
+                    }
+                }
+            } else {
+                // Home/Reports: no trailing, so show text + optional overCount + chevron (no reserved slot)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (limit > 0) {
+                            stringResource(R.string.budget_spent_of_limit, dollars(spent), dollars(limit))
+                        } else {
+                            stringResource(R.string.ledger_budget_not_set)
+                        },
+                        color = if (limit == 0L) colors.onSurfaceVariant else colors.onSurface,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
 
                     if (overCount > 0) {
                         Box(

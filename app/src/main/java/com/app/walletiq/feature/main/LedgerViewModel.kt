@@ -21,7 +21,7 @@ import com.app.walletiq.core.data.LedgerDocuments
 import com.app.walletiq.core.data.backup.BackupService
 import com.app.walletiq.core.data.backup.RescueOutcome
 import com.app.walletiq.core.domain.backup.BackupKind
-import com.app.walletiq.core.model.Ledger
+import com.app.walletiq.core.model.LedgerData
 import com.app.walletiq.core.model.budgetSpending
 import com.app.walletiq.core.model.budgetGroups
 import com.app.walletiq.feature.categories.categoryBudgetSpending
@@ -36,7 +36,7 @@ internal data class Report(val months: Int, val current: YearMonth, val start: Y
     val spending: Map<String, Long>, val series: List<Pair<String, Long>>, val income: Long, val expenses: Long,
     val comparisons: List<BudgetComparison>)
 
-internal fun report(ledger: Ledger, current: YearMonth, months: Int): Report {
+internal fun report(ledger: LedgerData, current: YearMonth, months: Int): Report {
     val entries = ledger.entries
     val start = current.minusMonths(months.toLong() - 1)
     val end = current.plusMonths(1)
@@ -59,7 +59,7 @@ internal fun report(ledger: Ledger, current: YearMonth, months: Int): Report {
     return Report(months, current, start, spending, series, filtered.filter(Entry::income).sumOf(Entry::cents), expense.sumOf(Entry::cents), comparisons)
 }
 
-internal data class ScreenData(val ledger: Ledger, val month: YearMonth, val threshold: Int,
+internal data class ScreenData(val ledger: LedgerData, val month: YearMonth, val threshold: Int,
     val current: YearMonth, val report: Report, val forecasts: List<MonthlyForecast>) {
     val monthly = ledger.entries.filter { it.date.startsWith(month.toString()) }
     val daily = monthly.groupBy(Entry::date)
@@ -119,6 +119,10 @@ internal class LedgerViewModel @Inject constructor(
     private val owner = MutableStateFlow<String?>(null)
     /** Who the pending restore file belongs to, when that is another account. */
     val restoreOwner: StateFlow<String?> = owner.asStateFlow()
+
+    private val _rescueBackupOutcome = MutableStateFlow<RescueBackupOutcome?>(null)
+    val rescueBackupOutcome = _rescueBackupOutcome.asStateFlow()
+
     private var lastPosted: LocalDate? = null
     private var posting = false
 
@@ -141,6 +145,8 @@ internal class LedgerViewModel @Inject constructor(
     val page = saved.getStateFlow("page", 0)
     val settingsOpen = saved.getStateFlow("settings", false)
     val categoryEditorOpen = saved.getStateFlow("categoryEditorOpen", false)
+    /** The full-screen Trip details page, shown over the tabs while the active ledger is a trip. */
+    val tripDetailsOpen = saved.getStateFlow("tripDetails", false)
     val day = saved.getStateFlow("day", LocalDate.now().toString())
     val query = saved.getStateFlow("query", "")
     fun search(value: String) { saved["query"] = value }
@@ -150,6 +156,13 @@ internal class LedgerViewModel @Inject constructor(
         saved["tab"] = tab
         saved["settings"] = false
         saved["categoryEditorOpen"] = false
+        saved["tripDetails"] = false
+    }
+    fun openTripDetails() {
+        saved["tripDetails"] = true
+    }
+    fun closeTripDetails() {
+        saved["tripDetails"] = false
     }
     fun openSettings(page: Int = 0) {
         saved["settings"] = true
@@ -168,7 +181,9 @@ internal class LedgerViewModel @Inject constructor(
         saved["categoryEditorOpen"] = false
     }
     fun back() {
-        if (categoryEditorOpen.value) {
+        if (tripDetailsOpen.value) {
+            closeTripDetails()
+        } else if (categoryEditorOpen.value) {
             closeCategoryEditor()
         } else if (settingsOpen.value) {
             if (page.value != 0) saved["page"] = 0
@@ -198,9 +213,9 @@ internal class LedgerViewModel @Inject constructor(
         }
     }
 
-    fun delete(id: Long) = change { repository.delete(id) }
-    fun toggle(id: Long, active: Boolean) = change { repository.activate(id, active) }
-    fun removeRule(id: Long, deletePosted: Boolean = false) = change { repository.deleteRule(id, deletePosted) }
+    fun delete(id: String) = change { repository.delete(id) }
+    fun toggle(id: String, active: Boolean) = change { repository.activate(id, active) }
+    fun removeRule(id: String, deletePosted: Boolean = false) = change { repository.deleteRule(id, deletePosted) }
     fun removeCategory(name: String, affected: Set<String>, replacement: String?) = change {
         repository.deleteCategory(name, replacement).onSuccess {
             if (replacement != null && documents.reassign(affected, replacement).isFailure)
@@ -233,6 +248,27 @@ internal class LedgerViewModel @Inject constructor(
         }
     }
 
+    fun saveRescueBackup(uri: String) {
+        viewModelScope.launch {
+            _rescueBackupOutcome.value = RescueBackupOutcome.Saving
+            try {
+                val outcome = backups.saveVerified(uri, BackupKind.Rescue)
+                _rescueBackupOutcome.value = when (outcome) {
+                    is RescueOutcome.Verified -> RescueBackupOutcome.Verified
+                    is RescueOutcome.Failed -> RescueBackupOutcome.Failed(outcome.reason)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                _rescueBackupOutcome.value = RescueBackupOutcome.Failed(UiText.Res(R.string.backup_rescue_error_build))
+            }
+        }
+    }
+
+    fun clearRescueBackupOutcome() {
+        _rescueBackupOutcome.value = null
+    }
+
     fun read(uri: String) {
         viewModelScope.launch {
             documents.read(uri).onSuccess {
@@ -253,4 +289,117 @@ internal class LedgerViewModel @Inject constructor(
     }
 
     fun fileName(kind: BackupKind): String = backups.fileName(kind)
+
+    // ========== Phase 2: Multi-ledger support ==========
+
+    val ledgers = repository.ledgers.map { result ->
+        result.getOrElse { emptyList() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val activeLedger = combine(ledgers, repository.activeLedgerId) { list, activeId ->
+        list.find { it.id == activeId }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun selectLedger(ledgerId: String) {
+        // Trip details belong to one trip; switching ledgers closes them (reopen with openTripDetails()).
+        saved["tripDetails"] = false
+        viewModelScope.launch {
+            repository.selectLedger(ledgerId)
+        }
+    }
+
+    /** Phase 2: Debug only. Creates a local shared ledger for testing the switcher. */
+    fun createDebugLedger() {
+        viewModelScope.launch {
+            repository.createDebugLedger(
+                name = "Test Shared ${(ledgers.value.count { it.type == com.app.walletiq.core.model.LedgerType.SHARED } + 1)}",
+                emoji = listOf("🏠", "✈️", "🎉", "💼").random()
+            ).onSuccess { id ->
+                notices.send(UiText.Raw("Debug ledger created: $id"))
+            }
+        }
+    }
+
+    // ========== Plan 3: Trip management ==========
+
+    /**
+     * Trip members for the active trip ledger.
+     * Empty if the active ledger is not a trip.
+     */
+    val tripMembers = repository.tripMembers.map { result ->
+        result.getOrElse { emptyList() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * Trip balances (net balances and suggested transfers).
+     * Null if the active ledger is not a trip.
+     */
+    val tripBalances = repository.tripBalances.map { result ->
+        result.getOrNull()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Split details of each trip entry, keyed by entry id. Empty outside trips. */
+    val tripEntrySplits = repository.tripEntrySplits.map { result ->
+        result.getOrElse { emptyMap() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /**
+     * Trip summary: total spent and per-member paid/share totals.
+     * Default values if the active ledger is not a trip or on error.
+     */
+    val tripSummary = repository.tripSummary.map { result ->
+        result.getOrElse { com.app.walletiq.core.domain.repository.TripSummary() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.app.walletiq.core.domain.repository.TripSummary())
+
+    /**
+     * Trip settlements (all recorded payments between members).
+     * Empty if the active ledger is not a trip.
+     */
+    val tripSettlements = repository.tripSettlements.map { result ->
+        result.getOrElse { emptyList() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * Spent per person (sum of split shares).
+     * Empty if the active ledger is not a trip.
+     */
+    val tripSpentByPerson = activeLedger.map { ledger ->
+        if (ledger?.type == com.app.walletiq.core.model.LedgerType.TRIP) {
+            repository.tripSpentByPerson().getOrElse { emptyMap() }
+        } else {
+            emptyMap()
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /**
+     * Paid per person (sum of entries they paid for).
+     * Empty if the active ledger is not a trip.
+     */
+    val tripPaidByPerson = activeLedger.map { ledger ->
+        if (ledger?.type == com.app.walletiq.core.model.LedgerType.TRIP) {
+            repository.tripPaidByPerson().getOrElse { emptyMap() }
+        } else {
+            emptyMap()
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /**
+     * Save a settlement payment.
+     */
+    fun saveSettlement(settlement: com.app.walletiq.core.model.trip.Settlement) = change {
+        repository.saveSettlement(settlement)
+    }
+
+    /**
+     * Delete a settlement.
+     */
+    fun deleteSettlement(id: String) = change {
+        repository.deleteSettlement(id)
+    }
+}
+
+internal sealed interface RescueBackupOutcome {
+    object Saving : RescueBackupOutcome
+    object Verified : RescueBackupOutcome
+    data class Failed(val reason: UiText) : RescueBackupOutcome
 }

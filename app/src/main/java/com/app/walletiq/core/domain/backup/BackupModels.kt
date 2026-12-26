@@ -13,7 +13,7 @@ internal enum class BackupKind(val token: String, val extension: String) {
 internal data class BackupCounts(val entries: Int, val rules: Int, val budgets: Int, val categories: Int)
 
 internal object BackupFormat {
-    const val CURRENT = 10
+    const val CURRENT = 11
     val SUPPORTED = 1..CURRENT
     fun isSupported(format: Int) = format in SUPPORTED
 }

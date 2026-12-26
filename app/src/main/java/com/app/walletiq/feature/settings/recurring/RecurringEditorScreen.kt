@@ -217,7 +217,7 @@ private fun RecurringEditorEditPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         RecurringEditorScreen(
             value = PlanDraft(
-                rule = com.app.walletiq.RecurringRule(10, 145000, "Housing", "Rent", "2026-01-01", "Monthly", true, null, false),
+                rule = com.app.walletiq.RecurringRule("00000000-0000-0000-0000-000000000010", 145000, "Housing", "Rent", "2026-01-01", "Monthly", true, null, false),
                 income = false,
                 category = "Housing",
                 amount = "1450.00",

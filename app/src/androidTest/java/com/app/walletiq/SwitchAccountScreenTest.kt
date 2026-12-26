@@ -1,5 +1,8 @@
 package com.app.walletiq
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.app.walletiq.core.designsystem.ExpensePalette
@@ -22,41 +25,24 @@ class SwitchAccountScreenTest {
 
     @Test
     fun eraseDisabledUntilBackupVerified() {
+        val locked = SwitchState(
+            origin = SwitchOrigin.SignIn,
+            fromHint = "sa•••@gmail.com",
+            toHint = "jo•••@gmail.com",
+            assessment = assessment
+        )
+        var state by mutableStateOf(locked)
         composeRule.setContent {
             WalletIQTheme(palette = ExpensePalette.Emerald) {
-                SwitchAccountScreen(
-                    state = SwitchState(
-                        origin = SwitchOrigin.SignIn,
-                        fromHint = "sa•••@gmail.com",
-                        toHint = "jo•••@gmail.com",
-                        assessment = assessment
-                    ),
-                    message = null,
-                    actions = SwitchAccountActions()
-                )
+                SwitchAccountScreen(state = state, message = null, actions = SwitchAccountActions())
             }
         }
 
         composeRule.onNodeWithTag("switch_erase_field").performTextInput(ERASE_WORD)
         composeRule.onNodeWithTag("switch_erase_button").assertIsNotEnabled()
 
-        composeRule.setContent {
-            WalletIQTheme(palette = ExpensePalette.Emerald) {
-                SwitchAccountScreen(
-                    state = SwitchState(
-                        origin = SwitchOrigin.SignIn,
-                        fromHint = "sa•••@gmail.com",
-                        toHint = "jo•••@gmail.com",
-                        assessment = assessment,
-                        ownerVerified = true,
-                        rescue = RescueStatus.Verified,
-                        confirmText = ERASE_WORD
-                    ),
-                    message = null,
-                    actions = SwitchAccountActions()
-                )
-            }
-        }
+        state = locked.copy(ownerVerified = true, rescue = RescueStatus.Verified, confirmText = ERASE_WORD)
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("switch_erase_button").assertIsEnabled()
     }

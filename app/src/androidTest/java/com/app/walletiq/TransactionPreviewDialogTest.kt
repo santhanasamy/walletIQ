@@ -22,7 +22,7 @@ class TransactionPreviewDialogTest {
     @Test
     fun previewDialog_showsAmountAndEditButton() {
         val entry = Entry(
-            id = 1,
+            id = "test-id-1",
             cents = 12580,
             category = "Groceries",
             note = "Weekly shop",

@@ -10,7 +10,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ForecastRegressionTest {
-    private val rule = RecurringRule(5, 1200, "Rent", "", "2024-01-31", "Monthly", true, null, false)
+    private val rule = RecurringRule("5", 1200, "Rent", "", "2024-01-31", "Monthly", true, null, false)
     private val month = YearMonth.of(2024, 4)
     private fun dates(r: RecurringRule, end: String) =
         recurringDates(r, LocalDate.parse(r.start), LocalDate.parse(end)).map { it.toString() }.toList()
@@ -41,26 +41,26 @@ class ForecastRegressionTest {
     }
 
     @Test fun deletedPostedOccurrenceIsNotForecastAgain() {
-        val posted = RecurringOccurrence(5, "2024-04-30", 99)
+        val posted = RecurringOccurrence("5", "2024-04-30", "99")
         val result = monthlyForecast(month, month, listOf("Rent"), emptyList(), listOf(rule), listOf(posted))
         assertEquals(0L, result.totalCents.longValueExact())
     }
 
     @Test fun forecastUsesActualPostedAmountAndExcludesIncomeAndPausedRules() {
-        val entries = listOf(Entry(1, 999, "Rent", "", "2024-04-30", false),
-            Entry(2, 8000, "Income", "", "2024-04-01", true))
-        val rules = listOf(rule, rule.copy(id = 6, income = true), rule.copy(id = 7, active = false))
+        val entries = listOf(Entry("1", 999, "Rent", "", "2024-04-30", false),
+            Entry("2", 8000, "Income", "", "2024-04-01", true))
+        val rules = listOf(rule, rule.copy(id = "6", income = true), rule.copy(id = "7", active = false))
         val result = monthlyForecast(month, month, emptyList(), entries, rules,
-            listOf(RecurringOccurrence(5, "2024-04-30", 1)))
+            listOf(RecurringOccurrence("5", "2024-04-30", "1")))
         assertEquals(999L, result.totalCents.longValueExact())
     }
 
     @Test fun historicalAverageIncludesZeroMonthsAndExcludesScheduledPayments() {
-        val entries = listOf(Entry(1, 1001, "Food", "", "2024-01-03", false),
-            Entry(2, 1200, "Rent", "", "2024-02-29", false),
-            Entry(3, 400, "Food", "", "2024-04-01", false))
+        val entries = listOf(Entry("1", 1001, "Food", "", "2024-01-03", false),
+            Entry("2", 1200, "Rent", "", "2024-02-29", false),
+            Entry("3", 400, "Food", "", "2024-04-01", false))
         val result = monthlyForecast(month, month, emptyList(), entries, listOf(rule),
-            listOf(RecurringOccurrence(5, "2024-02-29", 2)))
+            listOf(RecurringOccurrence("5", "2024-02-29", "2")))
         assertEquals(3, result.historyMonths)
         assertEquals(334L, result.categories.single { it.category == "Food" }.monthlyOtherAverageCents.longValueExact())
         assertEquals(1600L, result.totalCents.longValueExact())

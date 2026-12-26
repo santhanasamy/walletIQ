@@ -46,7 +46,8 @@ internal fun PreferencesSection(
     onBudgets: () -> Unit,
     onCategories: () -> Unit,
     onRecurring: () -> Unit,
-    onReminders: () -> Unit
+    onReminders: () -> Unit,
+    onConnectedAccounts: () -> Unit = {}
 ) {
     val vm = LocalSettings.current ?: return
     val state by vm.state.collectAsStateWithLifecycle()
@@ -135,6 +136,13 @@ internal fun PreferencesSection(
                     title = stringResource(R.string.ledger_location_reminders),
                     onClick = onReminders,
                     glyph = AppGlyph.Location
+                )
+            },
+            {
+                SettingsRow(
+                    title = stringResource(R.string.collab_title),
+                    onClick = onConnectedAccounts,
+                    glyph = AppGlyph.Person
                 )
             }
         )

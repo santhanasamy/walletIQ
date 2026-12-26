@@ -31,6 +31,8 @@ class SignInViewModelTest {
     private lateinit var gate: DataSafetyGate
     private lateinit var eraser: AccountDataEraser
     private lateinit var backups: BackupService
+    private lateinit var ledgerOwnership: com.app.walletiq.core.data.LedgerOwnership
+    private lateinit var errorReporter: com.app.walletiq.core.domain.account.ErrorReporter
     private lateinit var vm: SignInViewModel
 
     @Before
@@ -42,6 +44,8 @@ class SignInViewModelTest {
         gate = mockk()
         eraser = mockk()
         backups = mockk()
+        ledgerOwnership = mockk(relaxed = true)
+        errorReporter = mockk(relaxed = true)
         coEvery { gate.assess() } returns SafetyAssessment.BackupRequired(SafetyAssessment.BackupRequired.Reason.SyncUnavailable)
         every { eraser.pending() } returns false
         coEvery { eraser.erase() } returns Result.success(Unit)
@@ -52,7 +56,7 @@ class SignInViewModelTest {
     }
 
     private fun newVm(auth: GoogleAuthenticator = authenticator) =
-        SignInViewModel(pins, google, auth, gate, eraser, backups, dispatcher)
+        SignInViewModel(pins, google, auth, gate, eraser, backups, ledgerOwnership, errorReporter, dispatcher)
 
     @After
     fun tearDown() {
@@ -1128,6 +1132,7 @@ class SignInViewModelTest {
         verify { google.rebind("u9", AccountBindingStore.PROVIDER_GOOGLE, "sam@example.com") }
         coVerify(exactly = 0) { eraser.erase() }
         vm.acknowledgeRebind()
+        advanceUntilIdle() // unlock waits for the ledger re-key to finish
         assertTrue(vm.state.value.unlocked)
     }
 

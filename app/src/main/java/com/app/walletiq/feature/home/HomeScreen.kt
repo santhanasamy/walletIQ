@@ -59,10 +59,12 @@ internal fun HomeScreen(
     onViewAll: () -> Unit = {},
     onReports: () -> Unit = {},
     onBudgets: () -> Unit = {},
-    onPreviewTransaction: (Entry) -> Unit = {}
+    onPreviewTransaction: (Entry) -> Unit = {},
+    inviteBanner: @Composable () -> Unit = {}
 ) {
     ScreenContent(insets) {
         HomeGreeting()
+        inviteBanner()
         MonthSwitcher(month, onMonthChange)
         MonthlyBalance(total, income, limits, previousSpending)
         HomeQuickActions(onExpense, onIncome, onReports, onBudgets)
@@ -115,9 +117,9 @@ internal fun HomeScreen(
 private fun HomeScreenPreview() {
     val month = YearMonth.now()
     val entries = listOf(
-        Entry(1, 12580, "Groceries", "Weekly shop", month.atDay(8).toString(), false),
-        Entry(2, 3875, "Eat Out", "Dinner", month.atDay(6).toString(), false),
-        Entry(3, 240000, "Income", "Paycheck", month.atDay(1).toString(), true)
+        Entry("00000000-0000-0000-0000-000000000001", 12580, "Groceries", "Weekly shop", month.atDay(8).toString(), false),
+        Entry("00000000-0000-0000-0000-000000000002", 3875, "Eat Out", "Dinner", month.atDay(6).toString(), false),
+        Entry("00000000-0000-0000-0000-000000000003", 240000, "Income", "Paycheck", month.atDay(1).toString(), true)
     )
     WalletIQTheme(dark = androidx.compose.foundation.isSystemInDarkTheme(), palette = ExpensePalette.Emerald) {
         MainScaffold(tab = 0, onTabChange = {}, onAdd = {}) { _, insets ->

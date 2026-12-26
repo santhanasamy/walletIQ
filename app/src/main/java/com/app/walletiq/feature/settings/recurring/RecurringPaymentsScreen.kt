@@ -49,7 +49,7 @@ import java.time.YearMonth
 private fun RecurringSection(
  income: Boolean,
  matching: List<Schedule>,
- onToggleRule: (Long, Boolean) -> Unit,
+ onToggleRule: (String, Boolean) -> Unit,
  onEditRule: (RecurringRule) -> Unit,
  onDeleteRule: (RecurringRule) -> Unit
 ) {
@@ -135,7 +135,7 @@ internal fun RecurringPaymentsScreen(
     rules: Map<Boolean, List<Schedule>>,
     selectedTab: Int,
     onTabChange: (Int) -> Unit,
-    onToggleRule: (Long, Boolean) -> Unit,
+    onToggleRule: (String, Boolean) -> Unit,
     onEditRule: (RecurringRule) -> Unit,
     onDeleteRule: (RecurringRule) -> Unit
 ) {
@@ -161,9 +161,9 @@ private val previewMonth: YearMonth = YearMonth.of(2026, 12)
 @Preview(showBackground = true, widthDp = 390, heightDp = 1100, name = "Recurring payments")
 @Composable
 private fun RecurringPaymentsScreenPreview() {
-    val rent = RecurringRule(10, 145000, "Housing", "Rent", previewMonth.atDay(1).toString(), "Monthly", true, null, false)
-    val gym = RecurringRule(11, 4500, "Health", "", previewMonth.atDay(5).toString(), "Monthly", false, null, false)
-    val salary = RecurringRule(12, 240000, "Salary", "Bi-weekly paycheck", previewMonth.atDay(1).toString(), "Biweekly", true, null, true)
+    val rent = RecurringRule("00000000-0000-0000-0000-000000000010", 145000, "Housing", "Rent", previewMonth.atDay(1).toString(), "Monthly", true, null, false)
+    val gym = RecurringRule("00000000-0000-0000-0000-000000000011", 4500, "Health", "", previewMonth.atDay(5).toString(), "Monthly", false, null, false)
+    val salary = RecurringRule("00000000-0000-0000-0000-000000000012", 240000, "Salary", "Bi-weekly paycheck", previewMonth.atDay(1).toString(), "Biweekly", true, null, true)
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         androidx.compose.material3.Scaffold(
             bottomBar = {

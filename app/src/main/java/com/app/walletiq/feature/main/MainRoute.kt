@@ -73,6 +73,8 @@ import com.app.walletiq.core.ui.components.TransactionRow
 import com.app.walletiq.feature.home.HomeScreen
 import com.app.walletiq.feature.transactions.TransactionsScreen
 import com.app.walletiq.feature.settings.SettingsScreen
+import com.app.walletiq.feature.settings.SyncOperation
+import com.app.walletiq.feature.main.RescueBackupOutcome
 
 @Composable
 internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: PreferencesState,
@@ -107,17 +109,52 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val categoryIcons = screen.ledger.icons
  val categoryEditor: CategoryViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val categoryDraft by categoryEditor.state.collectAsStateWithLifecycle()
+ val settingsViewModel: com.app.walletiq.feature.settings.SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+ val syncStatus by settingsViewModel.syncStatus.collectAsStateWithLifecycle()
+ val mergeChoice by settingsViewModel.mergeChoice.collectAsStateWithLifecycle()
+ var showMergeConflictDialog by rememberSaveable { mutableStateOf(false) }
+ var showUseCloudConfirmDialog by rememberSaveable { mutableStateOf(false) }
+ var mergeInProgress by rememberSaveable { mutableStateOf(false) }
+ var waitingForRescueBackup by rememberSaveable { mutableStateOf(false) }
+ // Phase 5: Collaboration
+ val collaborationViewModel: com.app.walletiq.feature.settings.connectedaccounts.CollaborationViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+ val pendingInvites by collaborationViewModel.pendingInvites.collectAsStateWithLifecycle(emptyList())
+ val needsEmailVerification by collaborationViewModel.needsEmailVerification.collectAsStateWithLifecycle()
+ // Verification only shows up after a reload, so re-check whenever the app comes back (e.g. from the mail app).
+ androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+  collaborationViewModel.refreshVerification()
+ }
+ // No sync runs at unlock otherwise: queue one so ledgers shared from other devices are discovered now.
+ LaunchedEffect(Unit) { settingsViewModel.requestBackgroundSync() }
  var categoryToDelete by rememberSaveable { mutableStateOf<String?>(null) }
+ var showCreateSharedLedgerDialog by rememberSaveable { mutableStateOf(false) }
+ var showNewTripDialog by rememberSaveable { mutableStateOf(false) }
+ var showSyncRequiredDialog by rememberSaveable { mutableStateOf(false) }
+ var showSettleUpDialog by rememberSaveable { mutableStateOf(false) }
  val tab by vm.tab.collectAsStateWithLifecycle()
  val settingsPage by vm.page.collectAsStateWithLifecycle()
  val settingsOpen by vm.settingsOpen.collectAsStateWithLifecycle()
  val categoryEditorOpen by vm.categoryEditorOpen.collectAsStateWithLifecycle()
+ val tripDetailsOpen by vm.tripDetailsOpen.collectAsStateWithLifecycle()
  val selectedDay by vm.day.collectAsStateWithLifecycle()
  val search by vm.query.collectAsStateWithLifecycle()
  var alertsVisible by rememberSaveable { mutableStateOf(false) }
+ // Phase 2: Ledger switcher
+ val ledgers by vm.ledgers.collectAsStateWithLifecycle()
+ val activeLedger by vm.activeLedger.collectAsStateWithLifecycle()
+ var ledgerSwitcherVisible by rememberSaveable { mutableStateOf(false) }
+ // Phase 3: Trip management
+ val tripMembers by vm.tripMembers.collectAsStateWithLifecycle()
+ val tripBalances by vm.tripBalances.collectAsStateWithLifecycle()
+ val tripSettlements by vm.tripSettlements.collectAsStateWithLifecycle()
+ val tripSpentByPerson by vm.tripSpentByPerson.collectAsStateWithLifecycle()
+ val tripPaidByPerson by vm.tripPaidByPerson.collectAsStateWithLifecycle()
+ val tripSummary by vm.tripSummary.collectAsStateWithLifecycle()
+ val isTrip = activeLedger?.type == com.app.walletiq.core.model.LedgerType.TRIP
+ val isTripArchived = activeLedger?.archived == true
  var categoryEditorState by rememberSaveable { mutableStateOf<com.app.walletiq.feature.settings.categories.CategoryEditState?>(null) }
- BackHandler(tab != 0 || settingsOpen || categoryEditorOpen, onBack = vm::back)
- var deletingRuleId by rememberSaveable { mutableStateOf<Long?>(null) }
+ BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen, onBack = vm::back)
+ var deletingRuleId by rememberSaveable { mutableStateOf<String?>(null) }
  var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
  val confirming by vm.confirming.collectAsStateWithLifecycle()
  val restoreOwner by vm.restoreOwner.collectAsStateWithLifecycle()
@@ -125,6 +162,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val selectMonth: (YearMonth) -> Unit = vm::month
  val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
   uri?.let { vm.export(it.toString(), false, prefs.currency) }
+ }
+ val rescueBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+  uri?.let { vm.saveRescueBackup(it.toString()) }
  }
  val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   uri?.let { vm.read(it.toString()) }
@@ -143,25 +183,86 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val previousSpending = screen.previous
  val draft by editor.state.collectAsStateWithLifecycle()
  val preferred = defaultCategory(prefs.preferred, pickable)
- var previousDraft by remember { mutableStateOf<Draft?>(null) }
+ // Current user's member ID in the active trip
+ val currentMemberId = if (isTrip) tripMembers.find { it.uid == collaborationViewModel.currentUserUid }?.id.orEmpty() else ""
  fun newTransaction(income: Boolean = false, date: String? = null) {
-  editor.open(null, income, date, preferred)
+  editor.open(null, income, date, preferred, isTrip, currentMemberId, tripMembers)
  }
  LaunchedEffect(suggestion) {
   if (suggestion != null) {
-   editor.open(null, false, null, suggestion.takeIf { it in pickable } ?: preferred)
+   editor.open(null, false, null, suggestion.takeIf { it in pickable } ?: preferred, isTrip, currentMemberId, tripMembers)
    onSuggestionUsed()
   }
  }
- LaunchedEffect(draft) {
+ LaunchedEffect(Unit) {
   // Navigate to Transactions tab after successfully saving a NEW entry
-  if (previousDraft?.id == null && previousDraft?.saving == true && draft == null) {
+  editor.newEntrySaved.collect {
    vm.navigate(1)
   }
-  previousDraft = draft
+ }
+ LaunchedEffect(Unit) {
+  // Navigate to Transactions tab after successfully saving a NEW recurring rule
+  plans.newRuleSaved.collect {
+   vm.navigate(1)
+  }
+ }
+ LaunchedEffect(mergeChoice) {
+  if (mergeChoice != null) {
+   showMergeConflictDialog = true
+  }
  }
  val feedback = remember { SnackbarHostState() }
  val context = LocalContext.current
+ val tripEntrySplits by vm.tripEntrySplits.collectAsStateWithLifecycle()
+ val splitSummaryFor: (Entry) -> String? = { entry ->
+  if (!isTrip) null else tripEntrySplits[entry.id]?.let {
+   com.app.walletiq.feature.trips.buildSplitSummary(it.paidByMemberId, it.splitMode, it.splits.size, currentMemberId, tripMembers, context)
+  }
+ }
+ val splitDetailsFor: (Entry) -> List<Pair<String, String>>? = { entry ->
+  if (!isTrip) null else tripEntrySplits[entry.id]?.splits?.map { split ->
+   val member = tripMembers.find { it.id == split.memberId }
+   val name = when {
+    split.memberId == currentMemberId -> context.getString(R.string.editor_trip_you)
+    !member?.displayName.isNullOrBlank() -> member!!.displayName
+    !member?.emailLower.isNullOrBlank() -> member!!.emailLower
+    else -> context.getString(R.string.trip_unknown_member)
+   }
+   name to dollars(split.shareCents)
+  }
+ }
+ val rescueBackupOutcome by vm.rescueBackupOutcome.collectAsStateWithLifecycle()
+ val syncOperation by settingsViewModel.syncOperation.collectAsStateWithLifecycle()
+ // Handle rescue backup completion for merge conflict resolution
+ LaunchedEffect(rescueBackupOutcome, waitingForRescueBackup) {
+  if (waitingForRescueBackup) {
+   when (val outcome = rescueBackupOutcome) {
+    is RescueBackupOutcome.Verified -> {
+     // Backup was verified, now resolve with USE_CLOUD
+     waitingForRescueBackup = false
+     showUseCloudConfirmDialog = false
+     vm.clearRescueBackupOutcome()
+     settingsViewModel.resolveMergeConflict(com.app.walletiq.core.sync.MergeDecision.USE_CLOUD)
+    }
+    is RescueBackupOutcome.Failed -> {
+     waitingForRescueBackup = false
+     vm.clearRescueBackupOutcome()
+     feedback.showSnackbar(outcome.reason.asString(context))
+    }
+    else -> { /* Saving or null */ }
+   }
+  }
+ }
+ // Handle sync operation errors
+ LaunchedEffect(syncOperation) {
+  when (val op = syncOperation) {
+   is SyncOperation.Error -> {
+    feedback.showSnackbar(op.message.asString(context))
+    settingsViewModel.clearSyncOperation()
+   }
+   else -> { /* InProgress or null */ }
+  }
+ }
  val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
  LaunchedEffect(lifecycle, feedback) {
   lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
@@ -182,8 +283,105 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val stateHolder = rememberSaveableStateHolder()
  val iconOverrides = screen.ledger.iconOverrides
  val scope = rememberCoroutineScope()
+ // Invites show on Home for every ledger kind, trips included. An unverified email can't read
+ // invites, so it gets the verify prompt instead.
+ val resendVerification: () -> Unit = {
+  collaborationViewModel.resendVerificationEmail { result ->
+   val message = if (result.isSuccess) R.string.collab_verification_sent else R.string.collab_verification_send_failed
+   scope.launch { feedback.showSnackbar(context.getString(message)) }
+  }
+ }
+ val inviteBanner: @Composable () -> Unit = {
+  if (needsEmailVerification) {
+   com.app.walletiq.feature.home.components.VerifyEmailBanner(
+    onResendVerification = resendVerification,
+    onCheckVerified = {
+     collaborationViewModel.refreshVerification { verified ->
+      if (!verified) scope.launch { feedback.showSnackbar(context.getString(R.string.collab_verification_pending)) }
+     }
+    }
+   )
+  } else {
+   pendingInvites.firstOrNull()?.let { invite ->
+    com.app.walletiq.feature.home.components.InviteBanner(
+     invite = invite,
+     isEmailVerified = collaborationViewModel.isEmailVerified,
+     onAccept = {
+      collaborationViewModel.acceptInvite(invite) { result ->
+       result.onSuccess { vm.retry() }
+        .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_accept_failed)) } }
+      }
+     },
+     onDecline = {
+      collaborationViewModel.declineInvite(invite) { }
+     },
+     onResendVerification = resendVerification
+    )
+   }
+  }
+ }
  CompositionLocalProvider(LocalCategoryIcons provides categoryIcons) {
- if (settingsOpen) {
+ val detailsTrip = activeLedger?.takeIf { isTrip }
+ if (tripDetailsOpen && detailsTrip != null) {
+  // Full-screen Trip details replace the tabs, like Settings. The dialogs below (budget, settle up)
+  // render after this branch, so they still show over it.
+  val tripId = detailsTrip.id
+  val uid = collaborationViewModel.currentUserUid
+  val showError: (Int) -> Unit = { message -> scope.launch { feedback.showSnackbar(context.getString(message)) } }
+  val leaveDetails: () -> Unit = {
+   vm.closeTripDetails()
+   ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+   vm.retry()
+  }
+  com.app.walletiq.feature.trips.TripDetailsScreen(
+   trip = detailsTrip,
+   members = tripMembers,
+   currentUserUid = uid,
+   summary = tripSummary,
+   tripBudget = screen.ledger.tripBudget,
+   balances = tripBalances,
+   isOwner = detailsTrip.ownerUid.isBlank() || detailsTrip.ownerUid == uid,
+   feedback = feedback,
+   onBack = vm::back,
+   onEditTrip = { name, emoji, start, end, currency ->
+    collaborationViewModel.editTrip(tripId, name, emoji, start, end, currency) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_edit_trip_failed) }
+    }
+   },
+   onSetBudget = { current -> plans.openBudget(com.app.walletiq.core.model.TRIP_TOTAL_BUDGET, current) },
+   onAddParticipant = { email, name ->
+    collaborationViewModel.inviteMember(tripId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_invite_failed) }
+    }
+   },
+   onRenameParticipant = { memberId, name ->
+    collaborationViewModel.renameMember(tripId, memberId, name) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_rename_member_failed) }
+    }
+   },
+   onRemoveParticipant = { memberId ->
+    collaborationViewModel.removeMember(tripId, memberId) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_remove_failed) }
+    }
+   },
+   onSettleUp = { showSettleUpDialog = true },
+   onArchive = { archived ->
+    collaborationViewModel.setArchived(tripId, archived) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_archive_failed) }
+    }
+   },
+   onDelete = {
+    collaborationViewModel.deleteLedger(tripId) { result ->
+     result.onSuccess { leaveDetails() }.onFailure { showError(R.string.collab_error_delete_failed) }
+    }
+   },
+   onLeave = {
+    collaborationViewModel.leaveLedger(tripId) { result ->
+     result.onSuccess { leaveDetails() }.onFailure { showError(R.string.collab_error_leave_failed) }
+    }
+   }
+  )
+ } else if (settingsOpen) {
   SettingsScreen(
    page = settingsPage,
    onPage = { vm.openSettings(it) },
@@ -230,6 +428,85 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    onBudgets = { vm.navigate(4) },
    onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) },
    feedback = feedback,
+   syncStatus = syncStatus,
+   onToggleSync = settingsViewModel::toggleSync,
+   onSyncNow = settingsViewModel::syncNow,
+   // Phase 5: Collaboration parameters
+   ledgers = ledgers,
+   currentUserUid = collaborationViewModel.currentUserUid,
+   onInviteMember = { ledgerId, email, role ->
+    scope.launch {
+     collaborationViewModel.inviteMember(ledgerId, email, role) { result ->
+      result.onFailure {
+       scope.launch {
+        feedback.showSnackbar(context.getString(R.string.collab_error_invite_failed))
+       }
+      }
+     }
+    }
+   },
+   onRemoveMember = { ledgerId, memberId ->
+    scope.launch {
+     collaborationViewModel.removeMember(ledgerId, memberId) { result ->
+      result.onFailure {
+       scope.launch {
+        feedback.showSnackbar(context.getString(R.string.collab_error_remove_failed))
+       }
+      }
+     }
+    }
+   },
+   onLeaveLedger = { ledgerId ->
+    scope.launch {
+     collaborationViewModel.leaveLedger(ledgerId) { result ->
+      result.onSuccess {
+       // If we left the active ledger, switch to personal
+       if (activeLedger?.id == ledgerId) {
+        val personalLedger = ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }
+        personalLedger?.let { vm.selectLedger(it.id) }
+       }
+       vm.retry()
+       vm.closeSettings()
+      }.onFailure {
+       scope.launch {
+        feedback.showSnackbar(context.getString(R.string.collab_error_leave_failed))
+       }
+      }
+     }
+    }
+   },
+   onRenameLedger = { ledgerId, newName ->
+    scope.launch {
+     collaborationViewModel.renameLedger(ledgerId, newName) { result ->
+      result.onSuccess {
+       vm.retry()
+      }.onFailure {
+       scope.launch {
+        feedback.showSnackbar(context.getString(R.string.collab_error_rename_failed))
+       }
+      }
+     }
+    }
+   },
+   onDeleteLedger = { ledgerId ->
+    scope.launch {
+     collaborationViewModel.deleteLedger(ledgerId) { result ->
+      result.onSuccess {
+       // If we deleted the active ledger, switch to personal
+       if (activeLedger?.id == ledgerId) {
+        val personalLedger = ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }
+        personalLedger?.let { vm.selectLedger(it.id) }
+       }
+       vm.retry()
+       vm.closeSettings()
+      }.onFailure {
+       scope.launch {
+        feedback.showSnackbar(context.getString(R.string.collab_error_delete_failed))
+       }
+      }
+     }
+    }
+   },
    // The recurring editor replaces the Settings Scaffold, like the category editor.
    recurringEditor = plan?.takeIf { it.income != null }?.let { value -> {
     com.app.walletiq.feature.settings.recurring.RecurringEditorScreen(
@@ -240,22 +517,106 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   )
  } else {
  MainScaffold(tab, onTabChange = { vm.navigate(it) }, onAdd = { newTransaction() },
-  alerts = warnings.size, onAlerts = { alertsVisible = true }, feedback = feedback, onSettings = { vm.openSettings() }) { destination, insets ->
+  alerts = warnings.size, onAlerts = { alertsVisible = true }, feedback = feedback, onSettings = { vm.openSettings() },
+  // Phase 2: Ledger switcher
+  ledgers = ledgers,
+  activeLedger = activeLedger,
+  onLedgerSelect = vm::selectLedger,
+  showLedgerSwitcher = ledgerSwitcherVisible,
+  onShowLedgerSwitcher = { ledgerSwitcherVisible = true },
+  onDismissLedgerSwitcher = { ledgerSwitcherVisible = false },
+  syncEnabled = syncStatus.enabled,
+  onCreateSharedLedger = {
+   if (syncStatus.enabled) {
+    showCreateSharedLedgerDialog = true
+   } else {
+    showSyncRequiredDialog = true
+   }
+  },
+  onCreateTrip = {
+   if (syncStatus.enabled) {
+    showNewTripDialog = true
+   } else {
+    showSyncRequiredDialog = true
+   }
+  },
+  currentUid = collaborationViewModel.currentUserUid,
+  onEditLedger = { ledgerId, name, emoji ->
+   collaborationViewModel.editLedger(ledgerId, name, emoji) { result ->
+    result.onSuccess { vm.retry() }
+     .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_edit_failed)) } }
+   }
+  },
+  onAddLedgerMember = { ledgerId, email, name ->
+   collaborationViewModel.inviteMember(ledgerId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
+    result.onSuccess { vm.retry() }
+     .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_invite_failed)) } }
+   }
+  },
+  onDeleteLedger = { ledgerId ->
+   collaborationViewModel.deleteLedger(ledgerId) { result ->
+    result.onSuccess {
+     if (activeLedger?.id == ledgerId) {
+      ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+     }
+     vm.retry()
+    }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_delete_failed)) } }
+   }
+  },
+  onLeaveLedger = { ledgerId ->
+   collaborationViewModel.leaveLedger(ledgerId) { result ->
+    result.onSuccess {
+     if (activeLedger?.id == ledgerId) {
+      ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+     }
+     vm.retry()
+    }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_leave_failed)) } }
+   }
+  },
+  // Select the trip first; selectLedger() closes details, so openTripDetails() must come after it.
+  onOpenTripDetails = { ledgerId ->
+   vm.selectLedger(ledgerId)
+   vm.openTripDetails()
+  }
+ ) { destination, insets ->
   stateHolder.SaveableStateProvider(destination) {
    when (destination) {
-   0 -> HomeScreen(
-    insets, selectedMonth, selectMonth, monthly,
-       orderedCategories(categories + spending.keys + budgets.keys), budgets, spending,
-    previousSpending = previousSpending, threshold = threshold, used = screen.used, total = screen.total, income = screen.income, limits = screen.limits,
-    forecast = { com.app.walletiq.feature.reports.components.MonthlyForecastPanel(screen.current, screen.forecasts) },
-    onDay = { calendarDay = it }, onExpense = { newTransaction() }, onIncome = { newTransaction(true) },
-    onViewAll = { vm.navigate(1) }, onReports = { vm.navigate(3) }, onBudgets = { vm.navigate(4) },
-    onPreviewTransaction = { previewEntry = it }
-   )
+   0 -> {
+    if (isTrip) {
+     // Phase 3: Trip home screen
+     com.app.walletiq.feature.home.TripHomeScreen(
+      insets = insets,
+      trip = activeLedger,
+      members = tripMembers,
+      balances = tripBalances,
+      entries = monthly,
+      onSettleUp = { showSettleUpDialog = true },
+      onViewAll = { vm.navigate(1) },
+      onPreviewTransaction = { previewEntry = it },
+      isArchived = isTripArchived,
+      splitSummary = splitSummaryFor,
+      currentUserMemberId = tripMembers.find { it.uid == collaborationViewModel.currentUserUid }?.id,
+      inviteBanner = inviteBanner,
+      onOpenDetails = vm::openTripDetails
+     )
+    } else {
+     HomeScreen(
+      insets, selectedMonth, selectMonth, monthly,
+         orderedCategories(categories + spending.keys + budgets.keys), budgets, spending,
+      previousSpending = previousSpending, threshold = threshold, used = screen.used, total = screen.total, income = screen.income, limits = screen.limits,
+      forecast = { com.app.walletiq.feature.reports.components.MonthlyForecastPanel(screen.current, screen.forecasts) },
+      onDay = { calendarDay = it }, onExpense = { newTransaction() }, onIncome = { newTransaction(true) },
+      onViewAll = { vm.navigate(1) }, onReports = { vm.navigate(3) }, onBudgets = { vm.navigate(4) },
+      onPreviewTransaction = { previewEntry = it },
+      inviteBanner = inviteBanner
+     )
+    }
+   }
    1 -> TransactionsScreen(insets, screen.matches(search), search, vm::search,
     onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
     onPreview = { previewEntry = it },
-    onEdit = { editor.open(it, it.income, it.date, preferred) }, onDelete = { pendingDelete = it })
+    onEdit = { editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) }, onDelete = { pendingDelete = it },
+    splitSummary = splitSummaryFor)
    2 -> com.app.walletiq.feature.calendar.CalendarScreen(
     insets = insets,
     month = selectedMonth,
@@ -266,7 +627,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     onSelectDay = vm::selectDay,
     onAddForDay = { date -> newTransaction(date = date) },
     onPreview = { previewEntry = it },
-    onEdit = { editor.open(it, it.income, it.date, preferred) },
+    onEdit = { editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) },
     onDelete = { pendingDelete = it }
    )
    3 -> com.app.walletiq.feature.reports.ReportsScreen(
@@ -274,7 +635,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     report = screen.report,
     current = screen.current,
     forecasts = screen.forecasts,
-    onRange = vm::range
+    onRange = vm::range,
+    isTrip = isTrip,
+    tripMembers = tripMembers,
+    spentByPerson = tripSpentByPerson,
+    paidByPerson = tripPaidByPerson
    )
    else -> com.app.walletiq.feature.budget.BudgetScreen(
     insets = insets,
@@ -288,7 +653,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     onEditBudget = plans::openBudget,
     onAddCategory = { categoryEditor.open(CategoryTarget.Settings) },
     onAddSubcategory = { categoryEditor.open(CategoryTarget.Settings, child = true) },
-    onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) }
+    onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) },
+    isTrip = isTrip,
+    tripBudget = screen.ledger.tripBudget
    )
    }
   }
@@ -403,14 +770,19 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  pendingDelete?.let { item -> AlertDialog(onDismissRequest={pendingDelete=null},title={Text(stringResource(R.string.ledger_delete_transaction))},text={Text(stringResource(R.string.ledger_cannot_undo))},confirmButton={TextButton(onClick={vm.delete(item.id);pendingDelete=null}) { Text(stringResource(R.string.common_delete)) }},dismissButton={TextButton(onClick={pendingDelete=null}) { Text(stringResource(R.string.common_cancel)) }}) }
  previewEntry?.let { item -> TransactionPreviewDialog(item,
-  onEdit = { editor.open(item, item.income, item.date, preferred) },
+  onEdit = { editor.open(item, item.income, item.date, preferred, isTrip, currentMemberId, tripMembers) },
   onDelete = { pendingDelete = item },
-  onDismiss = { previewEntry = null }) }
+  onDismiss = { previewEntry = null },
+  tripSplitSummary = splitSummaryFor(item),
+  tripSplitDetails = splitDetailsFor(item)) }
  draft?.let { value ->
+  val computedSplitAmounts = if (isTrip) editor.computeSplitAmounts(tripMembers) else emptyMap()
   EntryDialog(pickable, { categoryEditor.open(CategoryTarget.Transaction) }, { categoryEditor.open(CategoryTarget.Transaction, child = true) },
-   value, editor::edit, editor::close, { editor.save(it) })
+   value, editor::edit, editor::close, { editor.save(it, false, isTrip, tripMembers) },
+   isTripLedger = isTrip, tripMembers = tripMembers, currentMemberId = currentMemberId,
+   computedSplitAmounts = computedSplitAmounts)
   if (value.duplicate) DuplicateDialog(value, { editor.edit(value.copy(duplicate = false)) },
-      { editor.save(value.another, true) }, editor::discardDuplicate)
+      { editor.save(value.another, true, isTrip, tripMembers) }, editor::discardDuplicate)
  }
  // Budget dialog (income == null)
  plan?.let { if (it.income == null) PlanDialog(it, pickable, { categoryEditor.open(CategoryTarget.Plan) }, { categoryEditor.open(CategoryTarget.Plan, child = true) },
@@ -420,6 +792,180 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  categoryDraft?.let { value ->
   AddCategoryDialog(categories, value, categoryEditor::edit, categoryEditor::close) { categoryEditor.save(categories) }
+ }
+ // Phase 5: Create shared ledger dialogs
+ if (showSyncRequiredDialog) {
+  AlertDialog(
+   onDismissRequest = { showSyncRequiredDialog = false },
+   title = { Text(stringResource(R.string.collab_create_ledger_title)) },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+     Text(stringResource(R.string.collab_sync_required_hint))
+    }
+   },
+   confirmButton = {
+    TextButton(onClick = {
+     showSyncRequiredDialog = false
+     settingsViewModel.toggleSync(true)
+    }) {
+     Text(stringResource(R.string.ledger_sync_enable))
+    }
+   },
+   dismissButton = {
+    TextButton(onClick = { showSyncRequiredDialog = false }) {
+     Text(stringResource(android.R.string.cancel))
+    }
+   }
+  )
+ }
+ if (showCreateSharedLedgerDialog) {
+  CreateSharedLedgerDialog(
+   onDismiss = { showCreateSharedLedgerDialog = false },
+   onCreate = { name, emoji ->
+    scope.launch {
+     collaborationViewModel.createSharedLedger(name, emoji) { result ->
+      result.onSuccess { ledgerId ->
+       vm.selectLedger(ledgerId)
+       showCreateSharedLedgerDialog = false
+      }.onFailure { error ->
+       scope.launch {
+        feedback.showSnackbar(
+         context.getString(R.string.collab_error_create_failed)
+        )
+       }
+      }
+     }
+    }
+   }
+  )
+ }
+ // Phase 3: Create trip dialog
+ if (showNewTripDialog) {
+  com.app.walletiq.feature.trips.NewTripDialog(
+   onDismiss = { showNewTripDialog = false },
+   onCreate = { name, emoji, startDate, endDate, currency, participants ->
+    scope.launch {
+     collaborationViewModel.createTrip(name, emoji, startDate, endDate, currency, participants) { result ->
+      result.onSuccess { created ->
+       vm.selectLedger(created.ledgerId)
+       showNewTripDialog = false
+       if (created.failedInvites > 0) {
+        scope.launch {
+         feedback.showSnackbar(
+          context.resources.getQuantityString(R.plurals.trip_invites_failed, created.failedInvites, created.failedInvites)
+         )
+        }
+       }
+      }.onFailure { error ->
+       scope.launch {
+        feedback.showSnackbar(
+         context.getString(R.string.collab_error_create_failed)
+        )
+       }
+      }
+     }
+    }
+   }
+  )
+ }
+ // Phase 3: Settle up dialog
+ if (showSettleUpDialog && isTrip) {
+  com.app.walletiq.feature.trips.SettleUpDialog(
+   members = tripMembers,
+   suggestedTransfers = tripBalances?.suggestedTransfers ?: emptyList(),
+   onDismiss = { showSettleUpDialog = false },
+   onSave = { settlement ->
+    vm.saveSettlement(settlement)
+    showSettleUpDialog = false
+   }
+  )
+ }
+ // Sync merge conflict dialog
+ if (showMergeConflictDialog && mergeChoice != null) {
+  AlertDialog(
+   onDismissRequest = {
+    showMergeConflictDialog = false
+    settingsViewModel.toggleSync(false)
+   },
+   title = { Text(stringResource(R.string.ledger_sync_merge_title)) },
+   text = { Text(stringResource(R.string.ledger_sync_merge_message)) },
+   confirmButton = {
+    TextButton(
+     enabled = syncOperation !is SyncOperation.InProgress,
+     onClick = {
+      showMergeConflictDialog = false
+      settingsViewModel.resolveMergeConflict(com.app.walletiq.core.sync.MergeDecision.MERGE_BOTH)
+     }
+    ) {
+     if (syncOperation is SyncOperation.InProgress) {
+      CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp))
+     }
+     Text(stringResource(R.string.ledger_sync_merge_both))
+    }
+   },
+   dismissButton = {
+    Column {
+     TextButton(
+      enabled = syncOperation !is SyncOperation.InProgress,
+      onClick = {
+       showMergeConflictDialog = false
+       showUseCloudConfirmDialog = true
+      }
+     ) {
+      Text(stringResource(R.string.ledger_sync_use_cloud))
+     }
+     TextButton(
+      enabled = syncOperation !is SyncOperation.InProgress,
+      onClick = {
+       showMergeConflictDialog = false
+       settingsViewModel.toggleSync(false)
+      }
+     ) {
+      Text(stringResource(android.R.string.cancel))
+     }
+    }
+   }
+  )
+ }
+ // Use cloud data confirmation dialog
+ if (showUseCloudConfirmDialog) {
+  AlertDialog(
+   onDismissRequest = { showUseCloudConfirmDialog = false },
+   title = { Text(stringResource(R.string.ledger_sync_use_cloud_confirm_title)) },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+     Text(stringResource(R.string.ledger_sync_use_cloud_confirm_message))
+    }
+   },
+   confirmButton = {
+    TextButton(
+     onClick = {
+      waitingForRescueBackup = true
+      rescueBackupLauncher.launch(vm.fileName(BackupKind.Rescue))
+     }
+    ) {
+     Text(stringResource(R.string.ledger_sync_rescue_backup))
+    }
+   },
+   dismissButton = {
+    Column {
+     TextButton(
+      enabled = syncOperation !is SyncOperation.InProgress,
+      onClick = {
+       showUseCloudConfirmDialog = false
+       settingsViewModel.resolveMergeConflict(com.app.walletiq.core.sync.MergeDecision.USE_CLOUD)
+      }
+     ) {
+      Text(stringResource(R.string.ledger_sync_skip_backup))
+     }
+     TextButton(
+      onClick = { showUseCloudConfirmDialog = false }
+     ) {
+      Text(stringResource(android.R.string.cancel))
+     }
+    }
+   }
+  )
  }
  }
 }

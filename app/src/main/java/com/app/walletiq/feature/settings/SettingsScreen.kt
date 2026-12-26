@@ -52,6 +52,7 @@ private const val PAGE_MAIN = 0
 private const val PAGE_CATEGORIES = 2
 private const val PAGE_RECURRING = 3
 private const val PAGE_REMINDERS = 4
+private const val PAGE_CONNECTED_ACCOUNTS = 5
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,7 +75,7 @@ internal fun SettingsScreen(
     onChangeIcon: (String, String, onComplete: (String?) -> Unit) -> Unit,
     onResetIcon: (String) -> Unit,
     onAddRule: (Boolean) -> Unit,
-    onToggleRule: (Long, Boolean) -> Unit,
+    onToggleRule: (String, Boolean) -> Unit,
     onEditRule: (RecurringRule) -> Unit,
     onDeleteRule: (RecurringRule) -> Unit,
     onBackup: () -> Unit,
@@ -82,7 +83,18 @@ internal fun SettingsScreen(
     onBudgets: () -> Unit,
     onReorder: (List<String>, Int, Int) -> Unit,
     feedback: SnackbarHostState,
-    recurringEditor: (@Composable () -> Unit)? = null
+    syncStatus: com.app.walletiq.core.sync.SyncStatus,
+    onToggleSync: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    recurringEditor: (@Composable () -> Unit)? = null,
+    // Phase 5: Collaboration parameters
+    ledgers: List<com.app.walletiq.core.model.LedgerInfo> = emptyList(),
+    currentUserUid: String = "",
+    onInviteMember: (ledgerId: String, email: String, role: com.app.walletiq.core.model.MemberRole) -> Unit = { _, _, _ -> },
+    onRemoveMember: (ledgerId: String, memberId: String) -> Unit = { _, _ -> },
+    onLeaveLedger: (ledgerId: String) -> Unit = {},
+    onRenameLedger: (ledgerId: String, newName: String) -> Unit = { _, _ -> },
+    onDeleteLedger: (ledgerId: String) -> Unit = {}
 ) {
     // 0 = recurring expenses, 1 = recurring income; drives both the tabs and the add button.
     // Declared before the editor early-returns so the tab survives opening and closing an editor.
@@ -163,6 +175,7 @@ internal fun SettingsScreen(
                         PAGE_CATEGORIES -> R.string.settings_manage_categories
                         PAGE_RECURRING -> R.string.ledger_recurring_payments
                         PAGE_REMINDERS -> R.string.ledger_location_reminders
+                        PAGE_CONNECTED_ACCOUNTS -> R.string.collab_title
                         else -> R.string.ledger_settings_title
                     }
                     Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
@@ -206,7 +219,17 @@ internal fun SettingsScreen(
                     onBudgets = onBudgets,
                     onReorder = onReorder,
                     recurringTab = recurringTab,
-                    onRecurringTab = { recurringTab = it }
+                    onRecurringTab = { recurringTab = it },
+                    syncStatus = syncStatus,
+                    onToggleSync = onToggleSync,
+                    onSyncNow = onSyncNow,
+                    ledgers = ledgers,
+                    currentUserUid = currentUserUid,
+                    onInviteMember = onInviteMember,
+                    onRemoveMember = onRemoveMember,
+                    onLeaveLedger = onLeaveLedger,
+                    onRenameLedger = onRenameLedger,
+                    onDeleteLedger = onDeleteLedger
                 )
             }
         }
@@ -231,7 +254,7 @@ private fun SettingsContent(
     onChangeIcon: (String, String, onComplete: (String?) -> Unit) -> Unit,
     onResetIcon: (String) -> Unit,
     onAddRule: (Boolean) -> Unit,
-    onToggleRule: (Long, Boolean) -> Unit,
+    onToggleRule: (String, Boolean) -> Unit,
     onEditRule: (RecurringRule) -> Unit,
     onDeleteRule: (RecurringRule) -> Unit,
     onBackup: () -> Unit,
@@ -239,7 +262,17 @@ private fun SettingsContent(
     onBudgets: () -> Unit,
     onReorder: (List<String>, Int, Int) -> Unit,
     recurringTab: Int,
-    onRecurringTab: (Int) -> Unit
+    onRecurringTab: (Int) -> Unit,
+    syncStatus: com.app.walletiq.core.sync.SyncStatus,
+    onToggleSync: (Boolean) -> Unit,
+    onSyncNow: () -> Unit,
+    ledgers: List<com.app.walletiq.core.model.LedgerInfo>,
+    currentUserUid: String,
+    onInviteMember: (ledgerId: String, email: String, role: com.app.walletiq.core.model.MemberRole) -> Unit,
+    onRemoveMember: (ledgerId: String, memberId: String) -> Unit,
+    onLeaveLedger: (ledgerId: String) -> Unit,
+    onRenameLedger: (ledgerId: String, newName: String) -> Unit,
+    onDeleteLedger: (ledgerId: String) -> Unit
 ) {
     ScreenContent(insets, bottomSpacing = 16.dp) {
         when (page) {
@@ -258,6 +291,16 @@ private fun SettingsContent(
                 onDeleteRule = onDeleteRule
             )
             PAGE_REMINDERS -> LocationRemindersScreen(categories)
+            PAGE_CONNECTED_ACCOUNTS -> com.app.walletiq.feature.settings.connectedaccounts.ConnectedAccountsScreen(
+                insets = PaddingValues(0.dp),
+                ledgers = ledgers,
+                currentUserUid = currentUserUid,
+                onInvite = onInviteMember,
+                onRemoveMember = onRemoveMember,
+                onLeave = onLeaveLedger,
+                onRenameLedger = onRenameLedger,
+                onDeleteLedger = onDeleteLedger
+            )
             else -> {
                 ProfileSection()
                 AppearanceSection()
@@ -271,10 +314,11 @@ private fun SettingsContent(
                         onBudgets = onBudgets,
                         onCategories = { onPage(PAGE_CATEGORIES) },
                         onRecurring = { onPage(PAGE_RECURRING) },
-                        onReminders = { onPage(PAGE_REMINDERS) }
+                        onReminders = { onPage(PAGE_REMINDERS) },
+                        onConnectedAccounts = { onPage(PAGE_CONNECTED_ACCOUNTS) }
                     )
                 }
-                DataManagementSection(onBackup, onRestore, onExport)
+                DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow)
                 SecuritySection()
                 SignOutSection()
             }
@@ -312,7 +356,17 @@ private fun SettingsScreenPreview() {
             onOpenCategoryEditor = {},
             onCloseCategoryEditor = {},
             onReorder = { _, _, _ -> },
-            feedback = SnackbarHostState()
+            feedback = SnackbarHostState(),
+            syncStatus = com.app.walletiq.core.sync.SyncStatus(false, com.app.walletiq.core.sync.SyncStatus.State.IDLE, null, 0, null),
+            onToggleSync = {},
+            onSyncNow = {},
+            ledgers = emptyList(),
+            currentUserUid = "",
+            onInviteMember = { _, _, _ -> },
+            onRemoveMember = { _, _ -> },
+            onLeaveLedger = {},
+            onRenameLedger = { _, _ -> },
+            onDeleteLedger = {}
         )
     }
 }

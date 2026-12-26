@@ -58,13 +58,22 @@ internal abstract class ExpenseDatabase : RoomDatabase() {
                 }
             }
         } + MIGRATION_11_12.also { it.context = context }).toTypedArray()
-    }
 
-    override fun onCreate() {
-        super.onCreate()
-        // For fresh installs, create the same indexes the migration creates
-        openHelper.writableDatabase.apply {
-            createSyncIndexes(this)
+        fun callback() = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                super.onCreate(db)
+                // For fresh installs, create Room-declared indexes first
+                createRoomDeclaredIndexes(db)
+                // Then create custom partial indexes after Room validation
+                createCustomIndexes(db)
+            }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                // Create custom indexes on every open (idempotent) to handle migrated databases
+                // These are created after Room validation completes
+                createCustomIndexes(db)
+            }
         }
     }
 }

@@ -24,6 +24,8 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import javax.inject.Inject
@@ -78,6 +80,15 @@ internal interface GoogleAuthenticator {
     fun signOut()
     fun currentUid(): String?
     fun currentProfile(): GoogleProfile? = null
+
+    /** Current user's email (null if not signed in). */
+    val currentEmail: String? get() = currentProfile()?.email
+
+    /** Whether the current user's email is verified. */
+    val isEmailVerified: Boolean get() = false
+
+    /** Flow of auth state changes (emits current uid or null on sign-in/out). */
+    fun authStateFlow(): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.flowOf(null)
 
     /** Email/password needs Firebase but not the Google web client id. */
     val emailAvailable: Boolean get() = available
@@ -226,6 +237,33 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
         return GoogleProfile(user.displayName, user.email, user.photoUrl?.toString())
     }
 
+    override fun authStateFlow(): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.callbackFlow {
+        if (!firebaseReady) {
+            send(null)
+            close()
+            return@callbackFlow
+        }
+
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            trySend(auth.currentUser?.uid)
+        }
+
+        auth.addAuthStateListener(listener)
+
+        // Send current state immediately
+        send(auth.currentUser?.uid)
+
+        awaitClose {
+            auth.removeAuthStateListener(listener)
+        }
+    }
+
+    override val currentEmail: String?
+        get() = if (firebaseReady) auth.currentUser?.email else null
+
+    override val isEmailVerified: Boolean
+        get() = if (firebaseReady) auth.currentUser?.isEmailVerified == true else false
+
     override suspend fun sendEmailVerification(): UiText? {
         if (!emailAvailable) return UiText.Res(R.string.signin_error_email_unavailable)
         return try {
@@ -246,6 +284,8 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
         return try {
             val user = auth.currentUser ?: return GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_generic))
             user.reload().await()
+            // The rules read email_verified from the ID token, which keeps the old claim until refreshed.
+            if (user.isEmailVerified) user.getIdToken(true).await()
             GoogleSignInResult.Success(user.uid, user.displayName, user.email, user.isEmailVerified)
         } catch (e: Throwable) {
             if (e !is CancellationException) {

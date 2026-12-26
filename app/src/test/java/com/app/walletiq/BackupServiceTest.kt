@@ -32,6 +32,7 @@ class BackupServiceTest {
     private val documents = mockk<LedgerDocuments>()
     private val settings = mockk<SettingsRepository>(relaxed = true)
     private val places = mockk<ReminderRepository>(relaxed = true)
+    private val errorReporter = mockk<com.app.walletiq.core.domain.account.ErrorReporter>(relaxed = true)
     private val identity = object : AccountIdentity {
         override fun fileTag() = "santhana-k-4a49ac"
         override fun uidHash6() = "4a49ac"
@@ -39,7 +40,7 @@ class BackupServiceTest {
         override fun provider() = "google"
     }
     private val clock = Clock.fixed(Instant.parse("2026-12-26T02:24:05Z"), ZoneId.of("America/New_York"))
-    private val service = BackupService(repository, documents, settings, places, identity, clock, Dispatchers.Unconfined)
+    private val service = BackupService(repository, documents, settings, places, identity, errorReporter, clock, Dispatchers.Unconfined)
 
     @Before fun setUp() {
         coEvery { repository.backup() } returns Result.success(ROOM_JSON)
@@ -51,7 +52,7 @@ class BackupServiceTest {
     @Test fun buildAddsMetaPreferencesAndPlaces() = runTest {
         val doc = service.build(BackupKind.Rescue).getOrThrow()
         val root = Json.parseToJsonElement(doc.json).jsonObject
-        assertEquals(10, root["format"]!!.jsonPrimitive.int)
+        assertEquals(11, root["format"]!!.jsonPrimitive.int)
         val meta = backupJson.decodeFromJsonElement<BackupMeta>(root["meta"]!!)
         assertEquals("rescue", meta.kind)
         assertEquals("2026-12-25T21:24:05-05:00", meta.exportedAt)
@@ -63,7 +64,7 @@ class BackupServiceTest {
     }
 
     @Test fun fileNameUsesIdentityAndClock() =
-        assertEquals("walletiq_rescue_santhana-k-4a49ac_all_20261225-2124_f10.json", service.fileName(BackupKind.Rescue))
+        assertEquals("walletiq_rescue_santhana-k-4a49ac_all_20261225-2124_f11.json", service.fileName(BackupKind.Rescue))
 
     @Test fun saveVerifiedRereadsTheFile() = runTest {
         val written = slot<String>()
@@ -111,7 +112,7 @@ class BackupServiceTest {
     }
 
     @Test fun unsupportedFormatFailsBeforeAnyWrite() = runTest {
-        assertTrue(service.restore(TEN_FULL.replace("\"format\": 10", "\"format\": 11")).isFailure)
+        assertTrue(service.restore(TEN_FULL.replace("\"format\": 10", "\"format\": 12")).isFailure)
         coVerify(exactly = 0) { repository.restore(any()) }
     }
 

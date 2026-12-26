@@ -41,7 +41,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun TransactionRow(entry: Entry, onClick: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
+internal fun TransactionRow(
+    entry: Entry,
+    onClick: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    tripSplitSummary: String? = null
+) {
     val colors = MaterialTheme.colorScheme
     val incomeLabel = stringResource(R.string.ledger_income)
     val isKnownIncomeType = entry.income && entry.category.isNotBlank() && categoryCatalog.incomeTypes.contains(entry.category)
@@ -50,7 +56,9 @@ internal fun TransactionRow(entry: Entry, onClick: (() -> Unit)? = null, onEdit:
     } else entry.category
     val date = LocalDate.parse(entry.date).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
     val separator = stringResource(R.string.common_separator)
-    val detail = listOf(date, entry.description, entry.note).filter(String::isNotBlank).joinToString(separator)
+    val baseParts = listOf(date, entry.description, entry.note).filter(String::isNotBlank)
+    val allParts = if (tripSplitSummary != null) baseParts + tripSplitSummary else baseParts
+    val detail = allParts.joinToString(separator)
     Row(
         Modifier
             .fillMaxWidth()
@@ -96,11 +104,11 @@ internal fun TransactionRow(entry: Entry, onClick: (() -> Unit)? = null, onEdit:
 private val previewMonth: YearMonth = YearMonth.of(2026, 12)
 
 private val previewEntries = listOf(
-    Entry(1, 12580, "Groceries", "Weekly shop", previewMonth.atDay(8).toString(), false),
-    Entry(2, 3875, "Eat Out", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
-    Entry(3, 6420, "Transport", "", previewMonth.atDay(4).toString(), false, description = "Fuel"),
-    Entry(4, 240000, "Salary", "Paycheck", previewMonth.atDay(1).toString(), true),
-    Entry(5, 50000, "Bonus", "Year-end", previewMonth.atDay(15).toString(), true)
+    Entry("00000000-0000-0000-0000-000000000001", 12580, "Groceries", "Weekly shop", previewMonth.atDay(8).toString(), false),
+    Entry("00000000-0000-0000-0000-000000000002", 3875, "Eat Out", "Dinner", previewMonth.atDay(6).toString(), false, description = "Bistro"),
+    Entry("00000000-0000-0000-0000-000000000003", 6420, "Transport", "", previewMonth.atDay(4).toString(), false, description = "Fuel"),
+    Entry("00000000-0000-0000-0000-000000000004", 240000, "Salary", "Paycheck", previewMonth.atDay(1).toString(), true),
+    Entry("00000000-0000-0000-0000-000000000005", 50000, "Bonus", "Year-end", previewMonth.atDay(15).toString(), true)
 )
 
 @Preview(showBackground = true, widthDp = 390, name = "Transaction rows")

@@ -109,6 +109,8 @@ internal class SignInViewModel @Inject constructor(
     private val gate: DataSafetyGate,
     private val eraser: AccountDataEraser,
     private val backups: BackupService,
+    private val ledgerOwnership: com.app.walletiq.core.data.LedgerOwnership,
+    private val errorReporter: com.app.walletiq.core.domain.account.ErrorReporter,
     private val io: CoroutineDispatcher
 ) : ViewModel() {
     private val _state = MutableStateFlow(run {
@@ -149,7 +151,9 @@ internal class SignInViewModel @Inject constructor(
 
     init {
         // A remembered session is a way back into the bound account's data, like unlock().
-        if (_state.value.unlocked) binding.clearSwitchClearance()
+        if (_state.value.unlocked) {
+            binding.clearSwitchClearance()
+        }
         if (_state.value.mode == SignInMode.WipePending) finishPendingWipe()
     }
 
@@ -493,16 +497,43 @@ internal class SignInViewModel @Inject constructor(
     }
 
     private fun rebindTo(uid: String, provider: String, email: String) {
-        binding.rebind(uid, provider, email)
-        pendingSwitch = null
-        _state.update { it.copy(
-            mode = SignInMode.Rebound,
-            verifyHint = null,
-            message = null,
-            notice = null,
-            linkedWithEmail = binding.linkedWithEmail(),
-            passcodeNeedsGoogle = passcodeNeedsGoogle()
-        ) }
+        // Re-key the personal ledger from old uid to new uid
+        // The old uid is the current personal ledger id (which is the old Firebase uid)
+        viewModelScope.launch(io) {
+            val oldUid = ledgerOwnership.getPersonalLedgerId()
+            if (oldUid != null && oldUid != uid) {
+                try {
+                    ledgerOwnership.rebind(oldUid, uid)
+                } catch (e: Exception) {
+                    // Rebind failed - log and report to error reporter
+                    android.util.Log.e("SignInViewModel", "Ledger rebind failed from $oldUid to $uid", e)
+                    errorReporter.recordException(e, "SignInViewModel")
+                    // Don't bind the new uid while data is still keyed to the old one
+                    // Keep user on error state
+                    withContext(Dispatchers.Main) {
+                        _state.update { it.copy(
+                            mode = SignInMode.Choice,
+                            message = UiText.Res(R.string.signin_error_rebind_failed)
+                        ) }
+                    }
+                    return@launch
+                }
+            }
+
+            // After rebind completes, update binding and show Rebound screen
+            withContext(Dispatchers.Main) {
+                binding.rebind(uid, provider, email)
+                pendingSwitch = null
+                _state.update { it.copy(
+                    mode = SignInMode.Rebound,
+                    verifyHint = null,
+                    message = null,
+                    notice = null,
+                    linkedWithEmail = binding.linkedWithEmail(),
+                    passcodeNeedsGoogle = passcodeNeedsGoogle()
+                ) }
+            }
+        }
     }
 
     fun acknowledgeRebind() {
@@ -735,10 +766,28 @@ internal class SignInViewModel @Inject constructor(
     }
 
     private fun postUnlock() {
-        if (!store.configured() && !binding.tipShown()) {
-            _state.update { it.copy(mode = SignInMode.PasscodeTip) }
-        } else {
-            unlock()
+        // Adopt the personal ledger to this uid before unlocking
+        viewModelScope.launch(io) {
+            val uid = authenticator.currentUid()
+            if (uid != null) {
+                try {
+                    ledgerOwnership.adopt(uid)
+                } catch (e: Exception) {
+                    // Adoption failed - log and report to Crashlytics
+                    // Continue anyway since adoption is idempotent and will retry on next unlock/sync
+                    android.util.Log.e("SignInViewModel", "Ledger adoption failed for uid $uid", e)
+                    com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e)
+                }
+            }
+
+            // After adoption completes, proceed with unlock flow
+            withContext(Dispatchers.Main) {
+                if (!store.configured() && !binding.tipShown()) {
+                    _state.update { it.copy(mode = SignInMode.PasscodeTip) }
+                } else {
+                    unlock()
+                }
+            }
         }
     }
 

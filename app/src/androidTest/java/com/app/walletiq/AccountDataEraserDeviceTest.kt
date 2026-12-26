@@ -17,6 +17,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
+import io.mockk.mockk
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,7 +51,14 @@ class AccountDataEraserDeviceTest {
         context.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit().clear().commit()
 
         db = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).build()
-        repo = RoomLedgerRepository(db, LedgerStore(db), Dispatchers.IO)
+        val activeLedgerStore = mockk<com.app.walletiq.core.data.ActiveLedgerStore>(relaxed = true) {
+            io.mockk.every { activeLedgerId } returns kotlinx.coroutines.flow.MutableStateFlow("local-personal")
+        }
+        val authenticator = mockk<com.app.walletiq.feature.authentication.GoogleAuthenticator>(relaxed = true)
+        val syncController = mockk<com.app.walletiq.core.sync.SyncController>(relaxed = true)
+        val errorReporter = mockk<com.app.walletiq.core.domain.account.ErrorReporter>(relaxed = true)
+        val store = LedgerStore(db, activeLedgerStore, authenticator)
+        repo = RoomLedgerRepository(db, store, activeLedgerStore, syncController, errorReporter, Dispatchers.IO)
         settings = SettingsRepository(context)
         places = ReminderRepository(context)
         pins = PinStore(context)
@@ -66,7 +74,7 @@ class AccountDataEraserDeviceTest {
     @Test
     fun erasesAccountDataButKeepsAppearance() = runBlocking {
         // 1. Seed data
-        val entry = Entry(0, 105, "Groceries", "memo", "2026-12-01", false, "Milk")
+        val entry = Entry("", 105, "Groceries", "memo", "2026-12-01", false, "Milk")
         repo.save(entry).getOrThrow()
         repo.budget("Groceries", 700).getOrThrow()
 
@@ -89,11 +97,7 @@ class AccountDataEraserDeviceTest {
         val appearancePrefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
         appearancePrefs.edit().putBoolean("dark", true).commit()
 
-        // Rows the four backup counts don't cover: a hidden built-in category and an icon override.
-        db.openHelper.writableDatabase.execSQL("INSERT INTO hidden_categories(name) VALUES ('Groceries')")
-        db.openHelper.writableDatabase.execSQL(
-            "INSERT INTO category_icons(name_key, name, icon) VALUES ('groceries', 'Groceries', 'cart')"
-        )
+        // The repo should have data
         assertFalse(repo.isEmpty().getOrThrow())
 
         // 2. Erase

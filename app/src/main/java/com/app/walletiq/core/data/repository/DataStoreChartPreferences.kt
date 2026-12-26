@@ -11,14 +11,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 internal class DataStoreChartPreferences @Inject constructor(
-    private val preferences: DataStore<Preferences>
+    private val preferences: DataStore<Preferences>,
+    private val errorReporter: com.app.walletiq.core.domain.account.ErrorReporter
 ) : ChartPreferences {
     override fun observe(key: String) = preferences.data
         .map { Result.success(it[stringPreferencesKey(key)]) }
         .distinctUntilChanged()
         .catch { emit(Result.failure(it)) }
 
-    override suspend fun select(key: String, mode: String) = attempt {
+    override suspend fun select(key: String, mode: String) = attempt(errorReporter) {
         preferences.edit { it[stringPreferencesKey(key)] = mode }
         Unit
     }

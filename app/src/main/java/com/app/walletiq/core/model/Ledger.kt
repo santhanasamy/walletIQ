@@ -25,12 +25,24 @@ internal data class RecurringRule(
 
 internal data class RecurringOccurrence(val ruleId: String, val date: String, val entryId: String)
 
-internal data class Ledger(
+/**
+ * Renamed from Ledger to LedgerData to distinguish from LedgerInfo (ledger metadata).
+ * This is the full aggregate containing entries, budgets, rules for a single ledger.
+ */
+internal data class LedgerData(
     val entries: List<Entry>,
     val budgets: Map<String, Long>,
     val rules: List<RecurringRule>,
     val occurrences: List<RecurringOccurrence>,
     val categories: List<String>,
     val icons: Map<String, String>,
-    val iconOverrides: Set<String> = emptySet()
+    val iconOverrides: Set<String> = emptySet(),
+    // Whole-trip spending limit; only trip ledgers set it.
+    val tripBudget: Long? = null
 )
+
+/** Budget "category" the Set budget dialog uses for a trip's overall limit. Not a real category. */
+internal const val TRIP_TOTAL_BUDGET = "__TRIP_TOTAL__"
+
+/** Stored `budgets.category_id` of a trip's overall limit; no category row has this id. */
+internal const val TRIP_TOTAL_BUDGET_ID = "trip:total"

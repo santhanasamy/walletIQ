@@ -18,11 +18,24 @@ internal fun ReportsScreen(
     report: Report,
     current: YearMonth,
     forecasts: List<MonthlyForecast>,
-    onRange: (Int) -> Unit
+    onRange: (Int) -> Unit,
+    isTrip: Boolean = false,
+    tripMembers: List<com.app.walletiq.core.model.Member> = emptyList(),
+    spentByPerson: Map<String, Long> = emptyMap(),
+    paidByPerson: Map<String, Long> = emptyMap()
 ) {
     ScreenContent(insets) {
+        if (isTrip && tripMembers.isNotEmpty()) {
+            com.app.walletiq.feature.reports.components.TripPersonReport(
+                members = tripMembers,
+                spentByPerson = spentByPerson,
+                paidByPerson = paidByPerson
+            )
+        }
         SpendingReport(report, onRange)
-        MonthlyForecastPanel(current, forecasts)
+        if (!isTrip) {
+            MonthlyForecastPanel(current, forecasts)
+        }
     }
 }
 

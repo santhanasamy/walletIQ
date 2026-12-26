@@ -29,7 +29,8 @@ internal data class PinChange(
 internal class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val charts: ChartPreferences,
-    private val pins: PinStore
+    private val pins: PinStore,
+    private val syncController: com.app.walletiq.core.sync.SyncController
 ) : ViewModel() {
     val state = settings.state
     fun update(change: PreferencesState.() -> PreferencesState) = settings.update(state.value.change())
@@ -81,4 +82,82 @@ internal class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    // Sync controls
+    val syncStatus = syncController.status.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.app.walletiq.core.sync.SyncStatus(
+        enabled = false,
+        state = com.app.walletiq.core.sync.SyncStatus.State.IDLE,
+        lastSyncAt = null,
+        dirtyCount = 0,
+        error = null
+    ))
+
+    val mergeChoice = syncController.mergeChoice.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val _syncOperation = MutableStateFlow<SyncOperation?>(null)
+    val syncOperation = _syncOperation.asStateFlow()
+
+    fun toggleSync(enabled: Boolean) {
+        viewModelScope.launch {
+            _syncOperation.value = SyncOperation.InProgress
+            try {
+                val result = if (enabled) syncController.enable() else Result.success(syncController.disable())
+                _syncOperation.value = result.exceptionOrNull()?.let { syncFailure(it, R.string.ledger_sync_error_toggle) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                _syncOperation.value = SyncOperation.Error(UiText.Res(R.string.ledger_sync_error_toggle))
+            }
+        }
+    }
+
+    /** Sync calls report failure through Result; log the cause and show it instead of failing silently. */
+    private fun syncFailure(error: Throwable, fallback: Int): SyncOperation.Error {
+        android.util.Log.e("WalletIQ", "Sync action failed", error)
+        return SyncOperation.Error(UiText.Res(when (error.message) {
+            "Not signed in" -> R.string.ledger_sync_error_signed_out
+            "Personal ledger not found" -> R.string.ledger_sync_error_no_personal
+            else -> fallback
+        }))
+    }
+
+    /** Queues one background sync (a no-op while sync is off), so shared ledgers are discovered after unlock. */
+    fun requestBackgroundSync() = syncController.scheduleExpeditedSync()
+
+    fun syncNow() {
+        viewModelScope.launch {
+            _syncOperation.value = SyncOperation.InProgress
+            try {
+                _syncOperation.value = syncController.syncNow().exceptionOrNull()
+                    ?.let { syncFailure(it, R.string.ledger_sync_error_now) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                _syncOperation.value = SyncOperation.Error(UiText.Res(R.string.ledger_sync_error_now))
+            }
+        }
+    }
+
+    fun resolveMergeConflict(decision: com.app.walletiq.core.sync.MergeDecision) {
+        viewModelScope.launch {
+            _syncOperation.value = SyncOperation.InProgress
+            try {
+                _syncOperation.value = syncController.resolveMergeConflict(decision).exceptionOrNull()
+                    ?.let { syncFailure(it, R.string.ledger_sync_error_resolve) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                _syncOperation.value = SyncOperation.Error(UiText.Res(R.string.ledger_sync_error_resolve))
+            }
+        }
+    }
+
+    fun clearSyncOperation() {
+        _syncOperation.value = null
+    }
+}
+
+internal sealed interface SyncOperation {
+    object InProgress : SyncOperation
+    data class Error(val message: UiText) : SyncOperation
 }

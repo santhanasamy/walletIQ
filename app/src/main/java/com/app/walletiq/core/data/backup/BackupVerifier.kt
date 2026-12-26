@@ -2,6 +2,9 @@
 
 import com.app.walletiq.core.domain.backup.BackupCounts
 import com.app.walletiq.core.domain.backup.BackupFormat
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
@@ -17,12 +20,28 @@ internal sealed interface VerifyResult {
 
 internal object BackupVerifier {
     /** The single counting rule shared by the builder and the verifier. */
-    fun countsOf(root: JsonObject): BackupCounts = BackupCounts(
-        entries = root["entries"]?.jsonArray?.size ?: 0,
-        rules = root["rules"]?.jsonArray?.size ?: 0,
-        budgets = root["budgets"]?.jsonObject?.size ?: 0,
-        categories = root["customCategories"]?.jsonArray?.size ?: 0
-    )
+    fun countsOf(root: JsonObject): BackupCounts {
+        // Count by shape, so format 11 (budgets array + categories with builtinKey) and
+        // formats 1-10 (budgets object + customCategories) are both counted correctly.
+        val categories = when (val custom = root["customCategories"]) {
+            is JsonArray -> custom.size
+            else -> (root["categories"] as? JsonArray)?.count { cat ->
+                val key = (cat as? JsonObject)?.get("builtinKey")
+                key == null || key is JsonNull || (key as? JsonPrimitive)?.content.isNullOrBlank()
+            } ?: 0
+        }
+        val budgets = when (val b = root["budgets"]) {
+            is JsonArray -> b.size
+            is JsonObject -> b.size
+            else -> 0
+        }
+        return BackupCounts(
+            entries = (root["entries"] as? JsonArray)?.size ?: 0,
+            rules = (root["rules"] as? JsonArray)?.size ?: 0,
+            budgets = budgets,
+            categories = categories
+        )
+    }
 
     fun verify(raw: String, expected: BackupCounts): VerifyResult {
         val (actual, recorded) = runCatching {

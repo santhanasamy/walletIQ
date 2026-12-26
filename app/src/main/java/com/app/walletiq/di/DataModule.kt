@@ -11,6 +11,8 @@ import com.app.walletiq.core.data.database.ExpenseDatabase
 import com.app.walletiq.core.data.repository.*
 import com.app.walletiq.core.domain.account.AccountIdentity
 import com.app.walletiq.core.domain.repository.*
+import com.app.walletiq.core.sync.SyncAdapter
+import com.app.walletiq.core.sync.fake.FakeSyncAdapter
 import com.app.walletiq.feature.authentication.FirebaseGoogleAuthenticator
 import com.app.walletiq.feature.authentication.GoogleAuthenticator
 import dagger.Binds
@@ -36,13 +38,23 @@ internal abstract class DataModule {
     @Binds @Singleton abstract fun charts(repository: DataStoreChartPreferences): ChartPreferences
     @Binds @Singleton abstract fun googleAuth(impl: FirebaseGoogleAuthenticator): GoogleAuthenticator
     @Binds abstract fun identity(impl: AccountBindingStore): AccountIdentity
-    @Binds abstract fun gate(impl: com.app.walletiq.core.data.account.BackupDataSafetyGate): com.app.walletiq.core.domain.account.DataSafetyGate
+    @Binds @Singleton abstract fun errorReporter(impl: com.app.walletiq.core.data.account.FirebaseErrorReporter): com.app.walletiq.core.domain.account.ErrorReporter
+
+    // Phase 6: SyncDataSafetyGate replaces BackupDataSafetyGate
+    @Binds abstract fun gate(impl: com.app.walletiq.core.data.account.SyncDataSafetyGate): com.app.walletiq.core.domain.account.DataSafetyGate
+
+    // Phase 4: Production sync with FirestoreSyncAdapter
+    @Binds @Singleton abstract fun syncAdapter(impl: com.app.walletiq.core.sync.firestore.FirestoreSyncAdapter): SyncAdapter
+
+    // Phase 5: Collaboration service
+    @Binds @Singleton abstract fun collaboration(impl: com.app.walletiq.core.sync.firestore.FirestoreCollaborationService): com.app.walletiq.core.domain.collab.CollaborationService
 
     companion object {
         @Provides @Singleton
         fun database(@ApplicationContext context: Context): ExpenseDatabase =
             Room.databaseBuilder(context, ExpenseDatabase::class.java, "expenses.db")
-                .addMigrations(*ExpenseDatabase.migrations)
+                .addMigrations(*ExpenseDatabase.migrations(context))
+                .addCallback(ExpenseDatabase.callback())
                 .build()
 
         @Provides fun io(): CoroutineDispatcher = Dispatchers.IO

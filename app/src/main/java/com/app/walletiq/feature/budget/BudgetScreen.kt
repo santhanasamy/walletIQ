@@ -7,6 +7,9 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -15,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,14 +50,65 @@ internal fun BudgetScreen(
     onEditBudget: (category: String, current: Long?) -> Unit,
     onAddCategory: () -> Unit,
     onAddSubcategory: () -> Unit,
-    onReorder: (List<String>, Int, Int) -> Unit
+    onReorder: (List<String>, Int, Int) -> Unit,
+    isTrip: Boolean = false,
+    tripBudget: Long? = null
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var reorderMode by rememberSaveable { mutableStateOf(false) }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
 
     ScreenContent(insets) {
-        MonthSwitcher(month, onMonthChange)
+        if (!isTrip) {
+            MonthSwitcher(month, onMonthChange)
+        }
+        if (isTrip) {
+            // Trip budget: single total budget
+            PanelCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionTitle(stringResource(R.string.trip_budget_title))
+                    Text(
+                        stringResource(R.string.trip_budget_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val totalBudget = tripBudget ?: 0L
+                    val totalSpending = spending.values.sum()
+                    if (totalBudget > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stringResource(R.string.trip_budget_total_label))
+                            Text(dollars(totalBudget), style = MaterialTheme.typography.titleMedium)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stringResource(R.string.trip_total_spent))
+                            Text(dollars(totalSpending), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        LinearProgressIndicator(
+                            progress = { (totalSpending.toFloat() / totalBudget.toFloat()).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedButton(onClick = { onEditBudget(com.app.walletiq.core.model.TRIP_TOTAL_BUDGET, totalBudget) }) {
+                            Text(stringResource(R.string.budget_edit))
+                        }
+                    } else {
+                        // The hint is already shown above, so the empty state carries only the action.
+                        EmptyState(
+                            glyph = AppGlyph.Budget,
+                            title = stringResource(R.string.trip_budget_none),
+                            actionLabel = stringResource(R.string.trip_budget_set),
+                            onAction = { onEditBudget(com.app.walletiq.core.model.TRIP_TOTAL_BUDGET, null) }
+                        )
+                    }
+                }
+            }
+            return@ScreenContent
+        }
         CategoryActionChips(
             onReorder = if (!reorderMode) {{ reorderMode = true }} else null,
             onAddCategory = onAddCategory,

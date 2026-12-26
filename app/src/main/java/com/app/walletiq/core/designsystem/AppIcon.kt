@@ -36,7 +36,8 @@ private fun parsePath(d: String): Path =
 internal enum class AppGlyph {
     Overview, History, Reports, More, Add, Previous, Next, Options, Inflow, Outflow, Calendar, Settings, Alerts, Budget,
     Lock, Fingerprint, SignOut, Backup, Restore, Export, Currency, Category, Location,
-    Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit, Person, Grid, Drag, Check, Close, Search
+    Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit, Person, Grid, Drag, Check, Close, Search, Cloud, Refresh,
+    Delete, Send
 }
 
 @Composable
@@ -252,6 +253,28 @@ internal fun AppIcon(glyph: AppGlyph, modifier: Modifier = Modifier, description
                 AppGlyph.Search -> {
                     drawCircle(color, 7f, Offset(10f, 10f), style = stroke)
                     line(15f, 15f, 20f, 20f)
+                }
+                AppGlyph.Cloud -> {
+                    drawPath(parsePath("M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"), color, style = pathStroke)
+                }
+                AppGlyph.Refresh -> {
+                    drawPath(parsePath("M21 2v6h-6"), color, style = pathStroke)
+                    drawPath(parsePath("M3 12a9 9 0 0 1 15-6.7L21 8"), color, style = pathStroke)
+                    drawPath(parsePath("M3 22v-6h6"), color, style = pathStroke)
+                    drawPath(parsePath("M21 12a9 9 0 0 1-15 6.7L3 16"), color, style = pathStroke)
+                }
+                AppGlyph.Delete -> {
+                    // Trash icon
+                    line(5f, 7f, 19f, 7f)
+                    line(9f, 3f, 15f, 3f)
+                    drawRoundRect(color, Offset(7f, 7f), Size(10f, 13f), CornerRadius(1.5f), style = stroke)
+                    line(10f, 10f, 10f, 17f)
+                    line(14f, 10f, 14f, 17f)
+                }
+                AppGlyph.Send -> {
+                    // Paper plane / Send icon
+                    drawPath(parsePath("M10 14L21 3"), color, style = pathStroke)
+                    drawPath(parsePath("M21 3L14.5 21a.55.55 0 0 1-1 0L10 14l-7-3.5a.55.55 0 0 1 0-1Z"), color, style = pathStroke)
                 }
             }
         }

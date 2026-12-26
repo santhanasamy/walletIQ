@@ -13,9 +13,10 @@ import com.app.walletiq.feature.reminders.reassignReminderCategories
 
 internal class LedgerDocuments @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val errorReporter: com.app.walletiq.core.domain.account.ErrorReporter,
     private val io: CoroutineDispatcher
 ) {
-    suspend fun read(destination: String) = attempt {
+    suspend fun read(destination: String) = attempt(errorReporter) {
         withContext(io) {
             val json = requireNotNull(context.contentResolver.openInputStream(Uri.parse(destination)))
                 .bufferedReader().use { reader ->
@@ -34,7 +35,7 @@ internal class LedgerDocuments @Inject constructor(
         }
     }
 
-    suspend fun write(destination: String, backup: String?, entries: List<Entry>, currency: String) = attempt {
+    suspend fun write(destination: String, backup: String?, entries: List<Entry>, currency: String) = attempt(errorReporter) {
         withContext(io) {
             requireNotNull(context.contentResolver.openOutputStream(Uri.parse(destination), "wt"))
                 .bufferedWriter().use { writer ->
@@ -48,11 +49,11 @@ internal class LedgerDocuments @Inject constructor(
         }
     }
 
-    suspend fun rename(old: String, name: String) = attempt {
+    suspend fun rename(old: String, name: String) = attempt(errorReporter) {
         withContext(io) { renameReminderCategory(context, old, name) }
     }
 
-    suspend fun reassign(names: Set<String>, replacement: String) = attempt {
+    suspend fun reassign(names: Set<String>, replacement: String) = attempt(errorReporter) {
         withContext(io) { reassignReminderCategories(context, names, replacement) }
     }
 }

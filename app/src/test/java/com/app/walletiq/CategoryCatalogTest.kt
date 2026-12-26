@@ -45,7 +45,7 @@ class CategoryCatalogTest {
             {
                 "fallback": "Other",
                 "categories": [
-                    {"name": "X", "icon": "Bogus", "emoji": "🏷️"}
+                    {"name": "X", "key": "x", "icon": "Bogus", "emoji": "🏷️"}
                 ]
             }
         """.trimIndent()

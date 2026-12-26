@@ -48,6 +48,7 @@ internal class BackupService @Inject constructor(
     private val settings: SettingsRepository,
     private val places: ReminderRepository,
     private val identity: AccountIdentity,
+    private val errorReporter: com.app.walletiq.core.domain.account.ErrorReporter,
     private val clock: Clock,
     private val io: CoroutineDispatcher
 ) {
@@ -58,7 +59,7 @@ internal class BackupService @Inject constructor(
 
     suspend fun build(kind: BackupKind): Result<BackupDocument> {
         val room = repository.backup().getOrElse { return Result.failure(it) }
-        return attempt {
+        return attempt(errorReporter) {
             withContext(io) {
                 val root = Json.parseToJsonElement(room).jsonObject
                 val counts = BackupVerifier.countsOf(root)
@@ -100,7 +101,7 @@ internal class BackupService @Inject constructor(
      * preferences and places are only replaced after the Room restore succeeds. Format 9 or older leaves them as they are.
      */
     suspend fun restore(raw: String): Result<Unit> {
-        val parsed = attempt {
+        val parsed = attempt(errorReporter) {
             withContext(io) {
                 val root = Json.parseToJsonElement(raw).jsonObject
                 val format = requireNotNull(root["format"]).jsonPrimitive.int
@@ -112,7 +113,7 @@ internal class BackupService @Inject constructor(
         }.getOrElse { return Result.failure(it) }
         repository.restore(raw).onFailure { return Result.failure(it) }
         val (preferences, saved) = parsed
-        return attempt {
+        return attempt(errorReporter) {
             withContext(io) {
                 preferences?.let(settings::restoreFinance)
                 saved?.let(places::replaceAll)

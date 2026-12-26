@@ -65,8 +65,8 @@ class UIScreenshotTest {
     @Test
     fun recurringPaymentsScreen_withRules_expense() {
         val previewMonth = YearMonth.of(2026, 12)
-        val rent = RecurringRule(10, 145000, "Housing", "Rent", previewMonth.atDay(1).toString(), "Monthly", true, null, false)
-        val gym = RecurringRule(11, 4500, "Health", "", previewMonth.atDay(5).toString(), "Monthly", false, null, false)
+        val rent = RecurringRule("10", 145000, "Housing", "Rent", previewMonth.atDay(1).toString(), "Monthly", true, null, false)
+        val gym = RecurringRule("11", 4500, "Health", "", previewMonth.atDay(5).toString(), "Monthly", false, null, false)
 
         composeTestRule.setContent {
             WalletIQTheme(dark = false, palette = ExpensePalette.Emerald) {
@@ -109,7 +109,7 @@ class UIScreenshotTest {
     @Test
     fun recurringPaymentsScreen_withRules_income() {
         val previewMonth = YearMonth.of(2026, 12)
-        val salary = RecurringRule(12, 240000, "Salary", "Bi-weekly paycheck", previewMonth.atDay(1).toString(), "Biweekly", true, null, true)
+        val salary = RecurringRule("12", 240000, "Salary", "Bi-weekly paycheck", previewMonth.atDay(1).toString(), "Biweekly", true, null, true)
 
         composeTestRule.setContent {
             WalletIQTheme(dark = false, palette = ExpensePalette.Emerald) {
