@@ -1,0 +1,88 @@
+<!-- Draft – not legal advice -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WalletIQ Privacy Policy</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: -apple-system, system-ui, "Roboto", "Segoe UI", sans-serif;
+    font-size: 16px; line-height: 1.6;
+    max-width: 720px; margin: 0 auto; padding: 16px 20px 40px;
+    color: #1c1b1f; background: #ffffff;
+  }
+  h1 { font-size: 1.6em; margin: 0.4em 0 0.2em; }
+  h2 { font-size: 1.15em; margin: 1.6em 0 0.4em; }
+  p, li { margin: 0.4em 0; }
+  ul { padding-left: 1.3em; }
+  a { color: #00696b; }
+  .meta { color: #5f6368; font-size: 0.9em; }
+  .placeholder { background: #fff3c4; color: #5c4400; padding: 0 4px; border-radius: 4px; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e6e1e5; background: #121212; }
+    a { color: #4fd8da; }
+    .meta { color: #a8a8a8; }
+    .placeholder { background: #4a3c00; color: #ffe08a; }
+  }
+</style>
+</head>
+<body>
+<h1>Privacy Policy</h1>
+<p class="meta">Effective date: <span class="placeholder">{{EFFECTIVE_DATE}}</span><br>
+Publisher: <span class="placeholder">{{PUBLISHER_NAME}}</span></p>
+
+<p>This policy explains what WalletIQ ("the app", "we") stores, what leaves your device and why. WalletIQ is an offline-first personal finance app: your finances stay on your device unless you turn on cloud sync or use shared ledgers or trips.</p>
+
+<h2>1. Data stored on your device</h2>
+<ul>
+  <li>Your transactions, categories, budgets, recurring payments, ledgers and trips are stored in a local database on your device.</li>
+  <li>Your preferences (currency, theme, greeting name, budget alert threshold and similar settings) are stored in the app's private settings on your device.</li>
+  <li>If you set a passcode, only a salted hash of it is stored on the device. Fingerprint unlock is handled by Android; WalletIQ never receives your fingerprint.</li>
+  <li>To recognise your account offline, the device keeps salted hashes of your account ID and email address and a masked email hint (for example <code>sa•••@gmail.com</code>).</li>
+</ul>
+<p>WalletIQ shows no ads, contains no advertising or analytics SDKs and does not sell your data.</p>
+
+<h2>2. Sign-in (Firebase Authentication)</h2>
+<p>You sign in with Google or with an email address and password. Sign-in uses Google Firebase Authentication, which processes your email address, display name and a Firebase user ID (uid). Google sign-in runs through Android's Credential Manager. Your password is handled by Firebase Authentication; WalletIQ does not store it. Firebase may also send you verification and password-reset emails that you request.</p>
+
+<h2>3. Cloud sync, shared ledgers and trips (Cloud Firestore)</h2>
+<ul>
+  <li>Cloud sync is optional and off until you turn it on in Settings or accept an invitation to a shared ledger or trip; accepting an invitation turns cloud sync on for all of your ledgers, including your personal one. You can turn it off again in Settings. When it is on, the ledger data listed in section 1 (transactions, categories, budgets, recurring payments, ledgers, members and settlements) is stored in Google Cloud Firestore so it can be restored and kept up to date across your devices.</li>
+  <li>When you create or join a shared ledger or a trip, its data is stored in Cloud Firestore and every member of that ledger or trip can see and, depending on their role, change it.</li>
+  <li>Members and invites are stored with their email address and display name. Trip participants' names and email addresses are entered by you; please only add people who are happy to be added.</li>
+  <li>Your preferences, passcode and place reminders are not uploaded.</li>
+</ul>
+
+<h2>4. Crash reports (Firebase Crashlytics)</h2>
+<p>When the app crashes or hits certain errors, Firebase Crashlytics collects a crash report: device model, Android version, app version, the stack trace and a Crashlytics installation identifier. Crash reports are used only to find and fix bugs. WalletIQ does not attach your transactions or other entries to them.</p>
+
+<h2>5. Location (place reminders)</h2>
+<p>Location is used only for place reminders, and only if you set one up and grant the location permission. The places you save are kept on your device, and Android notifies the app when you arrive at one so it can remind you to log an expense. Your location and saved places are never uploaded or synced. You can delete a place reminder or revoke the permission at any time in Android settings.</p>
+
+<h2>6. Backups and CSV exports</h2>
+<p>Backups (JSON) and CSV exports are files that you create and save to a location you choose. WalletIQ does not upload them. Anyone with access to a backup file can read its contents, so store and share it carefully.</p>
+
+<h2>7. Retention and deletion</h2>
+<ul>
+  <li><strong>Local data:</strong> uninstalling the app removes everything WalletIQ stored on the device. Switching to a different account erases the previous account's data from the device first; only display settings such as the theme are kept.</li>
+  <li><strong>Deleted items:</strong> while sync is on, deleting a transaction or other item marks it as deleted in the cloud copy so your other devices remove it too.</li>
+  <li><strong>Deleting a shared ledger or trip:</strong> when the owner deletes it, it is removed from the device and its ledger record is deleted from Cloud Firestore, so members can no longer open it. Some of its records may remain in storage until we remove them on request.</li>
+  <li><strong>Turning sync off:</strong> stops syncing your ledger data from this device. Actions you take on shared ledgers and trips (creating, inviting, accepting, removing members, leaving, renaming or deleting) still reach Cloud Firestore. Data already in the cloud stays there until you ask us to delete it.</li>
+  <li><strong>Account and cloud data:</strong> to delete your account and all of your cloud data, contact <span class="placeholder">{{CONTACT_EMAIL}}</span>.</li>
+</ul>
+
+<h2>8. Service providers</h2>
+<p>Sign-in, sync and crash reporting are provided by Google Firebase. See <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a> for how Google handles this data.</p>
+
+<h2>9. Children</h2>
+<p>WalletIQ is not directed at children under 13, and we do not knowingly collect data from them.</p>
+
+<h2>10. Changes to this policy</h2>
+<p>If this policy changes, we will update the effective date above and ask you to review and accept the new version in the app.</p>
+
+<h2>11. Contact</h2>
+<p>Questions or requests: <span class="placeholder">{{CONTACT_EMAIL}}</span> (<span class="placeholder">{{PUBLISHER_NAME}}</span>). See also our <a href="terms_and_conditions.html">Terms &amp; Conditions</a>.</p>
+</body>
+</html>

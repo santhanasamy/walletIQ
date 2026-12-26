@@ -36,12 +36,15 @@ import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ScreenContent
 import com.app.walletiq.core.designsystem.SectionTitle
+import com.app.walletiq.core.legal.LegalDocuments
+import com.app.walletiq.feature.legal.LegalDocumentScreen
 import com.app.walletiq.feature.main.Schedule
 import com.app.walletiq.feature.settings.categories.ManageCategoriesScreen
 import com.app.walletiq.feature.settings.recurring.RecurringPaymentsScreen
 import com.app.walletiq.feature.settings.reminders.LocationRemindersScreen
 import com.app.walletiq.feature.settings.sections.AppearanceSection
 import com.app.walletiq.feature.settings.sections.DataManagementSection
+import com.app.walletiq.feature.settings.sections.LegalSection
 import com.app.walletiq.feature.settings.sections.PreferencesSection
 import com.app.walletiq.feature.settings.sections.ProfileSection
 import com.app.walletiq.feature.settings.sections.SecuritySection
@@ -53,6 +56,8 @@ private const val PAGE_CATEGORIES = 2
 private const val PAGE_RECURRING = 3
 private const val PAGE_REMINDERS = 4
 private const val PAGE_CONNECTED_ACCOUNTS = 5
+private const val PAGE_PRIVACY = 6
+private const val PAGE_TERMS = 7
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +106,16 @@ internal fun SettingsScreen(
     var recurringTab by rememberSaveable { mutableIntStateOf(0) }
     if (recurringEditor != null) {
         recurringEditor()
+        return
+    }
+    // The legal pages are their own full-screen Scaffold: a WebView can't sit inside ScreenContent.
+    if (page == PAGE_PRIVACY || page == PAGE_TERMS) {
+        val privacy = page == PAGE_PRIVACY
+        LegalDocumentScreen(
+            title = stringResource(if (privacy) R.string.legal_privacy_title else R.string.legal_terms_title),
+            url = if (privacy) LegalDocuments.PRIVACY_URL else LegalDocuments.TERMS_URL,
+            onBack = onBack
+        )
         return
     }
     // The editor is its own full-screen Scaffold. Hosting it inside the Settings Scaffold
@@ -320,6 +335,7 @@ private fun SettingsContent(
                 }
                 DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow)
                 SecuritySection()
+                LegalSection(onPrivacy = { onPage(PAGE_PRIVACY) }, onTerms = { onPage(PAGE_TERMS) })
                 SignOutSection()
             }
         }

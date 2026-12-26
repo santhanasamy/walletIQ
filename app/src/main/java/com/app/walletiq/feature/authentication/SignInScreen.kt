@@ -54,6 +54,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +99,10 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.ui.UiText
 import com.app.walletiq.core.ui.asString
+import com.app.walletiq.core.legal.LegalDocuments
+import com.app.walletiq.feature.legal.LegalDocumentScreen
+import com.app.walletiq.feature.legal.TermsAcceptanceScreen
+import com.app.walletiq.feature.legal.TermsViewModel
 import com.app.walletiq.feature.main.LedgerViewModel
 import com.app.walletiq.feature.main.MainRoute
 import com.app.walletiq.feature.transactioneditor.*
@@ -141,6 +146,32 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
   if (uri == null) lock.rescueCancelled() else lock.saveRescue(uri.toString())
  }
  if (state.unlocked) {
+  // One-time legal acceptance. It sits after unlock and never changes the SignInViewModel state.
+  val terms: TermsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+  // Re-read on every unlock: an erase or account switch clears the accepted version.
+  LaunchedEffect(Unit) { terms.refresh() }
+  val needsAcceptance by terms.needsAcceptance.collectAsStateWithLifecycle()
+  if (needsAcceptance) {
+   var legalDoc by rememberSaveable { mutableStateOf<String?>(null) }
+   val doc = legalDoc
+   if (doc != null) {
+    BackHandler { legalDoc = null }
+    val privacy = doc == LegalDocuments.PRIVACY_URL
+    LegalDocumentScreen(
+     title = stringResource(if (privacy) R.string.legal_privacy_title else R.string.legal_terms_title),
+     url = doc,
+     onBack = { legalDoc = null }
+    )
+   } else {
+    TermsAcceptanceScreen(
+     onOpenPrivacy = { legalDoc = LegalDocuments.PRIVACY_URL },
+     onOpenTerms = { legalDoc = LegalDocuments.TERMS_URL },
+     onAccept = terms::accept,
+     onSignOut = lock::signOut
+    )
+   }
+   return
+  }
   val profile = remember(state.unlocked) { lock.profile() }
   CompositionLocalProvider(
    LocalSignOut provides lock::signOut,

@@ -93,7 +93,11 @@ class TitleCaseStringsTest {
             "ledger_section_shared",
             "ledger_section_trips",
             "ledger_shared_edu_title",
-            "ledger_trips_edu_title"
+            "ledger_trips_edu_title",
+            "settings_legal",
+            "legal_privacy_title",
+            "legal_terms_title",
+            "terms_gate_title"
         )
 
         // Minor words from spec: a, an, the, and, or, of, to, in, on, for, by, vs, versus

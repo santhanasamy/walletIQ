@@ -130,6 +130,15 @@
     <string name="settings_set_passcode">Set passcode</string>
     <string name="settings_biometric_auth">Biometric authentication</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="settings_legal">Legal</string>
+    <string name="legal_privacy_title">Privacy Policy</string>
+    <string name="legal_terms_title">Terms &amp; Conditions</string>
+    <string name="legal_load_error">Couldn\'t load this page. Check your connection and try again.</string>
+    <string name="legal_retry">Retry</string>
+    <string name="terms_gate_title">Before You Continue</string>
+    <string name="terms_gate_summary">WalletIQ keeps your finances on this device unless you turn on cloud sync or share a ledger. Please read and accept our terms to continue.</string>
+    <string name="terms_gate_agree">I agree to the Terms &amp; Conditions and Privacy Policy</string>
+    <string name="terms_gate_continue">Continue</string>
     <string name="settings_switch_account">Switch account</string>
     <string name="settings_dialog_set_passcode">Set passcode</string>
     <string name="settings_dialog_change_pin">Change PIN</string>
