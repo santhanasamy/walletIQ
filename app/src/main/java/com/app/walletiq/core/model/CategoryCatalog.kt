@@ -129,13 +129,13 @@ internal data class CategoryCatalog(
 }
 
 /**
- * Holds the built-in catalog read from `assets/categories.json`.
+ * Holds the built-in catalog read from `assets/catelog_categories_default.json`.
  * The app installs it in `WalletIQApplication.onCreate`, and `WalletIQTheme` installs it for Compose
  * Preview (Layoutlib serves assets but never runs the Application). Anything else that reaches the
  * catalog first (HiltTestApplication, JVM unit tests) reads the same file from the classpath.
  */
 internal object CategoryCatalogSource {
-    const val ASSET_FILE = "categories.json"
+    const val ASSET_FILE = "catelog_categories_default.json"
 
     @Volatile private var catalog: CategoryCatalog? = null
 

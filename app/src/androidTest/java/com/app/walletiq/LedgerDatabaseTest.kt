@@ -68,6 +68,26 @@ class LedgerDatabaseTest {
         assertEquals("memo", db.ledger().entries().single().note)
     }
 
+    @Test fun backupIsFormatTen() = runBlocking {
+        repo.save(sample).getOrThrow()
+        assertEquals(10, JSONObject(repo.backup().getOrThrow()).getInt("format"))
+    }
+
+    @Test fun formatNineBackupStillRestores() = runBlocking {
+        repo.save(sample).getOrThrow()
+        val nine = JSONObject(repo.backup().getOrThrow()).put("format", 9)
+        repo.delete(db.ledger().entries().single().id).getOrThrow()
+        assertTrue(repo.restore(nine.toString()).isSuccess)
+        assertEquals(1, db.ledger().entries().size)
+    }
+
+    @Test fun formatElevenIsRejectedAndDataKept() = runBlocking {
+        repo.save(sample).getOrThrow()
+        val eleven = JSONObject(repo.backup().getOrThrow()).put("format", 11)
+        assertTrue(repo.restore(eleven.toString()).isFailure)
+        assertEquals(1, db.ledger().entries().size)
+    }
+
     @Test fun postingTwiceDoesNotDuplicateOrReviveDeletedPayment() = runBlocking {
         val today = LocalDate.now()
         repo.saveRule(RecurringRule(0, 350, "Housing", "rent", today.toString(),

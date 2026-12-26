@@ -55,9 +55,13 @@ Finance data never leaves the device. Firebase only confirms identity and collec
 - `MainActivity` sets up the theme through `CompositionLocal`s: `LocalAppearance` (palette and dark mode) and `LocalSettings` (`SettingsViewModel`).
 - It then hands over to `SecureApp` (`feature/authentication/SignInScreen.kt`). That is the gate: it shows `SignInScreen` until the user is unlocked, then `MainRoute`.
 - **Unlock rules** (`SignInViewModel`):
-  - A remembered Firebase user unlocks at launch only if Google is linked and that user's uid matches the linked uid.
-  - A Firebase user that doesn't match is signed out.
-  - Passcode and biometric unlocks are never remembered.
+  - A remembered Firebase session unlocks at launch only if the uid matches the bound uid. A mismatched session signs out to Locked, but never blocks a later sign-in.
+  - Passcode and fingerprint unlock the bound account's local data offline. Available only when the device is bound and a PIN is configured.
+  - Create account is never blocked. A new account on a bound device goes to SwitchAccount.
+  - Rebind: when a Firebase account is deleted and recreated, the new uid differs but the email is the same. If the email is verified, the device rebinds to the new uid and keeps its data. Email/password accounts need verification; Google accounts are always verified.
+  - SwitchAccount: when signing in as a different account, the user is warned, makes the data safe (rescue backup or sync), types `ERASE`, and the device wipes its data before binding the new account.
+  - Sign out (Settings) only locks the app. The binding and the data stay.
+- **Auth:** read the `walletiq-auth` skill (`.claude/skills/walletiq-auth/SKILL.md`) before changing sign-in, binding, passcode or biometrics.
 - **Sign out** reaches Settings through `LocalSignOut`.
 
 **Main UI:** `feature/main/MainRoute.kt` is the shell.
@@ -83,7 +87,7 @@ Finance data never leaves the device. Firebase only confirms identity and collec
 - **Ledger data:** `LedgerRepository` (interface in `core/domain`) is implemented by `RoomLedgerRepository`. That delegates to `LedgerStore`, which runs raw SQL on Room's `ExpenseDatabase`. `LedgerStore` also handles the JSON backup and restore.
 - **Preferences:** these are in SharedPreferences, not Room:
   - `SettingsRepository`: the `appearance` and `finance_preferences` files.
-  - `PinStore` and `GoogleAccountStore`: the `app_lock` file.
+  - `PinStore` and `AccountBindingStore`: the `app_lock` file.
   - `feature/reminders/PlaceReminders.kt`: the `expense_places` file.
 - **Chart preferences** use DataStore (`DataStoreChartPreferences`).
 - **Built-in categories** come from `app/src/main/assets/categories.json`, the single source of truth for names, sub-categories, icons and default emoji.
@@ -97,6 +101,7 @@ Finance data never leaves the device. Firebase only confirms identity and collec
 - Subcategories are stored as `"Parent › Child"`, with the `›` separator. The ordering and budget helpers depend on that format.
 - Built-in category names (`assets/categories.json`), stored frequency values ("Weekly", …) and the palette's enum `.name` are **persisted data keys**. Never localize or rename them; map them to string resources only where they're displayed.
 - **Budget logic:** read the `walletiq-budget-logic` skill (`.claude/skills/walletiq-budget-logic/SKILL.md`) before changing anything budget-related.
+- **Backup/restore:** read the `walletiq-backup-restore` skill (`.claude/skills/walletiq-backup-restore/SKILL.md`) before changing backup JSON, restore or export file names.
 
 **Room:**
 - The schema is currently at version 11, with exported schemas in `app/schemas/`. Migrations live in `ExpenseDatabase.kt`.

@@ -25,6 +25,7 @@ import com.app.walletiq.core.ui.components.SettingsRow
 import com.app.walletiq.core.ui.components.SettingsRowGroup
 import com.app.walletiq.core.ui.components.SettingsSwitchRow
 import com.app.walletiq.feature.authentication.LocalSignOut
+import com.app.walletiq.feature.authentication.LocalSwitchAccount
 import com.app.walletiq.feature.authentication.PinInput
 import com.app.walletiq.feature.categories.LocalSettings
 import com.app.walletiq.feature.settings.PinChange
@@ -75,17 +76,33 @@ internal fun SecuritySection() {
     if (changing) PinDialog(vm, pin)
 }
 
-/** Last card on the Settings page; hidden when no sign-out handler is provided (previews). */
+/** Last card on the Settings page: Switch account and Sign out. Hidden when no sign-out handler is provided (previews). */
 @Composable
 internal fun SignOutSection() {
     val signOut = LocalSignOut.current ?: return
+    val switchAccount = LocalSwitchAccount.current
     PanelCard {
-        SettingsRow(
-            title = stringResource(R.string.settings_sign_out),
-            onClick = signOut,
-            glyph = AppGlyph.SignOut,
-            destructive = true,
-            showChevron = false
+        SettingsRowGroup(
+            rows = buildList {
+                if (switchAccount != null) {
+                    add {
+                        SettingsRow(
+                            title = stringResource(R.string.settings_switch_account),
+                            onClick = switchAccount,
+                            glyph = AppGlyph.Person
+                        )
+                    }
+                }
+                add {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_sign_out),
+                        onClick = signOut,
+                        glyph = AppGlyph.SignOut,
+                        destructive = true,
+                        showChevron = false
+                    )
+                }
+            }
         )
     }
 }

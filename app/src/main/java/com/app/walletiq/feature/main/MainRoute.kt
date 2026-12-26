@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.app.walletiq.*
 import com.app.walletiq.core.data.PreferencesState
+import com.app.walletiq.core.domain.backup.BackupKind
 import com.app.walletiq.feature.transactioneditor.*
 import java.time.LocalDate
 import java.time.YearMonth
@@ -119,6 +120,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  var deletingRuleId by rememberSaveable { mutableStateOf<Long?>(null) }
  var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
  val confirming by vm.confirming.collectAsStateWithLifecycle()
+ val restoreOwner by vm.restoreOwner.collectAsStateWithLifecycle()
  val selectedMonth = screen.month
  val selectMonth: (YearMonth) -> Unit = vm::month
  val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -183,7 +185,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    rules = rules,
    threshold = threshold,
    onThreshold = { value -> settings?.update { copy(threshold = value) } },
-   onExport = { exportLauncher.launch("expenses-" + LocalDate.now() + ".csv") },
+   onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
    categoryEditorState = if (categoryEditorOpen) categoryEditorState else null,
    onOpenCategoryEditor = { state ->
     categoryEditorState = state
@@ -214,7 +216,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     plans.open(rule.category, rule.income, rule, posted)
    },
    onDeleteRule = { deletingRuleId = it.id },
-   onBackup = { backupLauncher.launch("expense-backup-" + LocalDate.now() + ".json") },
+   onBackup = { backupLauncher.launch(vm.fileName(BackupKind.Backup)) },
    onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
    onBudgets = { vm.navigate(4) },
    onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) },
@@ -241,7 +243,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     onViewAll = { vm.navigate(1) }, onReports = { vm.navigate(3) }, onBudgets = { vm.navigate(4) }
    )
    1 -> TransactionsScreen(insets, screen.matches(search), search, vm::search,
-    onExport = { exportLauncher.launch("expenses-" + LocalDate.now() + ".csv") },
+    onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
     onEdit = { editor.open(it, it.income, it.date, preferred) }, onDelete = { pendingDelete = it })
    2 -> com.app.walletiq.feature.calendar.CalendarScreen(
     insets = insets,
@@ -300,7 +302,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   confirmButton = { TextButton(onClick = { alertsVisible = false; vm.navigate(4) }) { Text(stringResource(R.string.ledger_view_budgets)) } },
   dismissButton = { TextButton(onClick = { alertsVisible = false }) { Text(stringResource(R.string.common_close)) } }
  )
- if(confirming) AlertDialog(onDismissRequest={vm.confirmRestore(false)},title={Text(stringResource(R.string.ledger_replace_all_data))},text={Text(stringResource(R.string.ledger_restore_warning))},confirmButton={TextButton(onClick={vm.confirmRestore(true)}) {Text(stringResource(R.string.ledger_restore))}},dismissButton={TextButton(onClick={vm.confirmRestore(false)}) {Text(stringResource(R.string.common_cancel))}})
+ if(confirming) AlertDialog(onDismissRequest={vm.confirmRestore(false)},title={Text(stringResource(R.string.ledger_replace_all_data))},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {Text(stringResource(R.string.ledger_restore_warning));restoreOwner?.let {Text(stringResource(R.string.backup_meta_other_account, it))}}},confirmButton={TextButton(onClick={vm.confirmRestore(true)}) {Text(stringResource(R.string.ledger_restore))}},dismissButton={TextButton(onClick={vm.confirmRestore(false)}) {Text(stringResource(R.string.common_cancel))}})
  categoryToDelete?.let { category ->
   val affected = categories.filter { it == category || it.startsWith("$category › ") }
   val inUse = affected.any { it in screen.linked }

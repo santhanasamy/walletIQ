@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.channels.awaitClose
 import com.app.walletiq.MainActivity
 import com.app.walletiq.R
+import com.app.walletiq.core.data.backup.BackupPlace
 
 internal data class ReminderPlace(val id: String, val name: String, val category: String, val latitude: Double, val longitude: Double, val home: Boolean)
 private const val ACTION_NEAR_PLACE = "com.app.walletiq.NEAR_PLACE"
@@ -149,6 +150,36 @@ internal class ReminderRepository @javax.inject.Inject constructor(
             context.getSystemService(LocationManager::class.java).removeProximityAlert(proximityIntent(context, place.id))
         }
         context.getSystemService(NotificationManager::class.java).cancel(place.id, 1)
+    }
+
+    fun removeAll() {
+        snapshot().forEach { place -> remove(place) }
+        prefs(context).edit().clear().commit()
+        registered.clear()
+    }
+
+    fun snapshot(): List<ReminderPlace> = places(context)
+
+    /** Replaces every place with the backup's places, then registers the geofences when location is allowed. */
+    fun replaceAll(places: List<BackupPlace>) {
+        val preferences = prefs(context)
+        val manager = context.getSystemService(LocationManager::class.java)
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        snapshot().forEach { place ->
+            registered.remove(place.id)
+            runCatching { manager.removeProximityAlert(proximityIntent(context, place.id)) }
+            notifications.cancel(place.id, 1)
+        }
+        val editor = preferences.edit()
+        preferences.all.keys.filter { it.startsWith("place:") || it.startsWith("last:") || it.startsWith("away:") }
+            .forEach { editor.remove(it) }
+        places.forEach { place ->
+            val record = JSONObject().put("name", place.name).put("category", place.category)
+                .put("lat", place.lat).put("lon", place.lon).put("home", place.home)
+            editor.putString("place:" + UUID.randomUUID(), record.toString())
+        }
+        editor.commit()
+        restorePlaceAlerts(context)
     }
 
     fun save(label: String, selected: String, latitude: Double, longitude: Double, home: Boolean): Boolean {

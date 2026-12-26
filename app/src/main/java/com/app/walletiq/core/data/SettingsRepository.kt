@@ -5,6 +5,7 @@ import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
 import com.app.walletiq.*
+import com.app.walletiq.core.data.backup.BackupPreferences
 import com.app.walletiq.core.ui.currencyCodes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -29,9 +30,10 @@ internal class SettingsRepository @Inject constructor(@ApplicationContext contex
     private fun read() = PreferencesState(
         appearance.getBoolean("dark", false), appearance.getBoolean("follow_system", false),
         appearance.getString("palette", null) ?: "Emerald",
-        finance.getString("currency", null)?.takeIf { it in currencyCodes } ?: "USD",
-        finance.getString("greeting_name", "").orEmpty(), finance.getString("default_category", "").orEmpty(),
-        finance.getInt("budget_threshold", 80), finance.getBoolean("biometrics", true),
+        finance.getString("currency", null)?.takeIf { it in currencyCodes } ?: DEFAULT_FINANCE.currency,
+        finance.getString("greeting_name", DEFAULT_FINANCE.greetingName).orEmpty(),
+        finance.getString("default_category", DEFAULT_FINANCE.defaultCategory).orEmpty(),
+        finance.getInt("budget_threshold", DEFAULT_FINANCE.budgetThreshold), finance.getBoolean("biometrics", true),
         finance.all.mapNotNull { (key, value) ->
             if (key.startsWith("category_color:") && value is Int) key.substringAfter(':') to value else null
         }.toMap(),
@@ -59,6 +61,39 @@ internal class SettingsRepository @Inject constructor(@ApplicationContext contex
         }.apply()
         preferences.value = next
     }
+
+    /** The finance preferences a backup carries. */
+    fun financeSnapshot(): BackupPreferences = state.value.let {
+        BackupPreferences(it.currency, it.name, it.preferred, it.threshold, it.colors, it.order)
+    }
+
+    /** Replaces the finance preferences from a backup. `biometrics` stays a device choice. */
+    fun restoreFinance(value: BackupPreferences) {
+        finance.edit().apply {
+            finance.all.keys.filter { it.startsWith("category_color:") }.forEach(::remove)
+            putString("currency", value.currency)
+            putString("greeting_name", value.greetingName.trim())
+            putString("default_category", value.defaultCategory)
+            putInt("budget_threshold", value.budgetThreshold)
+            putString("category_order", JSONArray(value.categoryOrder).toString())
+            value.categoryColors.forEach { (key, color) -> putInt("category_color:$key", color) }
+        }.commit()
+        preferences.value = read()
+    }
+
+    /**
+     * Erases all finance preferences, so they read as [DEFAULT_FINANCE] again. `biometrics` lives in the same
+     * file, so it goes back to its default (on). `appearance` is never touched.
+     */
+    fun resetFinance() {
+        finance.edit().clear().commit()
+        preferences.value = read()
+    }
+
+    companion object {
+        /** The finance preferences of a fresh install, which [read] falls back to for every missing key. */
+        val DEFAULT_FINANCE = BackupPreferences("USD", "", "", 80, emptyMap(), emptyList())
+    }
 }
 
 internal class PinStore @Inject constructor(@ApplicationContext context: Context) {
@@ -66,5 +101,6 @@ internal class PinStore @Inject constructor(@ApplicationContext context: Context
  fun configured()=prefs.contains("hash")
  fun set(pin:String) {val salt=ByteArray(24).also {SecureRandom().nextBytes(it)};prefs.edit().putString("salt",Base64.encodeToString(salt,Base64.NO_WRAP)).putString("hash",hash(pin,salt)).apply()}
  fun verify(pin:String):Boolean {val salt=prefs.getString("salt",null) ?: return false;val actual=hash(pin,Base64.decode(salt,Base64.NO_WRAP));val expected=prefs.getString("hash","") ?: "";return MessageDigest.isEqual(actual.toByteArray(),expected.toByteArray())}
+ fun clear() {prefs.edit().remove("salt").remove("hash").commit()}
  private fun hash(pin:String,salt:ByteArray):String {val spec=javax.crypto.spec.PBEKeySpec(pin.toCharArray(),salt,120000,256);val bytes=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded;return Base64.encodeToString(bytes,Base64.NO_WRAP)}
 }

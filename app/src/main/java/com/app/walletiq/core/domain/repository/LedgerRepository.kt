@@ -1,5 +1,6 @@
 ﻿package com.app.walletiq.core.domain.repository
 
+import com.app.walletiq.core.domain.backup.BackupCounts
 import com.app.walletiq.core.model.*
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +27,10 @@ internal interface LedgerRepository {
     suspend fun resetCategoryIcon(name: String): Result<Unit>
     suspend fun backup(): Result<String>
     suspend fun restore(json: String): Result<Unit>
+    suspend fun counts(): Result<BackupCounts>
+    /** True when no ledger table has a row, including hidden categories and icon overrides. */
+    suspend fun isEmpty(): Result<Boolean>
+    suspend fun eraseAll(): Result<Unit>
 }
 
 internal interface ChartPreferences {

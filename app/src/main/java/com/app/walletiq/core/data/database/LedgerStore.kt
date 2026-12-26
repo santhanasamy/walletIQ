@@ -14,11 +14,16 @@ import com.app.walletiq.core.model.categoryGlyphs
 import com.app.walletiq.core.model.recurringIncomeFrequencies
 import com.app.walletiq.core.model.recurringExpenseFrequencies
 import com.app.walletiq.core.model.allIconKeys
+import com.app.walletiq.core.domain.backup.BackupFormat
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import org.json.JSONArray
 import org.json.JSONObject
+
+// Every table a JSON restore replaces, children before parents.
+private val LEDGER_TABLES = listOf("recurring_occurrences", "recurring", "entries", "budgets",
+ "custom_categories", "hidden_categories", "deleted_categories", "category_icons")
 
 // Shared SQL operations for the repository and pre-ViewModel screens.
 // Room alone owns opening, schema validation and migrations.
@@ -318,7 +323,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   }
  }
  fun backup():String {
-  val root=JSONObject().put("format",9)
+  val root=JSONObject().put("format",BackupFormat.CURRENT)
   root.put("deletedCategories", JSONArray(deletedCategoryKeys()))
   root.put("hiddenCategories", JSONArray(hiddenCategories()))
   val customCats = readableDatabase.query("SELECT name,icon FROM custom_categories").use { cursor ->
@@ -348,7 +353,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   require(raw.length<20_000_000) { "Backup too large" }
   val root=JSONObject(raw)
   val format=root.getInt("format")
-  require(format in 1..9) {"Unsupported backup"}
+  require(BackupFormat.isSupported(format)) {"Unsupported backup"}
 
   // Use shared category rename mapping from core.model
   fun mapCategory(name: String): String = com.app.walletiq.core.model.migratedCategoryName(name)
@@ -359,7 +364,7 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   require(es.length()<100000 && rs.length()<10000 && os.length()<100000) {"Backup too large"}
   val db=writableDatabase;db.beginTransaction()
   try {
-   listOf("recurring_occurrences","recurring","entries","budgets","custom_categories","hidden_categories","deleted_categories","category_icons").forEach {db.delete(it,null,null)}
+   LEDGER_TABLES.forEach {db.delete(it,null,null)}
    val deleted = if (format >= 7) root.getJSONArray("deletedCategories") else JSONArray()
    for (i in 0 until deleted.length()) {
     val rawKey = deleted.getString(i)
@@ -481,6 +486,42 @@ internal class LedgerStore @Inject constructor(private val room: ExpenseDatabase
   val key = categoryKey(name)
   writableDatabase.delete("category_icons", "name_key=?", arrayOf(key))
   return true
+ }
+
+ fun counts(): com.app.walletiq.core.domain.backup.BackupCounts {
+  val db = readableDatabase
+  fun count(table: String) = db.query("SELECT COUNT(*) FROM $table").use { cursor ->
+   cursor.moveToNext()
+   cursor.getInt(0)
+  }
+  return com.app.walletiq.core.domain.backup.BackupCounts(
+   entries = count("entries"),
+   rules = count("recurring"),
+   budgets = count("budgets"),
+   categories = count("custom_categories")
+  )
+ }
+
+ /** True when every ledger table is empty, including the hidden, deleted and icon tables the counts skip. */
+ fun isEmpty(): Boolean {
+  val db = readableDatabase
+  return LEDGER_TABLES.all { table ->
+   db.query("SELECT COUNT(*) FROM $table").use { cursor ->
+    cursor.moveToNext()
+    cursor.getInt(0) == 0
+   }
+  }
+ }
+
+ fun clearAll() {
+  val db = writableDatabase
+  db.beginTransaction()
+  try {
+   LEDGER_TABLES.forEach { db.delete(it, null, null) }
+   db.setTransactionSuccessful()
+  } finally {
+   db.endTransaction()
+  }
  }
 }
 

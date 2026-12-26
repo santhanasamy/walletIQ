@@ -2,8 +2,15 @@ package com.app.walletiq
 
 import android.app.Activity
 import app.cash.turbine.test
-import com.app.walletiq.core.data.GoogleAccountStore
+import com.app.walletiq.core.data.AccountBindingStore
 import com.app.walletiq.core.data.PinStore
+import com.app.walletiq.core.data.account.AccountDataEraser
+import com.app.walletiq.core.data.backup.BackupService
+import com.app.walletiq.core.data.backup.RescueOutcome
+import com.app.walletiq.core.domain.account.DataSafetyGate
+import com.app.walletiq.core.domain.account.SafetyAssessment
+import com.app.walletiq.core.domain.backup.BackupCounts
+import com.app.walletiq.core.domain.backup.BackupKind
 import com.app.walletiq.core.ui.UiText
 import com.app.walletiq.feature.authentication.*
 import io.mockk.*
@@ -18,9 +25,12 @@ import org.junit.Test
 class SignInViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var pins: PinStore
-    private lateinit var google: GoogleAccountStore
+    private lateinit var google: AccountBindingStore
     private lateinit var authenticator: FakeAuthenticator
     private lateinit var activity: Activity
+    private lateinit var gate: DataSafetyGate
+    private lateinit var eraser: AccountDataEraser
+    private lateinit var backups: BackupService
     private lateinit var vm: SignInViewModel
 
     @Before
@@ -29,7 +39,20 @@ class SignInViewModelTest {
         pins = mockk(relaxed = false)
         google = mockk(relaxed = true)
         activity = mockk(relaxed = true)
+        gate = mockk()
+        eraser = mockk()
+        backups = mockk()
+        coEvery { gate.assess() } returns SafetyAssessment.BackupRequired(SafetyAssessment.BackupRequired.Reason.SyncUnavailable)
+        every { eraser.pending() } returns false
+        coEvery { eraser.erase() } returns Result.success(Unit)
+        every { backups.fileName(BackupKind.Rescue) } returns "walletiq_rescue_x.json"
+        every { google.emailHint() } returns "sa•••@gmail.com"
+        every { google.matchesEmail(any()) } returns false
+        every { google.switchCleared() } returns false
     }
+
+    private fun newVm(auth: GoogleAuthenticator = authenticator) =
+        SignInViewModel(pins, google, auth, gate, eraser, backups, dispatcher)
 
     @After
     fun tearDown() {
@@ -41,7 +64,9 @@ class SignInViewModelTest {
         googleLinked: Boolean = false,
         googleAvailable: Boolean = true,
         tipShown: Boolean = false,
-        emailLinked: Boolean = false
+        emailLinked: Boolean = false,
+        wipePending: Boolean = false,
+        sessionUid: String? = null
     ) {
         every { pins.configured() } returns pinConfigured
         every { pins.verify(any()) } returns false
@@ -55,8 +80,14 @@ class SignInViewModelTest {
         every { google.markTipShown() } just Runs
         every { google.link(any()) } just Runs
         every { google.link(any(), any()) } just Runs
+        every { google.link(any(), any(), any()) } just Runs
+        every { google.emailHint() } returns "sa•••@gmail.com"
+        every { google.matchesEmail(any()) } returns false
+        every { google.switchCleared() } returns false
+        every { eraser.pending() } returns wipePending
         authenticator = FakeAuthenticator(googleAvailable, GoogleSignInResult.Success("u1", "User"))
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        authenticator.currentUidValue = sessionUid
+        vm = newVm()
     }
 
     @Test
@@ -118,14 +149,16 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun otherAccountRejected() = runTest {
+    fun otherAccountGoesToSwitchAccount() = runTest {
         createVm(pinConfigured = true, googleLinked = true)
-        authenticator.next = GoogleSignInResult.Success("u2", "Other")
+        authenticator.next = GoogleSignInResult.Success("u2", "Other", "jo@gmail.com", true)
         vm.signInWithGoogle(activity)
         advanceUntilIdle()
         assertFalse(vm.state.value.unlocked)
-        assertEquals(1, authenticator.signOutCount)
-        assertEquals(UiText.Res(R.string.signin_error_account_not_linked), vm.state.value.message)
+        assertEquals(SignInMode.SwitchAccount, vm.state.value.mode)
+        assertEquals(0, authenticator.signOutCount)
+        assertEquals("sa•••@gmail.com", vm.state.value.switch?.fromHint)
+        assertTrue(vm.state.value.switch?.assessment is SafetyAssessment.BackupRequired)
     }
 
     @Test
@@ -358,7 +391,7 @@ class SignInViewModelTest {
         every { google.link(any()) } just Runs
         authenticator = FakeAuthenticator(true, GoogleSignInResult.Success("u1", "User"))
 
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        vm = newVm()
 
         // Sign in with Google (no PIN exists yet according to initial state)
         vm.signInWithGoogle(activity)
@@ -420,7 +453,7 @@ class SignInViewModelTest {
         every { google.matches("u1") } returns true
         authenticator = FakeAuthenticator(true, GoogleSignInResult.Success("u1", "User"))
         authenticator.currentUidValue = "u1"
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        vm = newVm()
         assertTrue(vm.state.value.unlocked)
         assertEquals(0, authenticator.signOutCount)
     }
@@ -432,7 +465,7 @@ class SignInViewModelTest {
         every { google.matches(any()) } returns false
         authenticator = FakeAuthenticator(true, GoogleSignInResult.Success("u1", "User"))
         authenticator.currentUidValue = null
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        vm = newVm()
         assertFalse(vm.state.value.unlocked)
         assertEquals(0, authenticator.signOutCount)
     }
@@ -445,9 +478,15 @@ class SignInViewModelTest {
         every { google.matches("u1") } returns true
         authenticator = FakeAuthenticator(true, GoogleSignInResult.Success("u1", "User"))
         authenticator.currentUidValue = "u2"
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        vm = newVm()
         assertFalse(vm.state.value.unlocked)
         assertEquals(1, authenticator.signOutCount)
+
+        // Not blocked: the other account can still sign in and reach Switch account.
+        authenticator.next = GoogleSignInResult.Success("u2", null, "jo@gmail.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertEquals(SignInMode.SwitchAccount, vm.state.value.mode)
     }
 
     @Test
@@ -457,7 +496,7 @@ class SignInViewModelTest {
         every { google.matches(any()) } returns false
         authenticator = FakeAuthenticator(true, GoogleSignInResult.Success("u1", "User"))
         authenticator.currentUidValue = "u1"
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        vm = newVm()
         assertFalse(vm.state.value.unlocked)
         assertEquals(1, authenticator.signOutCount)
     }
@@ -469,7 +508,7 @@ class SignInViewModelTest {
         every { google.matches("u1") } returns true
         authenticator = FakeAuthenticator(false, GoogleSignInResult.Success("u1", "User"))
         authenticator.currentUidValue = "u1"
-        vm = SignInViewModel(pins, google, authenticator, dispatcher)
+        vm = newVm()
         assertFalse(vm.state.value.unlocked)
         assertEquals(0, authenticator.signOutCount)
     }
@@ -503,7 +542,7 @@ class SignInViewModelTest {
         every { google.matches(any()) } returns false
         val authenticator2 = FakeAuthenticator(true, GoogleSignInResult.Success("u1", "User"))
         authenticator2.currentUidValue = null
-        val vm2 = SignInViewModel(pins, google, authenticator2, dispatcher)
+        val vm2 = newVm(authenticator2)
         assertFalse(vm2.state.value.unlocked)
     }
 
@@ -669,18 +708,20 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun emailSignInMismatchedUidSignsOutAndShowsError() = runTest {
+    fun emailSignInOtherAccountGoesToSwitchAccount() = runTest {
         createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
         every { google.matches("u2") } returns false
         every { google.matches("u1") } returns true
-        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null)
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null, "test@example.com", true)
         vm.setEmail("test@example.com")
         vm.setPassword("password123")
         vm.submitEmail()
         advanceUntilIdle()
         assertFalse(vm.state.value.unlocked)
-        assertEquals(1, authenticator.signOutCount)
-        assertEquals(UiText.Res(R.string.signin_error_email_not_linked), vm.state.value.message)
+        assertEquals(SignInMode.SwitchAccount, vm.state.value.mode)
+        assertEquals(0, authenticator.signOutCount)
+        assertEquals("sa•••@gmail.com", vm.state.value.switch?.fromHint)
+        assertTrue(vm.state.value.switch?.assessment is SafetyAssessment.BackupRequired)
     }
 
     @Test
@@ -890,37 +931,363 @@ class SignInViewModelTest {
     }
 
     @Test
-    fun linkedDeviceCannotSwitchToSignUp() = runTest {
+    fun boundDeviceOpensSignUp() = runTest {
         createVm(pinConfigured = true, googleLinked = true)
-        assertTrue(vm.state.value.deviceLinked)
         vm.toggleSignUp()
-        assertFalse(vm.state.value.signUp)
-        assertEquals(UiText.Res(R.string.signin_error_signup_linked), vm.state.value.message)
-        assertEquals(0, authenticator.emailSignInCount)
+        assertTrue(vm.state.value.signUp)
+        assertNull(vm.state.value.message)
     }
 
     @Test
-    fun linkedDeviceRejectsSignUpWithoutCallingFirebase() = runTest {
-        createVm(pinConfigured = false, googleLinked = false)
+    fun signUpOnBoundDeviceGoesToSwitchAccount() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
         vm.toggleSignUp()
         assertTrue(vm.state.value.signUp)
-        // Another account gets linked while the form is open (e.g. state restored after linking).
-        every { google.linked() } returns true
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u2", null, "new@example.com", false)
         vm.setEmail("new@example.com")
         vm.setPassword("password123")
         vm.setPasswordConfirm("password123")
         vm.submitEmail()
         advanceUntilIdle()
-        assertEquals(UiText.Res(R.string.signin_error_signup_linked), vm.state.value.message)
-        assertEquals(0, authenticator.emailSignInCount)
+        assertEquals(1, authenticator.emailSignInCount)
+        assertEquals(true, authenticator.lastCreate)
+        assertEquals(SignInMode.SwitchAccount, vm.state.value.mode)
+        assertEquals("ne•••@example.com", vm.state.value.switch?.toHint)
     }
 
     @Test
     fun unlinkedDeviceOffersSignUp() = runTest {
         createVm(pinConfigured = false, googleLinked = false)
-        assertFalse(vm.state.value.deviceLinked)
         vm.toggleSignUp()
         assertTrue(vm.state.value.signUp)
+    }
+
+    /**
+     * Bound device, Google sign-in as u2 / jo@gmail.com, which lands on Switch account.
+     * [verifyOwner] enters the device passcode, which the rescue backup needs on this path.
+     */
+    private fun TestScope.switchToOtherAccount(verifyOwner: Boolean = true) {
+        createVm(pinConfigured = true, googleLinked = true)
+        authenticator.next = GoogleSignInResult.Success("u2", null, "jo@gmail.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertEquals(SignInMode.SwitchAccount, vm.state.value.mode)
+        if (verifyOwner) {
+            vm.verifySwitchPin("1234")
+            advanceUntilIdle()
+            assertTrue(vm.state.value.switch!!.ownerVerified)
+        }
+    }
+
+    @Test
+    fun loginPathRescueRequiresDevicePin() = runTest {
+        coEvery { backups.saveVerified(any(), any()) } returns RescueOutcome.Verified(BackupCounts(3, 0, 0, 0))
+        switchToOtherAccount(verifyOwner = false)
+        assertFalse(vm.state.value.switch!!.ownerVerified)
+        assertFalse(vm.state.value.switch!!.canSaveRescue)
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        coVerify(exactly = 0) { backups.saveVerified(any(), any()) }
+
+        vm.verifySwitchPin("0000")
+        advanceUntilIdle()
+        assertFalse(vm.state.value.switch!!.ownerVerified)
+        assertEquals(UiText.Res(R.string.signin_error_incorrect_pin), vm.state.value.message)
+
+        vm.verifySwitchPin("1234")
+        advanceUntilIdle()
+        assertTrue(vm.state.value.switch!!.ownerVerified)
+        assertNull(vm.state.value.message)
+        assertTrue(vm.state.value.switch!!.canSaveRescue)
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        assertEquals(RescueStatus.Verified, vm.state.value.switch?.rescue)
+        assertFalse(vm.state.value.unlocked)
+    }
+
+    @Test
+    fun loginPathWithoutPinAllowsRescueWithoutProof() = runTest {
+        coEvery { backups.saveVerified(any(), any()) } returns RescueOutcome.Verified(BackupCounts(3, 0, 0, 0))
+        createVm(pinConfigured = false, googleLinked = true)
+        authenticator.next = GoogleSignInResult.Success("u2", null, "jo@gmail.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertEquals(SignInMode.SwitchAccount, vm.state.value.mode)
+        assertTrue(vm.state.value.switch!!.ownerVerified)
+        assertTrue(vm.state.value.switch!!.canSaveRescue)
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        vm.setSwitchConfirm("ERASE")
+        assertTrue(vm.state.value.switch!!.canErase)
+    }
+
+    @Test
+    fun settingsSwitchIsOwnerVerified() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        vm.unlock()
+        vm.beginSwitch()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.switch!!.ownerVerified)
+    }
+
+    @Test
+    fun loginPathEraseNeedsOwnerUnlessNothingToLose() = runTest {
+        coEvery { gate.assess() } returns SafetyAssessment.NothingToLose
+        switchToOtherAccount(verifyOwner = false)
+        vm.setSwitchConfirm("ERASE")
+        assertTrue(vm.state.value.switch!!.canErase)
+    }
+
+    @Test
+    fun launchWithPendingWipeFailureBlocksPinBiometricAndSignIn() = runTest {
+        coEvery { eraser.erase() } returns Result.failure(IllegalStateException())
+        createVm(pinConfigured = true, googleLinked = true, wipePending = true)
+        assertEquals(SignInMode.WipePending, vm.state.value.mode)
+        assertTrue(vm.state.value.busy)
+        advanceUntilIdle()
+        assertEquals(SignInMode.WipePending, vm.state.value.mode)
+        assertFalse(vm.state.value.busy)
+        assertEquals(UiText.Res(R.string.signin_switch_error_erase), vm.state.value.message)
+
+        vm.enter("1234")
+        advanceUntilIdle()
+        assertFalse(vm.state.value.unlocked)
+        vm.checkPin()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.unlocked)
+        vm.unlock()
+        assertFalse(vm.state.value.unlocked)
+        authenticator.next = GoogleSignInResult.Success("u1", "User")
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.unlocked)
+        assertEquals(0, authenticator.signInCount)
+        vm.setEmail("sam@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(0, authenticator.emailSignInCount)
+        vm.showPasscode(activity)
+        vm.back()
+        assertEquals(SignInMode.WipePending, vm.state.value.mode)
+        verify(exactly = 0) { pins.verify(any()) }
+    }
+
+    @Test
+    fun retryPendingWipeSucceedsThenShowsChoice() = runTest {
+        var wipePending = true
+        coEvery { eraser.erase() } returnsMany listOf(Result.failure(IllegalStateException()), Result.success(Unit))
+        createVm(pinConfigured = true, googleLinked = true, wipePending = true)
+        every { eraser.pending() } answers { wipePending }
+        advanceUntilIdle()
+        assertEquals(SignInMode.WipePending, vm.state.value.mode)
+
+        wipePending = false
+        every { pins.configured() } returns false
+        vm.retryPendingWipe()
+        assertTrue(vm.state.value.busy)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { eraser.erase() }
+        assertEquals(SignInMode.Choice, vm.state.value.mode)
+        assertFalse(vm.state.value.busy)
+        assertNull(vm.state.value.message)
+        assertFalse(vm.state.value.unlocked)
+    }
+
+    @Test
+    fun launchWithRememberedSessionClearsSwitchClearance() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, sessionUid = "u1")
+        assertTrue(vm.state.value.unlocked)
+        verify { google.clearSwitchClearance() }
+    }
+
+    @Test
+    fun rebindRefreshesProviderState() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
+        var emailProvider = true
+        every { google.linkedWithEmail() } answers { emailProvider }
+        every { google.rebind(any(), any(), any()) } answers {
+            emailProvider = secondArg<String>() == AccountBindingStore.PROVIDER_EMAIL
+        }
+        every { google.matchesEmail("sam@example.com") } returns true
+        authenticator.next = GoogleSignInResult.Success("u9", "Sam", "sam@example.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertEquals(SignInMode.Rebound, vm.state.value.mode)
+        assertFalse(vm.state.value.linkedWithEmail)
+    }
+
+    @Test
+    fun recreatedVerifiedEmailRebindsAndKeepsData() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        every { google.matchesEmail("sam@example.com") } returns true
+        authenticator.next = GoogleSignInResult.Success("u9", "Sam", "sam@example.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertEquals(SignInMode.Rebound, vm.state.value.mode)
+        verify { google.rebind("u9", AccountBindingStore.PROVIDER_GOOGLE, "sam@example.com") }
+        coVerify(exactly = 0) { eraser.erase() }
+        vm.acknowledgeRebind()
+        assertTrue(vm.state.value.unlocked)
+    }
+
+    @Test
+    fun recreatedUnverifiedEmailDoesNotRebind() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, emailLinked = true)
+        every { google.matchesEmail("sam@example.com") } returns true
+        authenticator.nextEmailResult = GoogleSignInResult.Success("u9", null, "sam@example.com", false)
+        vm.setEmail("sam@example.com")
+        vm.setPassword("password123")
+        vm.submitEmail()
+        advanceUntilIdle()
+        assertEquals(SignInMode.VerifyEmail, vm.state.value.mode)
+        verify(exactly = 0) { google.rebind(any(), any(), any()) }
+        authenticator.reloadResult = GoogleSignInResult.Success("u9", null, "sam@example.com", false)
+        vm.checkVerification()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_rebind_not_verified), vm.state.value.message)
+        verify(exactly = 0) { google.rebind(any(), any(), any()) }
+        authenticator.reloadResult = GoogleSignInResult.Success("u9", null, "sam@example.com", true)
+        vm.checkVerification()
+        advanceUntilIdle()
+        assertEquals(SignInMode.Rebound, vm.state.value.mode)
+        verify { google.rebind("u9", AccountBindingStore.PROVIDER_EMAIL, "sam@example.com") }
+    }
+
+    @Test
+    fun eraseDisabledUntilRescueVerified() = runTest {
+        switchToOtherAccount()
+        vm.setSwitchConfirm("ERASE")
+        vm.confirmErase()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { eraser.erase() }
+    }
+
+    @Test
+    fun rescuePickerCancelledKeepsEraseDisabled() = runTest {
+        switchToOtherAccount()
+        vm.startRescue()
+        assertEquals(RescueStatus.Saving, vm.state.value.switch?.rescue)
+        vm.rescueCancelled()
+        vm.setSwitchConfirm("ERASE")
+        assertEquals(RescueStatus.NotStarted, vm.state.value.switch?.rescue)
+        assertNull(vm.state.value.message)
+        assertFalse(vm.state.value.switch!!.canErase)
+        coVerify(exactly = 0) { backups.saveVerified(any(), any()) }
+    }
+
+    @Test
+    fun rescueFailureShowsReasonAndKeepsEraseDisabled() = runTest {
+        coEvery { backups.saveVerified("content://r", BackupKind.Rescue) } returns
+            RescueOutcome.Failed(UiText.Res(R.string.backup_rescue_error_mismatch))
+        switchToOtherAccount()
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        assertEquals(RescueStatus.Failed, vm.state.value.switch?.rescue)
+        assertEquals(UiText.Res(R.string.backup_rescue_error_mismatch), vm.state.value.switch?.rescueError)
+        vm.setSwitchConfirm("ERASE")
+        assertFalse(vm.state.value.switch!!.canErase)
+    }
+
+    @Test
+    fun verifiedRescueThenEraseBindsNewAccountAndPromptsPasscode() = runTest {
+        coEvery { backups.saveVerified(any(), any()) } returns RescueOutcome.Verified(BackupCounts(3, 0, 0, 0))
+        switchToOtherAccount()
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        every { pins.configured() } returns false
+        vm.setSwitchConfirm("ERASE")
+        vm.confirmErase()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { eraser.erase() }
+        verify { google.link("u2", AccountBindingStore.PROVIDER_GOOGLE, "jo@gmail.com") }
+        assertEquals(SignInMode.PasscodeTip, vm.state.value.mode)
+    }
+
+    @Test
+    fun cancelSwitchLeavesDataAndBinding() = runTest {
+        switchToOtherAccount()
+        vm.cancelSwitch()
+        advanceUntilIdle()
+        assertEquals(1, authenticator.signOutCount)
+        assertEquals(SignInMode.Choice, vm.state.value.mode)
+        coVerify(exactly = 0) { eraser.erase() }
+        verify(exactly = 0) {
+            google.unbind()
+            google.link(any(), any(), any())
+            google.rebind(any(), any(), any())
+        }
+    }
+
+    @Test
+    fun eraseFailureKeepsScreenAndHidesCancel() = runTest {
+        coEvery { eraser.erase() } returns Result.failure(IllegalStateException())
+        coEvery { backups.saveVerified(any(), any()) } returns RescueOutcome.Verified(BackupCounts(3, 0, 0, 0))
+        switchToOtherAccount()
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        vm.setSwitchConfirm("ERASE")
+        vm.confirmErase()
+        advanceUntilIdle()
+        assertEquals(UiText.Res(R.string.signin_switch_error_erase), vm.state.value.message)
+        assertFalse(vm.state.value.switch!!.canCancel)
+        verify(exactly = 0) { google.link(any(), any(), any()) }
+    }
+
+    @Test
+    fun settingsSwitchSavesThenSignsOutWithClearance() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        vm.unlock()
+        coEvery { backups.saveVerified(any(), any()) } returns RescueOutcome.Verified(BackupCounts(1, 0, 0, 0))
+        vm.beginSwitch()
+        advanceUntilIdle()
+        assertEquals(SwitchOrigin.Settings, vm.state.value.switch?.origin)
+        assertEquals(0, authenticator.signOutCount)
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        vm.continueSwitch()
+        verify { google.setSwitchClearance() }
+        assertEquals(1, authenticator.signOutCount)
+        assertEquals(UiText.Res(R.string.signin_switch_notice_sign_in_other), vm.state.value.notice)
+    }
+
+    @Test
+    fun clearanceSkipsRescueOnLoginPath() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        every { google.switchCleared() } returns true
+        authenticator.next = GoogleSignInResult.Success("u2", null, "jo@gmail.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        vm.setSwitchConfirm("ERASE")
+        assertTrue(vm.state.value.switch!!.canErase)
+    }
+
+    @Test
+    fun unlockClearsSwitchClearance() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        vm.enter("1234")
+        advanceUntilIdle()
+        verify { google.clearSwitchClearance() }
+    }
+
+    @Test
+    fun passcodeUnlocksOffline() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        authenticator.currentUidValue = null
+        vm.showPasscode(activity)
+        vm.enter("1234")
+        advanceUntilIdle()
+        assertTrue(vm.state.value.unlocked)
+        assertEquals(0, authenticator.signInCount)
+    }
+
+    @Test
+    fun launchWithPendingWipeFinishesEraseAndStaysLocked() = runTest {
+        createVm(pinConfigured = true, googleLinked = true, wipePending = true, sessionUid = "u1")
+        advanceUntilIdle()
+        coVerify(exactly = 1) { eraser.erase() }
+        assertFalse(vm.state.value.unlocked)
+        assertFalse(vm.state.value.busy)
     }
 }
 
@@ -940,6 +1307,10 @@ internal class FakeAuthenticator(
     internal var lastEmail: String? = null
     internal var lastPassword: String? = null
     internal var lastCreate: Boolean? = null
+    internal var verificationError: UiText? = null
+    internal var reloadResult: GoogleSignInResult = GoogleSignInResult.Success("u1", "User")
+    internal var verificationSentCount = 0
+    internal var reloadCount = 0
 
     override suspend fun signIn(activity: Activity): GoogleSignInResult {
         signInCount++
@@ -971,6 +1342,16 @@ internal class FakeAuthenticator(
         resetCount++
         lastEmail = email
         return nextResetError
+    }
+
+    override suspend fun sendEmailVerification(): UiText? {
+        verificationSentCount++
+        return verificationError
+    }
+
+    override suspend fun reloadUser(): GoogleSignInResult {
+        reloadCount++
+        return reloadResult
     }
 
     override fun signOut() {

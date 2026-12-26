@@ -1,0 +1,34 @@
+package com.app.walletiq.core.data.account
+
+import com.app.walletiq.core.data.SettingsRepository
+import com.app.walletiq.core.domain.account.DataSafetyGate
+import com.app.walletiq.core.domain.account.SafetyAssessment
+import com.app.walletiq.core.domain.repository.LedgerRepository
+import com.app.walletiq.feature.reminders.ReminderRepository
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+
+/**
+ * Says [SafetyAssessment.NothingToLose] only when the wipe would erase nothing: every ledger table is empty,
+ * there are no places and the finance preferences are still at their defaults. Anything else, or any
+ * failure while checking, asks for a backup.
+ */
+internal class BackupDataSafetyGate @Inject constructor(
+    private val ledger: LedgerRepository,
+    private val places: ReminderRepository,
+    private val settings: SettingsRepository
+) : DataSafetyGate {
+    override suspend fun assess(): SafetyAssessment {
+        val required = SafetyAssessment.BackupRequired(SafetyAssessment.BackupRequired.Reason.SyncUnavailable)
+        val untouched = try {
+            ledger.isEmpty().getOrElse { return required } &&
+                places.snapshot().isEmpty() &&
+                settings.financeSnapshot() == SettingsRepository.DEFAULT_FINANCE
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            false
+        }
+        return if (untouched) SafetyAssessment.NothingToLose else required
+    }
+}

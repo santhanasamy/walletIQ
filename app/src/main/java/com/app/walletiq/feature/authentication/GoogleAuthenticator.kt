@@ -30,7 +30,12 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
 internal sealed interface GoogleSignInResult {
-    data class Success(val uid: String, val displayName: String?) : GoogleSignInResult
+    data class Success(
+        val uid: String,
+        val displayName: String?,
+        val email: String? = null,
+        val emailVerified: Boolean = false
+    ) : GoogleSignInResult
     data object Cancelled : GoogleSignInResult
     data object NoCredential : GoogleSignInResult
     data object Network : GoogleSignInResult
@@ -83,6 +88,12 @@ internal interface GoogleAuthenticator {
 
     /** Sends a password reset email. Returns null when it was sent, otherwise the error to show. */
     suspend fun sendPasswordReset(email: String): UiText? = UiText.Res(R.string.signin_error_email_unavailable)
+
+    /** Sends an email verification. Returns null when sent, otherwise the error to show. */
+    suspend fun sendEmailVerification(): UiText? = UiText.Res(R.string.signin_error_email_unavailable)
+
+    /** Reloads the current user and returns a fresh Success result. */
+    suspend fun reloadUser(): GoogleSignInResult = GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_unavailable))
 }
 
 internal class FirebaseGoogleAuthenticator @Inject constructor(
@@ -138,7 +149,7 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
                 throw error
             }
 
-            GoogleSignInResult.Success(user.uid, user.displayName)
+            GoogleSignInResult.Success(user.uid, user.displayName, user.email, emailVerified = true)
         } catch (e: Throwable) {
             if (e !is CancellationException) {
                 Log.w(TAG, "Google sign-in failed: ${e.javaClass.simpleName}: ${e.message}")
@@ -163,7 +174,13 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
             val result = if (create) auth.createUserWithEmailAndPassword(email, password).await()
             else auth.signInWithEmailAndPassword(email, password).await()
             val user = result.user ?: throw IllegalStateException("Firebase returned no user")
-            GoogleSignInResult.Success(user.uid, user.displayName)
+
+            // When creating a new account, send verification email (best-effort)
+            if (create) {
+                runCatching { user.sendEmailVerification().await() }
+            }
+
+            GoogleSignInResult.Success(user.uid, user.displayName, user.email, user.isEmailVerified)
         } catch (e: Throwable) {
             if (e !is CancellationException) {
                 Log.w(TAG, "Email sign-in failed: ${e.javaClass.simpleName}")
@@ -207,5 +224,34 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
     override fun currentProfile(): GoogleProfile? {
         val user = (if (firebaseReady) auth.currentUser else null) ?: return null
         return GoogleProfile(user.displayName, user.email, user.photoUrl?.toString())
+    }
+
+    override suspend fun sendEmailVerification(): UiText? {
+        if (!emailAvailable) return UiText.Res(R.string.signin_error_email_unavailable)
+        return try {
+            val user = auth.currentUser ?: return UiText.Res(R.string.signin_error_email_generic)
+            user.sendEmailVerification().await()
+            null
+        } catch (e: Throwable) {
+            when (e) {
+                is CancellationException -> throw e
+                is FirebaseNetworkException, is IOException -> UiText.Res(R.string.signin_error_no_internet)
+                else -> UiText.Res(R.string.signin_error_email_generic)
+            }
+        }
+    }
+
+    override suspend fun reloadUser(): GoogleSignInResult {
+        if (!emailAvailable) return GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_unavailable))
+        return try {
+            val user = auth.currentUser ?: return GoogleSignInResult.Error(UiText.Res(R.string.signin_error_email_generic))
+            user.reload().await()
+            GoogleSignInResult.Success(user.uid, user.displayName, user.email, user.isEmailVerified)
+        } catch (e: Throwable) {
+            if (e !is CancellationException) {
+                Log.w(TAG, "User reload failed: ${e.javaClass.simpleName}")
+            }
+            mapEmailFailure(e)
+        }
     }
 }

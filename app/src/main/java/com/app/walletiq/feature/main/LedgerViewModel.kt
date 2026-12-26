@@ -18,6 +18,9 @@ import java.time.YearMonth
 
 import androidx.lifecycle.SavedStateHandle
 import com.app.walletiq.core.data.LedgerDocuments
+import com.app.walletiq.core.data.backup.BackupService
+import com.app.walletiq.core.data.backup.RescueOutcome
+import com.app.walletiq.core.domain.backup.BackupKind
 import com.app.walletiq.core.model.Ledger
 import com.app.walletiq.core.model.budgetSpending
 import com.app.walletiq.core.model.budgetGroups
@@ -101,6 +104,7 @@ internal sealed interface LedgerState {
 internal class LedgerViewModel @Inject constructor(
     private val repository: LedgerRepository,
     private val documents: LedgerDocuments,
+    private val backups: BackupService,
     private val saved: SavedStateHandle
 ) : ViewModel() {
     private val retryCount = MutableStateFlow(0)
@@ -112,6 +116,9 @@ internal class LedgerViewModel @Inject constructor(
     val messages = notices.receiveAsFlow()
     private val restore = MutableStateFlow<String?>(null)
     val confirming = restore.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    private val owner = MutableStateFlow<String?>(null)
+    /** Who the pending restore file belongs to, when that is another account. */
+    val restoreOwner: StateFlow<String?> = owner.asStateFlow()
     private var lastPosted: LocalDate? = null
     private var posting = false
 
@@ -210,22 +217,28 @@ internal class LedgerViewModel @Inject constructor(
     }
 
     fun export(uri: String, csv: Boolean, currency: String) {
+        if (!csv) {
+            viewModelScope.launch {
+                notices.send(when (val outcome = backups.saveVerified(uri, BackupKind.Backup)) {
+                    is RescueOutcome.Verified -> UiText.Res(R.string.ledger_backup_saved)
+                    is RescueOutcome.Failed -> outcome.reason
+                })
+            }
+            return
+        }
         val data = (state.value as? LedgerState.Ready)?.data ?: return
         viewModelScope.launch {
-            val backup = if (csv) null else repository.backup().getOrNull()
-                ?: return@launch notices.send(UiText.Res(R.string.ledger_error_backup_failed))
-            val result = documents.write(uri, backup, data.ledger.entries, currency)
-            notices.send(when {
-                result.isFailure -> UiText.Res(R.string.ledger_error_write_file)
-                csv -> UiText.Res(R.string.ledger_csv_exported)
-                else -> UiText.Res(R.string.ledger_backup_saved)
-            })
+            val result = documents.write(uri, null, data.ledger.entries, currency)
+            notices.send(if (result.isFailure) UiText.Res(R.string.ledger_error_write_file) else UiText.Res(R.string.ledger_csv_exported))
         }
     }
 
     fun read(uri: String) {
         viewModelScope.launch {
-            documents.read(uri).onSuccess { restore.value = it }
+            documents.read(uri).onSuccess {
+                owner.value = backups.foreignOwner(it)
+                restore.value = it
+            }
                 .onFailure { notices.send(UiText.Res(R.string.ledger_error_invalid_backup)) }
         }
     }
@@ -233,8 +246,11 @@ internal class LedgerViewModel @Inject constructor(
     fun confirmRestore(accept: Boolean) {
         val json = restore.value ?: return
         restore.value = null
+        owner.value = null
         if (accept) viewModelScope.launch {
-            notices.send(if (repository.restore(json).isSuccess) UiText.Res(R.string.ledger_restore_complete) else UiText.Res(R.string.ledger_restore_failed))
+            notices.send(if (backups.restore(json).isSuccess) UiText.Res(R.string.ledger_restore_complete) else UiText.Res(R.string.ledger_restore_failed))
         }
     }
+
+    fun fileName(kind: BackupKind): String = backups.fileName(kind)
 }

@@ -11,7 +11,6 @@
     <string name="signin_error_google_unavailable">Google sign-in is unavailable. Connect to the internet and try again.</string>
     <string name="signin_error_no_account">No Google account found on this device.</string>
     <string name="signin_error_no_internet">No internet connection. Use Passcode login.</string>
-    <string name="signin_error_account_not_linked">This Google account isn\'t linked to WalletIQ</string>
     <string name="signin_error_not_configured">Google sign-in not configured</string>
     <string name="signin_error_interrupted">Sign-in was interrupted. Try again.</string>
     <string name="signin_error_generic">Google sign-in failed. Try again.</string>
@@ -65,11 +64,43 @@
     <string name="signin_error_too_many_attempts">Too many attempts. Wait a moment and try again.</string>
     <string name="signin_error_email_generic">Sign-in failed. Try again.</string>
     <string name="signin_error_email_unavailable">Email sign-in is unavailable</string>
-    <string name="signin_error_email_not_linked">This account isn\'t the one linked to WalletIQ on this device</string>
     <string name="signin_error_email_first">Sign in with your email first to set a passcode</string>
     <string name="signin_error_reset_needs_email">Enter your email above, then tap Forgot password</string>
-    <string name="signin_error_signup_linked">This device is already linked to an account. Sign in with that account.</string>
     <string name="signin_error_biometric_unavailable">Set up a passcode and turn on biometrics in Settings to use this</string>
+
+    <!-- Sign In / Switch account -->
+    <string name="signin_switch_title">Switch account</string>
+    <string name="signin_switch_warning">This device has WalletIQ data for %1$s. Signing in as %2$s erases it from this device.</string>
+    <string name="signin_switch_warning_settings">Save the WalletIQ data for %1$s before you switch. It is erased from this device when the other account signs in.</string>
+    <string name="signin_switch_unknown_account">your previous account</string>
+    <string name="signin_switch_backup_body">Save a backup file first. You can import it later from Settings › Restore JSON backup.</string>
+    <string name="signin_switch_save_backup">Save rescue backup</string>
+    <string name="signin_switch_backup_saving">Saving and checking the backup…</string>
+    <plurals name="backup_rescue_verified">
+        <item quantity="one">Backup saved and checked · %1$d transaction</item>
+        <item quantity="other">Backup saved and checked · %1$d transactions</item>
+    </plurals>
+    <string name="signin_switch_nothing_to_lose">There\'s no data on this device to back up.</string>
+    <string name="signin_switch_already_saved">Your backup was saved before you signed out.</string>
+    <string name="signin_switch_type_erase">Type %1$s to confirm</string>
+    <string name="signin_switch_erase">Erase and continue</string>
+    <string name="signin_switch_erasing">Erasing…</string>
+    <string name="signin_switch_continue">Continue to sign in</string>
+    <string name="signin_switch_next_time">Next time, use Settings › Switch account to save everything first.</string>
+    <string name="signin_switch_notice_sign_in_other">Backup saved. Sign in with the account you want to use.</string>
+    <string name="signin_switch_error_erase">Couldn\'t erase the data. Try again.</string>
+    <string name="signin_switch_owner_pin_label">Enter this device\'s passcode to continue</string>
+    <string name="signin_wipe_pending_title">Finishing the account switch…</string>
+    <string name="signin_wipe_retry">Try again</string>
+    <string name="signin_rebind_title">Welcome back</string>
+    <string name="signin_rebind_message">Your account was re-created. Your data on this device is kept.</string>
+    <string name="signin_rebind_verify_title">Verify your email</string>
+    <string name="signin_rebind_verify_message">This email owns the data on this device. Verify it to keep that data.</string>
+    <string name="signin_rebind_send">Send verification email</string>
+    <string name="signin_rebind_sent">Verification email sent to %1$s</string>
+    <string name="signin_rebind_check">I\'ve verified it</string>
+    <string name="signin_rebind_not_verified">This email isn\'t verified yet. Open the link in the email, then try again.</string>
+    <string name="signin_rebind_use_other">Erase and use this account instead</string>
 
     <!-- Settings / PIN Management -->
     <string name="settings_passcode_set">Passcode set</string>
@@ -98,6 +129,7 @@
     <string name="settings_set_passcode">Set passcode</string>
     <string name="settings_biometric_auth">Biometric authentication</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="settings_switch_account">Switch account</string>
     <string name="settings_dialog_set_passcode">Set passcode</string>
     <string name="settings_dialog_change_pin">Change PIN</string>
     <string name="settings_current_pin">Current PIN</string>
@@ -116,7 +148,6 @@
     <string name="ledger_error_post_recurring">Could not post recurring payments.</string>
     <string name="ledger_error_save_changes">Could not save changes. Please try again.</string>
     <string name="ledger_category_deleted_reminder">Category deleted. Check your location reminders.</string>
-    <string name="ledger_error_backup_failed">Backup failed</string>
     <string name="ledger_error_write_file">Could not write the file.</string>
     <string name="ledger_csv_exported">CSV exported successfully</string>
     <string name="ledger_backup_saved">Backup saved. Keep this unencrypted JSON file private.</string>
@@ -316,6 +347,10 @@
     <string name="ledger_alert_item">%1$s · %2$s of %3$s</string>
     <string name="ledger_view_budgets">View budgets</string>
     <string name="ledger_replace_all_data">Replace all data?</string>
+    <string name="backup_meta_other_account">This backup belongs to %1$s. Import it into your account?</string>
+    <string name="backup_rescue_error_build">Couldn\'t create the backup. Try again.</string>
+    <string name="backup_rescue_error_reread">The saved file couldn\'t be read back. Save it again.</string>
+    <string name="backup_rescue_error_mismatch">The saved file is incomplete. Save it again.</string>
     <string name="ledger_restore_warning">Restoring this backup will erase existing transactions, budgets, recurring rules and custom categories on this phone. This cannot be undone.</string>
     <string name="ledger_restore">Restore</string>
     <string name="ledger_delete_category">Delete category?</string>
@@ -446,6 +481,7 @@
     <!-- Common Actions -->
     <string name="common_save">Save</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_continue">Continue</string>
     <string name="common_edit">Edit</string>
     <string name="common_delete">Delete</string>
     <string name="common_close">Close</string>

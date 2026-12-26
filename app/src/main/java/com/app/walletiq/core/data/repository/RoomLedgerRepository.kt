@@ -178,4 +178,8 @@ internal class RoomLedgerRepository @Inject constructor(
 
     override suspend fun backup() = atomic { store.backup() }
     override suspend fun restore(json: String) = atomic { store.restore(json) }
+
+    override suspend fun counts() = atomic { store.counts() }
+    override suspend fun isEmpty() = atomic { store.isEmpty() }
+    override suspend fun eraseAll() = atomic { store.clearAll() }
 }

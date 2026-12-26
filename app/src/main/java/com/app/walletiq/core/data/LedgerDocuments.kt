@@ -36,7 +36,7 @@ internal class LedgerDocuments @Inject constructor(
 
     suspend fun write(destination: String, backup: String?, entries: List<Entry>, currency: String) = attempt {
         withContext(io) {
-            requireNotNull(context.contentResolver.openOutputStream(Uri.parse(destination)))
+            requireNotNull(context.contentResolver.openOutputStream(Uri.parse(destination), "wt"))
                 .bufferedWriter().use { writer ->
                     if (backup != null) writer.write(backup)
                     else {

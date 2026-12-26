@@ -15,6 +15,8 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextField
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -102,6 +104,8 @@ import com.app.walletiq.feature.transactioneditor.*
 
 internal val LocalSignOut = staticCompositionLocalOf<(() -> Unit)?> { null }
 internal val LocalProfile = staticCompositionLocalOf<GoogleProfile?> { null }
+/** Settings → Switch account; null in previews. */
+internal val LocalSwitchAccount = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /** Everything the sign-in screen can ask for. Defaults keep previews short. */
 internal data class SignInActions(
@@ -119,7 +123,12 @@ internal data class SignInActions(
  val onPasswordConfirmChange: (String) -> Unit = {},
  val onEmailSubmit: () -> Unit = {},
  val onToggleSignUp: () -> Unit = {},
- val onForgotPassword: () -> Unit = {}
+ val onForgotPassword: () -> Unit = {},
+ val onSendVerification: () -> Unit = {},
+ val onCheckVerification: () -> Unit = {},
+ val onSwitchInstead: () -> Unit = {},
+ val onAcknowledgeRebind: () -> Unit = {},
+ val onRetryWipe: () -> Unit = {}
 )
 
 @Composable
@@ -127,11 +136,35 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
                       editor: EditorViewModel, prefs: PreferencesState,
                       suggestion: String?, onSuggestionUsed: () -> Unit) {
  val state by lock.state.collectAsStateWithLifecycle()
+ // Every picker result ends in saveRescue or rescueCancelled, so "Saving" never sticks.
+ val rescueLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+  if (uri == null) lock.rescueCancelled() else lock.saveRescue(uri.toString())
+ }
  if (state.unlocked) {
   val profile = remember(state.unlocked) { lock.profile() }
-  CompositionLocalProvider(LocalSignOut provides lock::signOut, LocalProfile provides profile) {
+  CompositionLocalProvider(
+   LocalSignOut provides lock::signOut,
+   LocalProfile provides profile,
+   LocalSwitchAccount provides lock::beginSwitch
+  ) {
    MainRoute(ledger, editor, prefs, suggestion, onSuggestionUsed)
   }
+  return
+ }
+ val switch = state.switch
+ if (state.mode == SignInMode.SwitchAccount && switch != null) {
+  SwitchAccountScreen(
+   state = switch,
+   message = state.message,
+   actions = SwitchAccountActions(
+    onSaveBackup = { rescueLauncher.launch(lock.startRescue()) },
+    onVerifyPin = lock::verifySwitchPin,
+    onConfirmChange = lock::setSwitchConfirm,
+    onErase = lock::confirmErase,
+    onContinue = lock::continueSwitch,
+    onCancel = lock::cancelSwitch
+   )
+  )
   return
  }
  val biometricsReady = state.configured && prefs.biometrics
@@ -179,7 +212,12 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
    onPasswordConfirmChange = lock::setPasswordConfirm,
    onEmailSubmit = lock::submitEmail,
    onToggleSignUp = lock::toggleSignUp,
-   onForgotPassword = lock::resetPassword
+   onForgotPassword = lock::resetPassword,
+   onSendVerification = lock::sendVerification,
+   onCheckVerification = lock::checkVerification,
+   onSwitchInstead = lock::switchInsteadOfVerify,
+   onAcknowledgeRebind = lock::acknowledgeRebind,
+   onRetryWipe = lock::retryPendingWipe
   )
  )
 }
@@ -196,7 +234,9 @@ internal fun SignInScreen(
  val message = state.message
  val colors = MaterialTheme.colorScheme
 
- BackHandler(enabled = state.mode == SignInMode.Passcode || state.mode == SignInMode.LinkConfirm) { actions.onBack() }
+ BackHandler(
+  enabled = state.mode == SignInMode.Passcode || state.mode == SignInMode.LinkConfirm || state.mode == SignInMode.VerifyEmail
+ ) { actions.onBack() }
  BackHandler(enabled = state.mode == SignInMode.Choice && state.signUp && !state.emailBusy) { actions.onToggleSignUp() }
 
  LightStatusBarIcons()
@@ -228,12 +268,17 @@ internal fun SignInScreen(
      horizontalAlignment = Alignment.CenterHorizontally
     ) {
      when (state.mode) {
-      SignInMode.Choice, SignInMode.PasscodeTip -> {
+      SignInMode.Choice, SignInMode.PasscodeTip, SignInMode.Rebound -> {
        EmailCard(state, actions)
        QuickSignInOptions(state, showBiometrics, actions)
       }
       SignInMode.Passcode -> PasscodeCard(state, configured, pin, confirm, message, showBiometrics, actions)
       SignInMode.LinkConfirm -> LinkConfirmCard(state, pin, message, actions)
+      SignInMode.VerifyEmail -> VerifyEmailCard(state, actions)
+      // No sign-in options: the interrupted erase must finish first.
+      SignInMode.WipePending -> WipePendingCard(state, actions)
+      // SecureApp draws SwitchAccountScreen for this mode.
+      SignInMode.SwitchAccount -> Unit
      }
     }
    }
@@ -250,6 +295,17 @@ internal fun SignInScreen(
    },
    dismissButton = {
     TextButton(onClick = actions.onDismissTip) { Text(stringResource(R.string.signin_not_now)) }
+   }
+  )
+ }
+
+ if (state.mode == SignInMode.Rebound) {
+  AlertDialog(
+   onDismissRequest = {},
+   title = { Text(stringResource(R.string.signin_rebind_title)) },
+   text = { Text(stringResource(R.string.signin_rebind_message)) },
+   confirmButton = {
+    Button(onClick = actions.onAcknowledgeRebind) { Text(stringResource(R.string.common_continue)) }
    }
   )
  }
@@ -432,6 +488,70 @@ private fun LinkConfirmCard(
    onClick = actions.onSubmit
   ) { Text(stringResource(R.string.signin_enter)) }
   TextButton(onClick = actions.onBack) { Text(stringResource(R.string.signin_back)) }
+ }
+}
+
+/** The signed-in email owns this device's data but isn't verified yet. */
+@Composable
+private fun VerifyEmailCard(state: SignInState, actions: SignInActions) {
+ val colors = MaterialTheme.colorScheme
+ Column(
+  Modifier.fillMaxWidth(),
+  verticalArrangement = Arrangement.spacedBy(16.dp),
+  horizontalAlignment = Alignment.CenterHorizontally
+ ) {
+  Text(
+   stringResource(R.string.signin_rebind_verify_title),
+   style = MaterialTheme.typography.headlineSmall,
+   fontWeight = FontWeight.SemiBold
+  )
+  Text(stringResource(R.string.signin_rebind_verify_message), style = MaterialTheme.typography.bodyMedium)
+  state.verifyHint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+  state.message?.let { Text(it.asString(), color = colors.error, style = MaterialTheme.typography.bodyMedium) }
+  state.notice?.let { Text(it.asString(), color = colors.primary, style = MaterialTheme.typography.bodyMedium) }
+  Button(
+   enabled = !state.busy,
+   modifier = Modifier.fillMaxWidth().height(50.dp),
+   shape = RoundedCornerShape(25.dp),
+   onClick = actions.onSendVerification
+  ) { Text(stringResource(R.string.signin_rebind_send)) }
+  OutlinedButton(
+   enabled = !state.busy,
+   modifier = Modifier.fillMaxWidth().height(50.dp),
+   shape = RoundedCornerShape(25.dp),
+   onClick = actions.onCheckVerification
+  ) { Text(stringResource(R.string.signin_rebind_check)) }
+  TextButton(enabled = !state.busy, onClick = actions.onSwitchInstead) {
+   Text(stringResource(R.string.signin_rebind_use_other), color = colors.error)
+  }
+  TextButton(onClick = actions.onBack) { Text(stringResource(R.string.signin_back)) }
+ }
+}
+
+/** An account switch was interrupted mid-erase. Only a retry is offered until the erase finishes. */
+@Composable
+private fun WipePendingCard(state: SignInState, actions: SignInActions) {
+ val colors = MaterialTheme.colorScheme
+ Column(
+  Modifier.fillMaxWidth(),
+  verticalArrangement = Arrangement.spacedBy(16.dp),
+  horizontalAlignment = Alignment.CenterHorizontally
+ ) {
+  Text(
+   stringResource(R.string.signin_wipe_pending_title),
+   style = MaterialTheme.typography.headlineSmall,
+   fontWeight = FontWeight.SemiBold
+  )
+  if (state.busy) {
+   CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+  } else {
+   state.message?.let { Text(it.asString(), color = colors.error, style = MaterialTheme.typography.bodyMedium) }
+   Button(
+    modifier = Modifier.fillMaxWidth().height(50.dp),
+    shape = RoundedCornerShape(25.dp),
+    onClick = actions.onRetryWipe
+   ) { Text(stringResource(R.string.signin_wipe_retry)) }
+  }
  }
 }
 
@@ -767,5 +887,37 @@ private fun SignInScreenLinkConfirmPreview() {
 private fun SignInScreenGoogleOnlyNoPinPreview() {
  WalletIQTheme(palette = ExpensePalette.Emerald) {
   SignInScreen(SignInState(configured = false, mode = SignInMode.Choice, googleAvailable = true, passcodeNeedsGoogle = true), showBiometrics = false, SignInActions())
+ }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, name = "Sign-In - verify email")
+@Composable
+private fun SignInScreenVerifyEmailPreview() {
+ WalletIQTheme(palette = ExpensePalette.Emerald) {
+  SignInScreen(SignInState(configured = true, mode = SignInMode.VerifyEmail, googleAvailable = true, emailAvailable = true, verifyHint = "sa•••@example.com", notice = UiText.Res(R.string.signin_rebind_sent, listOf("sa•••@example.com"))), showBiometrics = false, SignInActions())
+ }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, name = "Sign-In - account re-created")
+@Composable
+private fun SignInScreenReboundPreview() {
+ WalletIQTheme(palette = ExpensePalette.Emerald) {
+  SignInScreen(SignInState(configured = true, mode = SignInMode.Rebound, googleAvailable = true, emailAvailable = true), showBiometrics = false, SignInActions())
+ }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, name = "Sign-In - finishing account switch")
+@Composable
+private fun SignInScreenWipePendingPreview() {
+ WalletIQTheme(palette = ExpensePalette.Emerald) {
+  SignInScreen(SignInState(configured = true, mode = SignInMode.WipePending, busy = true), showBiometrics = false, SignInActions())
+ }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Sign-In - account switch erase failed (dark)")
+@Composable
+private fun SignInScreenWipeFailedPreview() {
+ WalletIQTheme(dark = true, palette = ExpensePalette.Emerald) {
+  SignInScreen(SignInState(configured = true, mode = SignInMode.WipePending, message = UiText.Res(R.string.signin_switch_error_erase)), showBiometrics = false, SignInActions())
  }
 }

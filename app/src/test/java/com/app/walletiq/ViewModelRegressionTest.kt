@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.app.walletiq.core.data.LedgerDocuments
 import com.app.walletiq.core.data.PinStore
 import com.app.walletiq.core.data.repository.attempt
+import com.app.walletiq.core.data.backup.BackupService
 import com.app.walletiq.core.domain.repository.*
 import com.app.walletiq.core.model.Ledger
 import com.app.walletiq.core.ui.UiText
@@ -230,7 +231,7 @@ class ViewModelRegressionTest {
 
     @Test fun settingsNavigationAndBack() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
-        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), SavedStateHandle())
         vm.navigate(2)
         vm.openSettings(3)
         assertTrue(vm.settingsOpen.value)
@@ -245,7 +246,7 @@ class ViewModelRegressionTest {
 
     @Test fun settingsBackFromMainPage() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
-        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), SavedStateHandle())
         vm.openSettings()
         assertTrue(vm.settingsOpen.value)
         vm.back()
@@ -254,7 +255,7 @@ class ViewModelRegressionTest {
 
     @Test fun navigateToTabClosesSettings() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
-        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), SavedStateHandle())
         vm.openSettings()
         assertTrue(vm.settingsOpen.value)
         vm.navigate(4)
@@ -265,11 +266,11 @@ class ViewModelRegressionTest {
     @Test fun settingsStateRestoration() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
         val handle = SavedStateHandle()
-        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), handle)
         vm.openSettings(2)
         vm.navigate(3)
         vm.search("rent")
-        val restored = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
+        val restored = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), handle)
         assertFalse(restored.settingsOpen.value)
         assertEquals(0, restored.page.value)
         assertEquals(3, restored.tab.value)
@@ -278,7 +279,7 @@ class ViewModelRegressionTest {
 
     @Test fun backFromNonHomeTab() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
-        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), SavedStateHandle())
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), SavedStateHandle())
         vm.navigate(2)
         assertEquals(2, vm.tab.value)
         vm.back()
@@ -288,19 +289,33 @@ class ViewModelRegressionTest {
     @Test fun settingsOpenStateRestoration() = runTest {
         every { repo.ledger } returns emptyFlow<Result<Ledger>>()
         val handle = SavedStateHandle()
-        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
+        val vm = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), handle)
         vm.navigate(3)
         vm.openSettings(2)
-        val restored = LedgerViewModel(repo, mockk<LedgerDocuments>(), handle)
+        val restored = LedgerViewModel(repo, mockk<LedgerDocuments>(), mockk<BackupService>(relaxed = true), handle)
         assertTrue(restored.settingsOpen.value)
         assertEquals(2, restored.page.value)
         assertEquals(3, restored.tab.value)
     }
 
+    @Test fun readOfForeignBackupExposesOwner() = runTest {
+        every { repo.ledger } returns emptyFlow<Result<Ledger>>()
+        val documents = mockk<LedgerDocuments>()
+        val backups = mockk<BackupService>(relaxed = true)
+        coEvery { documents.read("content://b") } returns Result.success("{}")
+        coEvery { backups.foreignOwner("{}") } returns "jo•••@gmail.com"
+        val vm = LedgerViewModel(repo, documents, backups, SavedStateHandle())
+        vm.read("content://b")
+        advanceUntilIdle()
+        assertEquals("jo•••@gmail.com", vm.restoreOwner.value)
+        vm.confirmRestore(false)
+        assertNull(vm.restoreOwner.value)
+    }
+
     @Test fun mismatchedPinCannotConfigureLock() {
         val pins = mockk<PinStore>()
         every { pins.configured() } returns false
-        val lock = SignInViewModel(pins, mockk(relaxed = true), mockk(relaxed = true), dispatcher)
+        val lock = SignInViewModel(pins, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), dispatcher)
         lock.enter("1234")
         lock.confirm("4321")
         lock.checkPin()
