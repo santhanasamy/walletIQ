@@ -265,7 +265,7 @@ private fun LedgerCard(
 }
 
 @Composable
-private fun MemberRow(
+internal fun MemberRow(
     member: Member,
     isCurrentUser: Boolean,
     canRemove: Boolean,
@@ -339,7 +339,7 @@ private fun MemberRow(
 }
 
 @Composable
-private fun InvitedMemberRow(
+internal fun InvitedMemberRow(
     email: String,
     role: MemberRole,
     canRemove: Boolean,

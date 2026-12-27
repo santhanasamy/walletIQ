@@ -31,6 +31,8 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.ledgerContentPadding
 import com.app.walletiq.core.ui.components.TransactionRow
+import com.app.walletiq.feature.transactions.components.TransactionFilterChips
+import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
@@ -38,6 +40,8 @@ internal fun TransactionsScreen(
     insets: PaddingValues,
     entries: List<Entry>,
     search: String, onSearch: (String) -> Unit,
+    filter: TxFilter, onFilterChange: (TxFilter) -> Unit, exportEnabled: Boolean,
+    today: LocalDate,
     onExport: () -> Unit,
     onPreview: (Entry) -> Unit,
     onEdit: (Entry) -> Unit,
@@ -61,16 +65,26 @@ internal fun TransactionsScreen(
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
-                TextButton(onClick = onExport) { Text(stringResource(R.string.ledger_export_csv)) }
+                TransactionFilterChips(filter, onFilterChange, today)
+                TextButton(onClick = onExport, enabled = exportEnabled) { Text(stringResource(R.string.ledger_export_csv)) }
             }
         }
         if (matches.isEmpty()) {
             item {
                 val searching = search.isNotBlank()
+                val ranged = !searching && filter.range != TxRange.ALL_TIME
                 EmptyState(
                     glyph = if (searching) AppGlyph.Search else AppGlyph.History,
-                    title = stringResource(if (searching) R.string.ledger_no_matching else R.string.ledger_no_transactions_yet),
-                    message = stringResource(if (searching) R.string.ledger_no_matching_hint else R.string.ledger_no_transactions_yet_hint),
+                    title = stringResource(when {
+                        ranged -> R.string.ledger_no_transactions_in_range
+                        searching -> R.string.ledger_no_matching
+                        else -> R.string.ledger_no_transactions_yet
+                    }),
+                    message = stringResource(when {
+                        ranged -> R.string.ledger_no_transactions_in_range_hint
+                        searching -> R.string.ledger_no_matching_hint
+                        else -> R.string.ledger_no_transactions_yet_hint
+                    }),
                     size = EmptyStateSize.Page
                 )
             }
@@ -103,7 +117,8 @@ private val previewEntries = listOf(
 @Composable
 private fun TransactionsScreenPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
-        TransactionsScreen(PaddingValues(0.dp), previewEntries, search = "", onSearch = {}, onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
+        TransactionsScreen(PaddingValues(0.dp), previewEntries, search = "", onSearch = {},
+            filter = TxFilter(), onFilterChange = {}, exportEnabled = true, today = previewMonth.atDay(26), onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
     }
 }
 
@@ -111,6 +126,17 @@ private fun TransactionsScreenPreview() {
 @Composable
 private fun TransactionsScreenEmptyPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
-        TransactionsScreen(PaddingValues(0.dp), emptyList(), search = "coffee", onSearch = {}, onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
+        TransactionsScreen(PaddingValues(0.dp), emptyList(), search = "coffee", onSearch = {},
+            filter = TxFilter(), onFilterChange = {}, exportEnabled = false, today = previewMonth.atDay(26), onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Transactions empty range")
+@Composable
+private fun TransactionsScreenEmptyRangePreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        TransactionsScreen(PaddingValues(0.dp), emptyList(), search = "", onSearch = {},
+            filter = TxFilter(TxRange.PREVIOUS_MONTH), onFilterChange = {}, exportEnabled = false, today = previewMonth.atDay(26),
+            onExport = {}, onPreview = {}, onEdit = {}, onDelete = {})
     }
 }

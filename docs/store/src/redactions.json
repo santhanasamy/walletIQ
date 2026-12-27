@@ -1,0 +1,5 @@
+[
+  { "file": "../../images/settings.png", "rects": [[328, 694, 422, 44]] },
+  { "file": "../../images/ledger_details.png", "rects": [[518, 682, 472, 50], [225, 983, 472, 47], [225, 1033, 422, 41]] },
+  { "file": "../../images/connected_accounts.png", "rects": [[225, 812, 472, 47], [225, 862, 422, 41]] }
+]

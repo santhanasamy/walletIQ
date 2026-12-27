@@ -25,6 +25,7 @@ import com.app.walletiq.feature.categories.components.CategorySelectors
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.ui.activeCurrency
+import com.app.walletiq.core.ui.amountPrefix
 import java.time.LocalDate
 
 @Composable
@@ -88,6 +89,7 @@ internal fun AmountInput(value: String, onChange: (String) -> Unit, label: Strin
   value,
   onChange,
   label = { Text(label) },
+  prefix = amountPrefix(value)?.let { p -> { Text(p) } },
   modifier = Modifier.fillMaxWidth(),
   singleLine = true,
   keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)

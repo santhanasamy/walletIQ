@@ -1555,8 +1555,9 @@ internal class LedgerStore @Inject constructor(
 
     /**
      * Hard-deletes all data in all tables (account-switch wipe).
-     * Then re-seeds an empty personal ledger so the app doesn't crash.
-     * Also resets active ledger and sync preferences.
+     * Then re-seeds an empty personal ledger so the app doesn't crash,
+     * and resets the active ledger selection to that ledger.
+     * It does not touch sync preferences: sync_enabled and the periodic job stay as they were.
      */
     fun clearAll() {
         val db = writableDatabase
@@ -1584,15 +1585,15 @@ internal class LedgerStore @Inject constructor(
             db.endTransaction()
         }
 
-        // Reset sync preferences (sync_enabled=false) - done outside transaction to avoid SharedPreferences lock
-        // This will be called by AccountDataEraser which also clears sync prefs through SyncController
+        // Sync preferences are not reset here, and AccountDataEraser doesn't reset them either,
+        // so sync stays enabled across the wipe.
     }
 
     // ========== Ledger Management (Phase 2) ==========
 
     /**
-     * Returns all ledgers (not deleted, not archived).
-     * Phase 2: only local ledgers exist. Phase 3+ adds sync.
+     * Returns all ledgers that are not deleted, including archived ones
+     * (callers read [LedgerInfo.archived]). Sorted by type, then name.
      */
     fun allLedgers(): List<com.app.walletiq.core.model.LedgerInfo> {
         return readableDatabase.query(

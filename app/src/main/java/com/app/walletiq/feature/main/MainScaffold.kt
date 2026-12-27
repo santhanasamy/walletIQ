@@ -76,11 +76,9 @@ internal fun MainScaffold(
     onCreateSharedLedger: () -> Unit = {},
     onCreateTrip: () -> Unit = {},
     currentUid: String = "",
-    onEditLedger: (ledgerId: String, name: String, emoji: String) -> Unit = { _, _, _ -> },
-    onAddLedgerMember: (ledgerId: String, email: String, name: String) -> Unit = { _, _, _ -> },
+    onOpenDetails: (com.app.walletiq.core.model.LedgerInfo) -> Unit = {},
     onDeleteLedger: (ledgerId: String) -> Unit = {},
     onLeaveLedger: (ledgerId: String) -> Unit = {},
-    onOpenTripDetails: (ledgerId: String) -> Unit = {},
     content: @Composable (Int, PaddingValues) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -166,11 +164,9 @@ internal fun MainScaffold(
                 onCreateTrip = onCreateTrip,
                 sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 currentUid = currentUid,
-                onEditLedger = onEditLedger,
-                onAddMember = onAddLedgerMember,
+                onOpenDetails = onOpenDetails,
                 onDeleteLedger = onDeleteLedger,
-                onLeaveLedger = onLeaveLedger,
-                onOpenTripDetails = onOpenTripDetails
+                onLeaveLedger = onLeaveLedger
             )
         }
     }

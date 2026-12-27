@@ -41,7 +41,7 @@ internal fun NewTripDialog(
 ) {
     var step by rememberSaveable { mutableStateOf(1) }
     var name by rememberSaveable { mutableStateOf("") }
-    var emoji by rememberSaveable { mutableStateOf("✈️") }
+    var emoji by rememberSaveable { mutableStateOf(randomTripEmoji()) }
     var startDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var endDate by rememberSaveable { mutableStateOf(LocalDate.now().plusDays(7).toString()) }
     var currency by rememberSaveable { mutableStateOf("USD") }

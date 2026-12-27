@@ -72,6 +72,13 @@ import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.ui.components.TransactionRow
 import com.app.walletiq.feature.home.HomeScreen
 import com.app.walletiq.feature.transactions.TransactionsScreen
+import com.app.walletiq.feature.transactions.TxRange
+import com.app.walletiq.feature.transactions.bounds
+import com.app.walletiq.feature.transactions.exportScope
+import com.app.walletiq.feature.transactions.exportSummary
+import com.app.walletiq.feature.transactions.rangeLabel
+import com.app.walletiq.feature.transactions.components.ExportConfirmDialog
+import com.app.walletiq.feature.transactions.components.txRangeChipLabel
 import com.app.walletiq.feature.settings.SettingsScreen
 import com.app.walletiq.feature.settings.SyncOperation
 import com.app.walletiq.feature.main.RescueBackupOutcome
@@ -136,11 +143,17 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val settingsOpen by vm.settingsOpen.collectAsStateWithLifecycle()
  val categoryEditorOpen by vm.categoryEditorOpen.collectAsStateWithLifecycle()
  val tripDetailsOpen by vm.tripDetailsOpen.collectAsStateWithLifecycle()
+ val ledgerDetailsId by vm.ledgerDetailsId.collectAsStateWithLifecycle()
  val selectedDay by vm.day.collectAsStateWithLifecycle()
  val search by vm.query.collectAsStateWithLifecycle()
+ val txFilter by vm.txFilter.collectAsStateWithLifecycle()
+ val today = vm.today()
+ val visibleTx = screen.filtered(txFilter, search, today)
+ var exportConfirmOpen by rememberSaveable { mutableStateOf(false) }
  var alertsVisible by rememberSaveable { mutableStateOf(false) }
  // Phase 2: Ledger switcher
  val ledgers by vm.ledgers.collectAsStateWithLifecycle()
+ val ledgersLoaded by vm.ledgersLoaded.collectAsStateWithLifecycle()
  val activeLedger by vm.activeLedger.collectAsStateWithLifecycle()
  var ledgerSwitcherVisible by rememberSaveable { mutableStateOf(false) }
  // Phase 3: Trip management
@@ -153,7 +166,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val isTrip = activeLedger?.type == com.app.walletiq.core.model.LedgerType.TRIP
  val isTripArchived = activeLedger?.archived == true
  var categoryEditorState by rememberSaveable { mutableStateOf<com.app.walletiq.feature.settings.categories.CategoryEditState?>(null) }
- BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen, onBack = vm::back)
+ BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen || ledgerDetailsId != null, onBack = vm::back)
+ // A ledger deleted or left elsewhere (or by sync) closes its Ledger Details page.
+ LaunchedEffect(ledgerDetailsId, ledgers, ledgersLoaded) {
+  if (com.app.walletiq.feature.ledgers.shouldCloseDetails(ledgerDetailsId, ledgers, ledgersLoaded)) vm.closeLedgerDetails()
+ }
  var deletingRuleId by rememberSaveable { mutableStateOf<String?>(null) }
  var calendarDay by remember { mutableStateOf<LocalDate?>(null) }
  val confirming by vm.confirming.collectAsStateWithLifecycle()
@@ -171,6 +188,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
   uri?.let { vm.export(it.toString(), true, prefs.currency) }
+ }
+ val filteredExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+  uri?.let { vm.exportFiltered(it.toString(), prefs.currency) }
  }
  var pendingDelete by remember { mutableStateOf<Entry?>(null) }
  var previewEntry by remember { mutableStateOf<Entry?>(null) }
@@ -322,7 +342,51 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  CompositionLocalProvider(LocalCategoryIcons provides categoryIcons) {
  val detailsTrip = activeLedger?.takeIf { isTrip }
- if (tripDetailsOpen && detailsTrip != null) {
+ val detailsLedger = com.app.walletiq.feature.ledgers.resolveDetailsLedger(ledgerDetailsId, ledgers)
+ if (detailsLedger != null) {
+  // Full-screen Ledger details (personal or shared) for the ledger picked in the switcher. It does
+  // not switch the active ledger.
+  val ledgerId = detailsLedger.id
+  val showError: (Int) -> Unit = { message -> scope.launch { feedback.showSnackbar(context.getString(message)) } }
+  val leaveDetails: () -> Unit = {
+   if (vm.activeLedgerId.value == ledgerId) {
+    ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+   }
+   vm.retry()
+   vm.closeLedgerDetails()
+  }
+  com.app.walletiq.feature.ledgers.LedgerDetailsScreen(
+   ledger = detailsLedger,
+   currentUserUid = collaborationViewModel.currentUserUid,
+   feedback = feedback,
+   onBack = vm::back,
+   onSave = { name, emoji, onSaved ->
+    collaborationViewModel.editLedger(ledgerId, name, emoji) { result ->
+     result.onSuccess { onSaved(); vm.retry() }.onFailure { showError(R.string.collab_error_edit_failed) }
+    }
+   },
+   onInvite = { email, name ->
+    collaborationViewModel.inviteMember(ledgerId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_invite_failed) }
+    }
+   },
+   onRemoveMember = { memberId ->
+    collaborationViewModel.removeMember(ledgerId, memberId) { result ->
+     result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_remove_failed) }
+    }
+   },
+   onDelete = {
+    collaborationViewModel.deleteLedger(ledgerId) { result ->
+     result.onSuccess { leaveDetails() }.onFailure { showError(R.string.collab_error_delete_failed) }
+    }
+   },
+   onLeave = {
+    collaborationViewModel.leaveLedger(ledgerId) { result ->
+     result.onSuccess { leaveDetails() }.onFailure { showError(R.string.collab_error_leave_failed) }
+    }
+   }
+  )
+ } else if (tripDetailsOpen && detailsTrip != null) {
   // Full-screen Trip details replace the tabs, like Settings. The dialogs below (budget, settle up)
   // render after this branch, so they still show over it.
   val tripId = detailsTrip.id
@@ -340,7 +404,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    summary = tripSummary,
    tripBudget = screen.ledger.tripBudget,
    balances = tripBalances,
-   isOwner = detailsTrip.ownerUid.isBlank() || detailsTrip.ownerUid == uid,
+   isOwner = com.app.walletiq.feature.ledgers.isLedgerOwner(detailsTrip, uid),
    feedback = feedback,
    onBack = vm::back,
    onEditTrip = { name, emoji, start, end, currency ->
@@ -541,22 +605,10 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    }
   },
   currentUid = collaborationViewModel.currentUserUid,
-  onEditLedger = { ledgerId, name, emoji ->
-   collaborationViewModel.editLedger(ledgerId, name, emoji) { result ->
-    result.onSuccess { vm.retry() }
-     .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_edit_failed)) } }
-   }
-  },
-  onAddLedgerMember = { ledgerId, email, name ->
-   collaborationViewModel.inviteMember(ledgerId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
-    result.onSuccess { vm.retry() }
-     .onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_invite_failed)) } }
-   }
-  },
   onDeleteLedger = { ledgerId ->
    collaborationViewModel.deleteLedger(ledgerId) { result ->
     result.onSuccess {
-     if (activeLedger?.id == ledgerId) {
+     if (vm.activeLedgerId.value == ledgerId) {
       ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
      }
      vm.retry()
@@ -566,17 +618,22 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   onLeaveLedger = { ledgerId ->
    collaborationViewModel.leaveLedger(ledgerId) { result ->
     result.onSuccess {
-     if (activeLedger?.id == ledgerId) {
+     if (vm.activeLedgerId.value == ledgerId) {
       ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
      }
      vm.retry()
     }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_leave_failed)) } }
    }
   },
+  // A trip opens Trip details; personal and shared ledgers open Ledger details without switching.
   // Select the trip first; selectLedger() closes details, so openTripDetails() must come after it.
-  onOpenTripDetails = { ledgerId ->
-   vm.selectLedger(ledgerId)
-   vm.openTripDetails()
+  onOpenDetails = { ledger ->
+   if (ledger.type == com.app.walletiq.core.model.LedgerType.TRIP) {
+    vm.selectLedger(ledger.id)
+    vm.openTripDetails()
+   } else {
+    vm.openLedgerDetails(ledger.id)
+   }
   }
  ) { destination, insets ->
   stateHolder.SaveableStateProvider(destination) {
@@ -612,8 +669,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
      )
     }
    }
-   1 -> TransactionsScreen(insets, screen.matches(search), search, vm::search,
-    onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
+   1 -> TransactionsScreen(insets, visibleTx, search, vm::search,
+    filter = txFilter, onFilterChange = vm::setTxFilter, exportEnabled = visibleTx.isNotEmpty(), today = today,
+    onExport = { exportConfirmOpen = true },
     onPreview = { previewEntry = it },
     onEdit = { editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) }, onDelete = { pendingDelete = it },
     splitSummary = splitSummaryFor)
@@ -794,6 +852,23 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   AddCategoryDialog(categories, value, categoryEditor::edit, categoryEditor::close) { categoryEditor.save(categories) }
  }
  // Phase 5: Create shared ledger dialogs
+ if (exportConfirmOpen) {
+  // The chip name, plus its dates when the range has bounds ("This Month (12/01/2026 – 12/31/2026)").
+  val bounds = txFilter.bounds(today)
+  val rangeName = if (txFilter.range == TxRange.CUSTOM && bounds != null) stringResource(R.string.ledger_filter_custom)
+   else txRangeChipLabel(txFilter)
+  val rangeText = bounds?.let { "$rangeName (${rangeLabel(it.start, it.endInclusive, Locale.getDefault())})" } ?: rangeName
+  ExportConfirmDialog(
+   rangeText = rangeText,
+   search = search,
+   summary = exportSummary(visibleTx),
+   onConfirm = {
+    exportConfirmOpen = false
+    filteredExportLauncher.launch(vm.exportFileName(txFilter.exportScope(today)))
+   },
+   onDismiss = { exportConfirmOpen = false }
+  )
+ }
  if (showSyncRequiredDialog) {
   AlertDialog(
    onDismissRequest = { showSyncRequiredDialog = false },

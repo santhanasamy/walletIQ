@@ -57,6 +57,7 @@ import com.app.walletiq.feature.categories.components.CategoryMark
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.ui.activeCurrency
+import com.app.walletiq.core.ui.amountPrefix
 import com.app.walletiq.core.ui.components.BottomAction
 import com.app.walletiq.core.ui.components.BottomActionBar
 import com.app.walletiq.core.model.categoryCatalog
@@ -153,7 +154,7 @@ internal fun EntryDialog(
    ) {
 
     OutlinedTextField(
-     amount, { onEdit(value.copy(amount = it)) }, label = { Text(stringResource(R.string.editor_amount)) }, prefix = { Text(activeCurrency().symbol) },
+     amount, { onEdit(value.copy(amount = it)) }, label = { Text(stringResource(R.string.editor_amount)) }, prefix = amountPrefix(amount)?.let { p -> { Text(p) } },
      modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.headlineMedium,
      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true,
      isError = amount.isNotBlank() && cents == null,

@@ -8,14 +8,29 @@
       "notes": [
         "Costco",
         "Publix",
-        "Walmart",
         "Ross",
-        "TJ Maxx",
+        "Target",
+        "Walmart",
+        "TJ-Max",
         "Indian Groceries",
         "Cherians",
         "Suvidha",
         "Patel Brothers",
         "Other"
+      ],
+      "children": [
+        {
+          "name": "Vegetables",
+          "icon": "salad",
+          "emoji": "🥦",
+          "key": "groceries_vegetables"
+        },
+        {
+          "name": "Other",
+          "icon": "tag",
+          "emoji": "🏷️",
+          "key": "groceries_other"
+        }
       ],
       "key": "groceries"
     },

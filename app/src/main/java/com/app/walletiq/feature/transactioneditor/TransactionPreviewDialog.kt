@@ -29,6 +29,7 @@ import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.ui.signedMoney
 import com.app.walletiq.dollars
 import com.app.walletiq.feature.categories.components.CategoryMark
 import java.time.LocalDate
@@ -47,7 +48,7 @@ internal fun TransactionPreviewDialog(
 ) {
     val colors = MaterialTheme.colorScheme
     val date = LocalDate.parse(entry.date).format(DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.getDefault()))
-    val amount = (if (entry.income) "+" else "−") + dollars(entry.cents)
+    val amount = signedMoney(entry.cents, entry.income)
 
     AlertDialog(
         onDismissRequest = onDismiss,

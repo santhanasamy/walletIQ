@@ -1,0 +1,8 @@
+[
+  { "id": "01_home", "headline": "See your month at a glance", "sub": "Balance, spending and budget progress on one calm home screen.", "source": "../../images/home.png" },
+  { "id": "02_budgets", "headline": "Budgets that keep you on track", "sub": "Set limits per category and see what is left before you spend.", "source": "../../images/budget.png" },
+  { "id": "03_reports", "headline": "Know where your money goes", "sub": "Clear charts break down spending by category and month.", "source": "../../images/reports.png" },
+  { "id": "04_calendar", "headline": "Every day, every expense", "sub": "A calendar view shows what you spent, day by day.", "source": "../../images/calendar_expanded.png" },
+  { "id": "05_trips", "headline": "Split trips, settle up fairly", "sub": "Track shared trip costs, see who owes whom and settle in a tap.", "source": "../../images/trip_home.png" },
+  { "id": "06_shared_sync", "headline": "Share a ledger, sync everywhere", "sub": "Invite family to a shared ledger and stay in sync across devices.", "source": "../../images/switch_ledger.png" }
+]

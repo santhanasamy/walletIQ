@@ -52,9 +52,9 @@ internal class BackupService @Inject constructor(
     private val clock: Clock,
     private val io: CoroutineDispatcher
 ) {
-    fun fileName(kind: BackupKind): String {
+    fun fileName(kind: BackupKind, scope: ExportScope = ExportScope.All): String {
         val format = if (kind == BackupKind.Transactions) null else BackupFormat.CURRENT
-        return BackupFileName.build(kind, identity.fileTag(), "all", LocalDateTime.now(clock), format)
+        return BackupFileName.build(kind, identity.fileTag(), scope, LocalDateTime.now(clock), format)
     }
 
     suspend fun build(kind: BackupKind): Result<BackupDocument> {

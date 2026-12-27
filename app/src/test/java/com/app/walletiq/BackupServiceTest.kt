@@ -7,6 +7,7 @@ import com.app.walletiq.core.data.backup.BackupMeta
 import com.app.walletiq.core.data.backup.BackupPlace
 import com.app.walletiq.core.data.backup.BackupPreferences
 import com.app.walletiq.core.data.backup.BackupService
+import com.app.walletiq.core.data.backup.ExportScope
 import com.app.walletiq.core.data.backup.RescueOutcome
 import com.app.walletiq.core.data.backup.backupJson
 import com.app.walletiq.core.domain.account.AccountIdentity
@@ -19,6 +20,7 @@ import com.app.walletiq.feature.reminders.ReminderRepository
 import io.mockk.*
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -65,6 +67,9 @@ class BackupServiceTest {
 
     @Test fun fileNameUsesIdentityAndClock() =
         assertEquals("walletiq_rescue_santhana-k-4a49ac_all_20261225-2124_f11.json", service.fileName(BackupKind.Rescue))
+
+    @Test fun transactionsFileNameUsesRange() = assertEquals("walletiq_transactions_santhana-k-4a49ac_20261201-20261231_20261225-2124.csv",
+        service.fileName(BackupKind.Transactions, ExportScope.Range(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))))
 
     @Test fun saveVerifiedRereadsTheFile() = runTest {
         val written = slot<String>()

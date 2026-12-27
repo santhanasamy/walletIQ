@@ -45,7 +45,7 @@ class TransactionPreviewDialogTest {
         }
 
         // Verify amount is displayed
-        composeTestRule.onNodeWithText("−$125.80", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("−$ 125.80", substring = true).assertIsDisplayed()
 
         // Verify Edit button exists and can be clicked
         composeTestRule.onNodeWithText("Edit").assertIsDisplayed()

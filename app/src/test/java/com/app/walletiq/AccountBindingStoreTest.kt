@@ -122,4 +122,34 @@ class AccountBindingStoreTest {
         verify { editor.commit() }
         verify(exactly = 0) { editor.apply() }
     }
+
+    private fun storeWith(editor: SharedPreferences.Editor): AccountBindingStore {
+        every { editor.putString(any(), any()) } returns editor
+        every { editor.remove(any()) } returns editor
+        every { editor.commit() } returns true
+        val prefs = mockk<SharedPreferences>()
+        every { prefs.contains(any()) } returns false
+        every { prefs.getString(any(), any()) } answers { secondArg() }
+        every { prefs.edit() } returns editor
+        val context = mockk<Context>()
+        every { context.getSharedPreferences("app_lock", Context.MODE_PRIVATE) } returns prefs
+        return AccountBindingStore(context)
+    }
+
+    @Test
+    fun unbindClearsTermsAcceptance() {
+        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
+        storeWith(editor).unbind()
+
+        verify { editor.remove("terms_accepted_version") }
+        verify { editor.commit() }
+    }
+
+    @Test
+    fun rebindKeepsTermsAcceptance() {
+        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
+        storeWith(editor).rebind("uid-2", AccountBindingStore.PROVIDER_EMAIL, "sam@example.com")
+
+        verify(exactly = 0) { editor.remove("terms_accepted_version") }
+    }
 }

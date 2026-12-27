@@ -80,6 +80,8 @@ internal class AccountBindingStore @Inject constructor(@ApplicationContext conte
             .remove("file_tag")
             .remove("passcode_tip_shown")
             .remove("switch_clearance")
+            // TermsAcceptanceStore's key: a new account accepts the legal documents again.
+            .remove("terms_accepted_version")
             .commit()
     }
 

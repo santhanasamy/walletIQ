@@ -17,7 +17,7 @@
     <string name="signin_error_rebind_failed">Account data migration failed. Please contact support.</string>
     <string name="signin_biometric_subtitle">Use device biometrics</string>
     <string name="signin_biometric_negative">Use PIN</string>
-    <string name="signin_title">Sign in</string>
+    <string name="signin_title">Sign In</string>
     <string name="signin_passcode_login">Passcode login</string>
     <string name="signin_google">Sign in with Google</string>
     <string name="signin_enter_pin">Enter your PIN</string>
@@ -31,13 +31,13 @@
     <string name="signin_skip">Skip</string>
     <string name="signin_back">Back</string>
     <string name="signin_link_google">Enter your passcode to link this account</string>
-    <string name="signin_passcode_tip_title">Set a passcode too?</string>
+    <string name="signin_passcode_tip_title">Set a Passcode Too?</string>
     <string name="signin_passcode_tip_message">Set a passcode too, so you can unlock offline.</string>
     <string name="signin_setup_passcode">Set up passcode</string>
     <string name="signin_not_now">Not now</string>
     <string name="signin_tagline">Your money, on your device</string>
     <string name="signin_welcome_back">Welcome back</string>
-    <string name="signin_create_account_title">Create your account</string>
+    <string name="signin_create_account_title">Create Your Account</string>
     <string name="signin_email_label">Email</string>
     <string name="signin_password_label">Password</string>
     <string name="signin_password_confirm_label">Confirm password</string>
@@ -70,7 +70,7 @@
     <string name="signin_error_biometric_unavailable">Set up a passcode and turn on biometrics in Settings to use this</string>
 
     <!-- Sign In / Switch account -->
-    <string name="signin_switch_title">Switch account</string>
+    <string name="signin_switch_title">Switch Account</string>
     <string name="signin_switch_warning">This device has WalletIQ data for %1$s. Signing in as %2$s erases it from this device.</string>
     <string name="signin_switch_warning_settings">Save the WalletIQ data for %1$s before you switch. It is erased from this device when the other account signs in.</string>
     <string name="signin_switch_unknown_account">your previous account</string>
@@ -91,11 +91,11 @@
     <string name="signin_switch_notice_sign_in_other">Backup saved. Sign in with the account you want to use.</string>
     <string name="signin_switch_error_erase">Couldn\'t erase the data. Try again.</string>
     <string name="signin_switch_owner_pin_label">Enter this device\'s passcode to continue</string>
-    <string name="signin_wipe_pending_title">Finishing the account switch…</string>
+    <string name="signin_wipe_pending_title">Finishing the Account Switch…</string>
     <string name="signin_wipe_retry">Try again</string>
-    <string name="signin_rebind_title">Welcome back</string>
+    <string name="signin_rebind_title">Welcome Back</string>
     <string name="signin_rebind_message">Your account was re-created. Your data on this device is kept.</string>
-    <string name="signin_rebind_verify_title">Verify your email</string>
+    <string name="signin_rebind_verify_title">Verify Your Email</string>
     <string name="signin_rebind_verify_message">This email owns the data on this device. Verify it to keep that data.</string>
     <string name="signin_rebind_send">Send verification email</string>
     <string name="signin_rebind_sent">Verification email sent to %1$s</string>
@@ -108,7 +108,7 @@
     <string name="settings_pin_changed">PIN changed</string>
     <string name="settings_error_pin_mismatch">Current PIN did not match.</string>
     <string name="settings_error_change_pin">Could not change PIN. Please try again.</string>
-    <string name="settings_your_name">Your name</string>
+    <string name="settings_your_name">Your Name</string>
     <string name="settings_profile_add_name">Add your name</string>
     <string name="settings_profile_name_hint">Tap + to set how WalletIQ greets you</string>
     <string name="settings_profile_edit_name">Edit name</string>
@@ -130,6 +130,21 @@
     <string name="settings_set_passcode">Set passcode</string>
     <string name="settings_biometric_auth">Biometric authentication</string>
     <string name="settings_sign_out">Sign out</string>
+    <string name="settings_legal">Legal</string>
+    <string name="settings_demo_data">Load demo data</string>
+    <string name="settings_demo_data_title">Load Demo Data</string>
+    <string name="settings_demo_data_warning">This adds sample transactions, budgets and recurring payments to the current account. With sync on it also creates a shared ledger and a trip.</string>
+    <string name="settings_demo_data_done">Demo data added: %1$d transactions</string>
+    <string name="settings_demo_data_failed">Couldn\'t add demo data</string>
+    <string name="settings_demo_data_load">Load</string>
+    <string name="legal_privacy_title">Privacy Policy</string>
+    <string name="legal_terms_title">Terms &amp; Conditions</string>
+    <string name="legal_load_error">Couldn\'t load this page. Check your connection and try again.</string>
+    <string name="legal_retry">Retry</string>
+    <string name="terms_gate_title">Before You Continue</string>
+    <string name="terms_gate_summary">WalletIQ keeps your finances on this device unless you turn on cloud sync or share a ledger. Please read and accept our terms to continue.</string>
+    <string name="terms_gate_agree">I agree to the Terms &amp; Conditions and Privacy Policy</string>
+    <string name="terms_gate_continue">Continue</string>
     <string name="settings_switch_account">Switch account</string>
     <string name="settings_dialog_set_passcode">Set passcode</string>
     <string name="settings_dialog_change_pin">Change PIN</string>
@@ -166,7 +181,7 @@
     <string name="places_permission_background">Allow background location in Android settings.</string>
     <string name="places_permission_notifications">Enable expense notifications in Android settings.</string>
     <string name="places_permission_tap_save">Tap Save current place to continue.</string>
-    <string name="places_title">Location reminders</string>
+    <string name="places_title">Location Reminders</string>
     <string name="places_description">Save your location while at home. After you leave and return, the app can remind you to log your expenses.</string>
     <string name="places_set_home">Set home location</string>
     <string name="places_home_reminder">Home · Return reminder</string>
@@ -196,7 +211,7 @@
     <string name="category_saved_reminder">Category saved. Check your location reminders.</string>
     <string name="category_theme">Theme</string>
     <string name="category_choose_icon">Choose icon</string>
-    <string name="category_icons_title">Category icons</string>
+    <string name="category_icons_title">Category Icons</string>
     <string name="category_search_icons">Search icons</string>
     <string name="category_search_hint">Search categories</string>
     <string name="category_select">Select category</string>
@@ -236,11 +251,11 @@
     <string name="category_manage_name_locked">Built-in names can\'t be changed</string>
     <string name="category_manage_reset_icon">Reset to default icon</string>
     <string name="category_manage_custom_icons">Custom icons</string>
-    <string name="category_edit_title">Edit category</string>
-    <string name="category_new_title">New category</string>
-    <string name="category_new_subcategory_title">New sub-category</string>
-    <string name="category_edit_income_type_title">Edit income type</string>
-    <string name="category_new_income_type_title">New income type</string>
+    <string name="category_edit_title">Edit Category</string>
+    <string name="category_new_title">New Category</string>
+    <string name="category_new_subcategory_title">New Sub-Category</string>
+    <string name="category_edit_income_type_title">Edit Income Type</string>
+    <string name="category_new_income_type_title">New Income Type</string>
     <string name="category_parent_label">in %1$s</string>
     <string name="category_icons_category_pack">Category icons</string>
     <string name="category_icons_custom_pack">Custom icons</string>
@@ -274,7 +289,7 @@
     <string name="plan_frequency_monthly">Monthly</string>
     <string name="plan_frequency_quarterly">Quarterly</string>
     <string name="plan_frequency_yearly">Yearly</string>
-    <string name="plan_overallocation_title">Over-allocated budget</string>
+    <string name="plan_overallocation_title">Over-Allocated Budget</string>
     <string name="plan_overallocation_message">%1$s will be over-allocated by %2$s. Sub-categories total %3$s and the %1$s budget is %4$s. Save anyway?</string>
     <string name="plan_overallocation_save_anyway">Save anyway</string>
     <string name="plan_overallocation_cancel">Cancel</string>
@@ -295,11 +310,11 @@
     <string name="ledger_add_income">Add income</string>
     <string name="ledger_view_reports">View reports</string>
     <string name="ledger_manage_budgets">Manage budgets</string>
-    <string name="ledger_spending_overview">Spending overview</string>
-    <string name="ledger_recent_transactions">Recent transactions</string>
+    <string name="ledger_spending_overview">Spending Overview</string>
+    <string name="ledger_recent_transactions">Recent Transactions</string>
     <string name="ledger_view_all">View all</string>
     <string name="ledger_no_transactions">No transactions for this month</string>
-    <string name="ledger_budget_progress">Budget progress</string>
+    <string name="ledger_budget_progress">Budget Progress</string>
     <string name="ledger_set_budget_prompt">Set a budget to track spending against your plan.</string>
     <string name="ledger_no_spending">No spending in this period</string>
     <string name="ledger_spending_donut_desc">Spending donut. Select a category below to hear its value.</string>
@@ -313,6 +328,20 @@
     <string name="ledger_transactions_title">Transactions</string>
     <string name="ledger_search_transactions">Search transactions</string>
     <string name="ledger_export_csv">Export transactions to CSV</string>
+    <string name="ledger_filter_this_month">This Month</string>
+    <string name="ledger_filter_previous_month">Previous Month</string>
+    <string name="ledger_filter_all_time">All Time</string>
+    <string name="ledger_filter_custom">Custom Range</string>
+    <string name="ledger_export_confirm_title">Export Transactions</string>
+    <string name="ledger_export_confirm_range">Range: %1$s</string>
+    <plurals name="ledger_export_confirm_count">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <string name="ledger_export_confirm_income">Income: %1$s</string>
+    <string name="ledger_export_confirm_expenses">Expenses: %1$s</string>
+    <string name="ledger_export_confirm_search">Search: “%1$s”</string>
+    <string name="ledger_export_confirm_action">Export</string>
     <string name="ledger_no_transactions_yet">No transactions yet</string>
     <string name="ledger_no_matching">No matching transactions</string>
     <string name="ledger_transaction_options">Options for %1$s transaction</string>
@@ -324,7 +353,7 @@
 
     <!-- Settings Page / Tools -->
     <string name="ledger_settings_title">Settings</string>
-    <string name="ledger_data_management">Data management</string>
+    <string name="ledger_data_management">Data Management</string>
     <string name="ledger_save_backup">Save JSON backup</string>
     <string name="ledger_restore_backup">Restore JSON backup</string>
     <string name="ledger_export_csv_button">Export CSV</string>
@@ -337,11 +366,11 @@
     <string name="ledger_sync_status_offline">Offline</string>
     <string name="ledger_sync_status_error">Sign in again to sync</string>
     <string name="ledger_sync_status_syncing">Syncing…</string>
-    <string name="ledger_sync_merge_title">Data found on this device and in the cloud</string>
+    <string name="ledger_sync_merge_title">Data Found on This Device and in the Cloud</string>
     <string name="ledger_sync_merge_message">This device and the cloud both have WalletIQ data. Choose how to sync them.</string>
     <string name="ledger_sync_merge_both">Merge both (recommended)</string>
     <string name="ledger_sync_use_cloud">Use cloud data</string>
-    <string name="ledger_sync_use_cloud_confirm_title">Replace device data with cloud data?</string>
+    <string name="ledger_sync_use_cloud_confirm_title">Replace Device Data With Cloud Data?</string>
     <string name="ledger_sync_use_cloud_confirm_message">This deletes all data on this device and replaces it with the cloud version. Save a rescue backup first to keep your device data.</string>
     <string name="ledger_sync_rescue_backup">Save rescue backup</string>
     <string name="ledger_sync_skip_backup">Skip backup and replace</string>
@@ -349,8 +378,8 @@
     <string name="ledger_sync_replacing">Replacing device data…</string>
     <string name="ledger_sync_error_resolve">Could not resolve sync conflict. Try again.</string>
     <string name="ledger_preferences">Preferences</string>
-    <string name="ledger_recurring_payments">Recurring payments</string>
-    <string name="ledger_location_reminders">Location reminders</string>
+    <string name="ledger_recurring_payments">Recurring Payments</string>
+    <string name="ledger_location_reminders">Location Reminders</string>
 
     <!-- Category Management -->
     <string name="ledger_categories">Categories</string>
@@ -375,7 +404,7 @@
     <string name="ledger_add_recurring_expense">Add recurring expense</string>
 
     <!-- Dialogs / Alerts -->
-    <string name="ledger_budget_alerts">Budget alerts</string>
+    <string name="ledger_budget_alerts">Budget Alerts</string>
     <string name="ledger_no_alerts">No budget alerts for this month.</string>
     <string name="ledger_alert_item">%1$s · %2$s of %3$s</string>
     <string name="ledger_view_budgets">View budgets</string>
@@ -386,13 +415,13 @@
     <string name="backup_rescue_error_mismatch">The saved file is incomplete. Save it again.</string>
     <string name="ledger_restore_warning">Restoring this backup will erase existing transactions, budgets, recurring rules and custom categories on this phone. This cannot be undone.</string>
     <string name="ledger_restore">Restore</string>
-    <string name="ledger_delete_category">Delete category?</string>
+    <string name="ledger_delete_category">Delete Category?</string>
     <string name="ledger_category_replacement_prompt">Choose a replacement for linked transactions, budgets and recurring schedules. Transactions are kept.</string>
     <string name="ledger_delete_category_confirm">Delete %1$s and its subcategories?</string>
     <string name="ledger_delete_category_simple">Delete %1$s?</string>
     <string name="ledger_create_replacement_first">Create a replacement category before deleting this one.</string>
     <string name="ledger_reassign_and_delete">Reassign and delete</string>
-    <string name="ledger_delete_schedule_title">Delete recurring schedule?</string>
+    <string name="ledger_delete_schedule_title">Delete Recurring Schedule?</string>
     <string name="ledger_delete_schedule_message">Past payments stay in your transactions.</string>
     <string name="ledger_delete_schedule">Delete schedule</string>
     <string name="ledger_add_transaction">Add transaction</string>
@@ -413,6 +442,8 @@
     <string name="ledger_calendar_day_spent">%1$s, %2$s spent</string>
     <string name="ledger_add_expense_date">Add expense for this date</string>
     <string name="ledger_no_transactions_for_date">Nothing on this day</string>
+    <string name="calendar_collapse">Collapse calendar</string>
+    <string name="calendar_expand">Expand calendar</string>
 
     <!-- Transaction Editor Forms -->
     <string name="editor_pick_label">Pick %1$s</string>
@@ -473,12 +504,12 @@
         <item quantity="other">%1$d months</item>
     </plurals>
     <string name="insights_date_range">%1$s to %2$s</string>
-    <string name="insights_category_spending">Category spending</string>
-    <string name="insights_monthly_spending">Monthly spending</string>
-    <string name="insights_income_vs_expenses">Income versus expenses</string>
+    <string name="insights_category_spending">Category Spending</string>
+    <string name="insights_monthly_spending">Monthly Spending</string>
+    <string name="insights_income_vs_expenses">Income versus Expenses</string>
     <string name="insights_income_amount">Income · %1$s</string>
     <string name="insights_expenses_amount">Expenses · %1$s</string>
-    <string name="insights_budget_vs_actual">Budget versus actual</string>
+    <string name="insights_budget_vs_actual">Budget versus Actual</string>
     <string name="insights_budget_comparison_note">Monthly limits are compared with spending across the selected months.</string>
     <string name="insights_no_budgets">No category budgets set</string>
     <string name="insights_spent_vs_budgeted">%1$s spent / %2$s budgeted</string>
@@ -490,7 +521,7 @@
     <string name="insights_next_month">Next month</string>
 
     <!-- Monthly Forecast -->
-    <string name="forecast_monthly_forecast">Monthly forecast</string>
+    <string name="forecast_monthly_forecast">Monthly Forecast</string>
     <string name="forecast_this_month">This month</string>
     <string name="forecast_next_month">Next month</string>
     <string name="forecast_estimated_spending">Estimated spending · %1$s</string>
@@ -533,10 +564,10 @@
     <string name="budget_spent_of_limit">%1$s of %2$s</string>
 
     <!-- Recurring payments full-screen editor -->
-    <string name="recurring_new_expense_title">New recurring expense</string>
-    <string name="recurring_new_income_title">New recurring income</string>
-    <string name="recurring_edit_expense_title">Edit recurring expense</string>
-    <string name="recurring_edit_income_title">Edit recurring income</string>
+    <string name="recurring_new_expense_title">New Recurring Expense</string>
+    <string name="recurring_new_income_title">New Recurring Income</string>
+    <string name="recurring_edit_expense_title">Edit Recurring Expense</string>
+    <string name="recurring_edit_income_title">Edit Recurring Income</string>
     <plurals name="recurring_posted_count">
         <item quantity="one">%1$d payment already posted by this schedule.</item>
         <item quantity="other">%1$d payments already posted by this schedule.</item>
@@ -563,6 +594,8 @@
     <string name="ledger_no_spending_hint">Expenses you record for this period show up here.</string>
     <string name="ledger_no_transactions_yet_hint">Add your first expense or income and it will appear here.</string>
     <string name="ledger_no_matching_hint">Try a different word or clear the search.</string>
+    <string name="ledger_no_transactions_in_range">No transactions in this range</string>
+    <string name="ledger_no_transactions_in_range_hint">Try another range or add a transaction.</string>
     <string name="ledger_no_transactions_for_date_hint">Tap Add expense to record one for this day.</string>
     <string name="places_empty">No place reminders yet</string>
     <string name="places_empty_hint">Save a place and WalletIQ reminds you to log expenses when you get there.</string>
@@ -575,7 +608,7 @@
     <string name="ledger_error_load_message">Something went wrong while reading your records. They are still safe on this device.</string>
     <string name="ledger_error_retry">Try again</string>
     <!-- Phase 2: Ledger switcher -->
-    <string name="ledger_switcher_title">Switch ledger</string>
+    <string name="ledger_switcher_title">Switch Ledger</string>
     <string name="ledger_switcher_subtitle">Choose where new transactions go</string>
     <string name="ledger_switcher_only_you">Only you</string>
     <string name="ledger_switcher_active">Active ledger</string>
@@ -587,12 +620,17 @@
     <string name="ledger_section_shared">Shared</string>
     <string name="ledger_section_trips">Trips</string>
     <string name="ledger_create_shared">New shared ledger</string>
+    <string name="ledger_personal_note">Your private ledger. It can\'t be shared.</string>
+    <string name="ledger_shared_edu_title">Share a Ledger</string>
+    <string name="ledger_shared_edu_body">Share a household ledger with family. Everyone sees and adds transactions. Needs cloud sync.</string>
+    <string name="ledger_trips_edu_title">Track a Trip</string>
+    <string name="ledger_trips_edu_body">A trip is its own ledger with dates, participants, a budget and split expenses. Settle up at the end.</string>
     <!-- Phase 5: Collaboration / Connected accounts -->
-    <string name="collab_title">Connected accounts</string>
+    <string name="collab_title">Connected Accounts</string>
     <string name="collab_no_shared_ledgers">No shared ledgers yet. Create one to collaborate with others.</string>
     <string name="collab_members">Members</string>
     <string name="collab_members_count">members</string>
-    <string name="collab_pending_invites">Pending invites</string>
+    <string name="collab_pending_invites">Pending Invites</string>
     <string name="collab_invite_member">Invite member</string>
     <string name="collab_invite_to">Invite to %1$s</string>
     <string name="collab_invite_title">%1$s invited you to %2$s</string>
@@ -613,17 +651,17 @@
     <string name="collab_you">(You)</string>
     <string name="collab_invited">Invited</string>
     <string name="collab_leave_ledger">Leave ledger</string>
-    <string name="collab_leave_confirm_title">Leave this ledger?</string>
+    <string name="collab_leave_confirm_title">Leave This Ledger?</string>
     <string name="collab_leave_confirm_message">You will no longer have access to %1$s. Local data will be deleted.</string>
     <string name="collab_leave">Leave</string>
     <string name="collab_delete_ledger">Delete ledger</string>
-    <string name="collab_delete_confirm_title">Delete this ledger?</string>
+    <string name="collab_delete_confirm_title">Delete This Ledger?</string>
     <string name="collab_delete_confirm_message">%1$s and all its data will be permanently deleted for all members.</string>
     <string name="collab_delete">Delete</string>
     <string name="collab_rename_ledger">Rename ledger</string>
     <string name="collab_ledger_name">Ledger name</string>
     <string name="collab_rename">Rename</string>
-    <string name="collab_create_ledger_title">New shared ledger</string>
+    <string name="collab_create_ledger_title">New Shared Ledger</string>
     <string name="collab_create_ledger_name">Name</string>
     <string name="collab_create_ledger_emoji">Emoji</string>
     <string name="collab_create">Create</string>
@@ -639,7 +677,7 @@
 
     <!-- Plan 3: Trip Management -->
     <string name="trip_create_new">New trip</string>
-    <string name="trip_create_title">Create a trip</string>
+    <string name="trip_create_title">Create a Trip</string>
     <string name="trip_create_button">Create trip</string>
     <string name="trip_name_label">Trip name</string>
     <string name="trip_name_placeholder">Goa trip, Weekend getaway, etc.</string>
@@ -647,7 +685,7 @@
     <string name="trip_start_date_label">Start date</string>
     <string name="trip_end_date_label">End date</string>
     <string name="trip_currency_label">Currency</string>
-    <string name="trip_add_participants_title">Add participants</string>
+    <string name="trip_add_participants_title">Add Participants</string>
     <string name="trip_add_participants_hint">Invite people by email. You can also add them later from trip details.</string>
     <string name="trip_participant_email_label">Email</string>
     <string name="trip_add_button">Add</string>
@@ -655,8 +693,17 @@
     <string name="trip_participant_name_hint">Shown in splits and balances</string>
     <string name="ledger_menu_options">Options for %1$s</string>
     <string name="ledger_menu_edit">Edit</string>
-    <string name="ledger_menu_add_member">Add member</string>
-    <string name="ledger_edit_title">Edit ledger</string>
+    <string name="ledger_menu_details">Details</string>
+    <!-- Ledger details (personal and shared) -->
+    <string name="ledger_details_title">Ledger Details</string>
+    <string name="ledger_details_section_details">Details</string>
+    <string name="ledger_details_section_manage">Manage Ledger</string>
+    <string name="ledger_details_type_label">Type</string>
+    <string name="ledger_details_type_personal">Personal</string>
+    <string name="ledger_details_type_shared">Shared</string>
+    <string name="ledger_details_owner_label">Owner</string>
+    <string name="ledger_details_edit">Edit ledger</string>
+    <string name="ledger_details_invite">Invite member</string>
     <string name="collab_error_edit_failed">Could not save the ledger</string>
     <string name="trip_remove_button">Remove</string>
     <string name="trip_next_button">Next</string>
@@ -666,11 +713,11 @@
     <string name="trip_balance_owed_to_you">You\'re owed %1$s</string>
     <string name="trip_balance_you_owe">You owe %1$s</string>
     <string name="trip_balance_settled">Settled up</string>
-    <string name="trip_who_owes_whom">Who owes whom</string>
+    <string name="trip_who_owes_whom">Who Owes Whom</string>
     <string name="trip_all_settled">All settled up!</string>
     <string name="trip_balances_title">Balances</string>
     <string name="trip_member_gets_back">Gets back %1$s</string>
-    <string name="trip_settle_up">Settle up</string>
+    <string name="trip_settle_up">Settle Up</string>
     <string name="trip_settle_up_hint">Record a payment between participants to settle debts.</string>
     <string name="trip_settle_from_label">From (who paid)</string>
     <string name="trip_settle_to_label">To (who received)</string>
@@ -680,14 +727,14 @@
     <string name="trip_settle_save">Save settlement</string>
     <string name="trip_transfer_description">%1$s pays %2$s</string>
     <string name="trip_unknown_member">Unknown</string>
-    <string name="trip_reports_by_person_title">Spending by person</string>
+    <string name="trip_reports_by_person_title">Spending by Person</string>
     <string name="trip_reports_spent_share">Share (owed)</string>
     <string name="trip_reports_paid_label">Paid</string>
     <string name="trip_reports_net_label">Net</string>
     <string name="trip_reports_paid_by">Paid by %1$s</string>
     <string name="trip_reports_owes">Owes %1$s</string>
     <string name="trip_reports_balance">Balance: %1$s</string>
-    <string name="trip_budget_title">Trip budget</string>
+    <string name="trip_budget_title">Trip Budget</string>
     <string name="trip_budget_set">Set a trip budget</string>
     <string name="trip_budget_none">No trip budget yet</string>
     <string name="trip_budget_total_label">Total trip budget</string>
@@ -701,10 +748,9 @@
         <item quantity="other">%1$d participants</item>
     </plurals>
     <!-- Trip details -->
-    <string name="trip_details_title">Trip details</string>
-    <string name="trip_details_menu">Trip details</string>
+    <string name="trip_details_title">Trip Details</string>
     <string name="trip_details_open">Open trip details</string>
-    <string name="trip_details_edit">Edit trip</string>
+    <string name="trip_details_edit">Edit Trip</string>
     <string name="trip_details_section_details">Details</string>
     <string name="trip_details_dates_label">Dates</string>
     <string name="trip_details_currency_label">Currency</string>
@@ -727,23 +773,23 @@
     <string name="trip_details_add_participant">Add participant</string>
     <string name="trip_details_participant_options">Options for %1$s</string>
     <string name="trip_details_rename">Rename</string>
-    <string name="trip_details_rename_title">Rename participant</string>
+    <string name="trip_details_rename_title">Rename Participant</string>
     <string name="trip_details_remove">Remove</string>
     <string name="trip_details_remove_title">Remove %1$s?</string>
     <string name="trip_details_remove_message">They will lose access to this trip.</string>
-    <string name="trip_details_section_actions">Manage trip</string>
+    <string name="trip_details_section_actions">Manage Trip</string>
     <string name="trip_details_archive">Archive trip</string>
     <string name="trip_details_unarchive">Unarchive trip</string>
-    <string name="trip_details_archive_title">Archive this trip?</string>
+    <string name="trip_details_archive_title">Archive This Trip?</string>
     <string name="trip_details_archive_message">%1$s becomes read-only. You can unarchive it at any time.</string>
-    <string name="trip_details_unarchive_title">Unarchive this trip?</string>
+    <string name="trip_details_unarchive_title">Unarchive This Trip?</string>
     <string name="trip_details_unarchive_message">%1$s can be edited again.</string>
     <string name="trip_details_archive_confirm">Archive</string>
     <string name="trip_details_unarchive_confirm">Unarchive</string>
     <string name="trip_details_delete">Delete trip</string>
-    <string name="trip_details_delete_title">Delete this trip?</string>
+    <string name="trip_details_delete_title">Delete This Trip?</string>
     <string name="trip_details_leave">Leave trip</string>
-    <string name="trip_details_leave_title">Leave this trip?</string>
+    <string name="trip_details_leave_title">Leave This Trip?</string>
     <string name="trip_details_pick_start">Pick start date</string>
     <string name="trip_details_pick_end">Pick end date</string>
     <string name="trip_details_error_name">Enter a trip name</string>
@@ -805,7 +851,9 @@
     <string name="sync_error_sync_unavailable">Sync is currently unavailable</string>
     <string name="trip_icon_label">Icon</string>
     <string name="trip_icon_pick">Pick trip icon</string>
-    <string name="trip_icon_picker_title">Choose trip icon</string>
+    <string name="trip_icon_picker_title">Choose Trip Icon</string>
     <string name="trip_icon_use_letter">Use first letter</string>
     <string name="trip_icon_picker_close">Close</string>
+    <string name="ledger_icon_pick">Pick ledger icon</string>
+    <string name="ledger_icon_picker_title">Choose Ledger Icon</string>
 </resources>

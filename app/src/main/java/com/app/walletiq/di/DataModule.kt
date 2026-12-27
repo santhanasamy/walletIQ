@@ -16,6 +16,7 @@ import com.app.walletiq.core.sync.fake.FakeSyncAdapter
 import com.app.walletiq.feature.authentication.FirebaseGoogleAuthenticator
 import com.app.walletiq.feature.authentication.GoogleAuthenticator
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,6 +49,9 @@ internal abstract class DataModule {
 
     // Phase 5: Collaboration service
     @Binds @Singleton abstract fun collaboration(impl: com.app.walletiq.core.sync.firestore.FirestoreCollaborationService): com.app.walletiq.core.domain.collab.CollaborationService
+
+    // Demo data: only debug builds bind a seeder (DebugDemoModule), so release gets an empty Optional.
+    @BindsOptionalOf abstract fun demoSeeder(): com.app.walletiq.core.demo.DemoDataSeeder
 
     companion object {
         @Provides @Singleton
