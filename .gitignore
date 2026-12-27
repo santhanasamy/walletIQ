@@ -38,3 +38,5 @@ firebase-distribution-credentials.json
 # Android Profiling
 *.hprof
 /firestore-tests/node_modules/
+
+node_modules/

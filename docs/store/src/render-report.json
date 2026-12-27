@@ -1,0 +1,27 @@
+{
+  "placeholder": false,
+  "headlines": {
+    "01_home": "See your month at a glance",
+    "02_budgets": "Budgets that keep you on track",
+    "03_reports": "Know where your money goes",
+    "04_calendar": "Every day, every expense",
+    "05_trips": "Split trips, settle up fairly",
+    "06_shared_sync": "Share a ledger, sync everywhere"
+  },
+  "headlineLines": {
+    "01_home": 2,
+    "02_budgets": 2,
+    "03_reports": 2,
+    "04_calendar": 2,
+    "05_trips": 2,
+    "06_shared_sync": 2
+  },
+  "screenCrop": {
+    "01_home": 0,
+    "02_budgets": 0,
+    "03_reports": 0,
+    "04_calendar": 0.1,
+    "05_trips": 0,
+    "06_shared_sync": 0
+  }
+}
