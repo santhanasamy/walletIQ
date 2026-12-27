@@ -1,0 +1,109 @@
+/* Shared styles for the WalletIQ store artwork. Offline only: system fonts, no external assets. */
+:root {
+  --primary: #047857;
+  --accent: #34D399;
+  --deep: #0F172A;
+  --light: #F8FAFC;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  /* Opaque page background so screenshots have no transparent pixels. */
+  background: var(--deep);
+}
+
+body {
+  font-family: var(--font);
+  color: #FFFFFF;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.canvas {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 45% at 85% 8%, rgba(52, 211, 153, 0.35), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 10% 100%, rgba(52, 211, 153, 0.22), transparent 70%),
+    linear-gradient(160deg, var(--primary) 0%, #065F46 45%, var(--deep) 100%);
+}
+
+/* ---------- Play screenshot (1080 x 1920) ---------- */
+
+.shot { width: 1080px; height: 1920px; display: flex; flex-direction: column; align-items: center; }
+
+.caption { width: 100%; padding: 120px 90px 0; text-align: center; }
+
+.caption .headline {
+  font-size: 88px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  text-wrap: balance;
+}
+
+.caption .accent-bar {
+  width: 96px; height: 10px; border-radius: 5px;
+  margin: 40px auto 34px;
+  background: var(--accent);
+}
+
+.caption .sub {
+  font-size: 40px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: #D1FAE5;
+  text-wrap: balance;
+}
+
+/* Phone frame: fills the space below the caption and stays fully inside the canvas. */
+.stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding: 70px 0 90px; min-height: 0; }
+
+.phone {
+  height: 100%;
+  aspect-ratio: 9 / 19.5;
+  padding: 18px;
+  border-radius: 84px;
+  background: linear-gradient(145deg, #1E293B, #020617);
+  box-shadow:
+    0 0 0 3px #334155,
+    0 50px 90px rgba(2, 6, 23, 0.55),
+    0 18px 36px rgba(2, 6, 23, 0.35);
+}
+
+.screen {
+  position: relative;
+  width: 100%; height: 100%;
+  border-radius: 66px;
+  overflow: hidden;
+  background: var(--light);
+}
+
+.screen img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+.punch-hole {
+  position: absolute; top: 26px; left: 50%;
+  width: 34px; height: 34px; margin-left: -17px;
+  border-radius: 50%;
+  background: #020617;
+  box-shadow: inset 0 0 0 4px #1E293B;
+  z-index: 2;
+}
+
+/* Placeholder screen shown by render.mjs --placeholder when a source image is missing. */
+.placeholder { width: 100%; height: 100%; background: #E2E8F0; padding: 110px 40px 40px; display: flex; flex-direction: column; gap: 28px; }
+.placeholder .block { background: #CBD5E1; border-radius: 28px; }
+.placeholder .label { color: #64748B; font-size: 30px; font-weight: 600; text-align: center; }
+
+/* ---------- Feature graphic (1024 x 500) ---------- */
+
+.feature { width: 1024px; height: 500px; display: flex; align-items: center; justify-content: center; gap: 56px; }
+
+.feature .mark { width: 220px; height: 220px; border-radius: 52px; background: var(--primary); box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.5), 0 30px 60px rgba(2, 6, 23, 0.5); }
+.feature .mark svg { width: 100%; height: 100%; display: block; }
+
+.feature .name { font-size: 112px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+.feature .name .iq { color: var(--accent); }
+.feature .tagline { margin-top: 22px; font-size: 40px; font-weight: 500; color: #D1FAE5; }

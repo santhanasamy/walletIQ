@@ -1,0 +1,14 @@
+{
+  "name": "walletiq-store-artwork",
+  "private": true,
+  "type": "module",
+  "description": "Renders the WalletIQ Play Store screenshots and feature graphic from HTML templates.",
+  "scripts": {
+    "render": "node render.mjs",
+    "render:placeholder": "node render.mjs --placeholder",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.67.0-alpha-2026-12-17"
+  }
+}

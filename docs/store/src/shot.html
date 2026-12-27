@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WalletIQ store screenshot</title>
+<link rel="stylesheet" href="store.css">
+</head>
+<body>
+<main class="canvas shot">
+  <header class="caption">
+    <h1 class="headline" id="headline"></h1>
+    <div class="accent-bar"></div>
+    <p class="sub" id="sub"></p>
+  </header>
+  <div class="stage">
+    <div class="phone">
+      <div class="screen" id="screen">
+        <div class="punch-hole"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+// ?id=<shot id> picks the entry from shots.json; ?placeholder=1 draws a grey screen instead of the image.
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
+  const shots = await (await fetch('shots.json')).json();
+  const shot = shots.find((s) => s.id === id);
+  if (!shot) throw new Error(`Unknown shot id: ${id}`);
+
+  document.getElementById('headline').textContent = shot.headline;
+  document.getElementById('sub').textContent = shot.sub;
+
+  const screen = document.getElementById('screen');
+  if (params.get('placeholder') === '1') {
+    const ph = document.createElement('div');
+    ph.className = 'placeholder';
+    ph.innerHTML = '<div class="block" style="height:220px"></div>' +
+      '<div class="block" style="height:120px"></div>' +
+      '<div class="block" style="flex:1"></div>' +
+      '<p class="label"></p>';
+    ph.querySelector('.label').textContent = `${shot.id} (placeholder)`;
+    screen.prepend(ph);
+  } else {
+    const img = new Image();
+    img.alt = shot.headline;
+    img.src = shot.source;
+    await img.decode();
+    screen.prepend(img);
+  }
+  await document.fonts.ready;
+  document.body.dataset.ready = 'true';
+})().catch((e) => { document.body.dataset.error = String(e); });
+</script>
+</body>
+</html>
