@@ -35,14 +35,17 @@ class StoreArtworkCapture {
             context.theme
         )
         requireNotNull(drawable) { "ic_launcher drawable not found" }
-        
-        val adaptiveIcon = drawable as AdaptiveIconDrawable
+        require(drawable is AdaptiveIconDrawable) {
+            "ic_launcher must be an AdaptiveIconDrawable (mipmap-anydpi/ic_launcher.xml), got ${drawable.javaClass.name}"
+        }
+
+        val adaptiveIcon = drawable
         val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
         adaptiveIcon.background.setBounds(-128, -128, 640, 640)
         adaptiveIcon.background.draw(canvas)
-        
+
         adaptiveIcon.foreground.setBounds(-128, -128, 640, 640)
         adaptiveIcon.foreground.draw(canvas)
 
@@ -60,7 +63,7 @@ class StoreArtworkCapture {
         requireNotNull(decoded) { "Failed to decode icon_512.png" }
         assertEquals("Width should be 512", 512, decoded.width)
         assertEquals("Height should be 512", 512, decoded.height)
-        
+
         assertEquals("Top-left corner should be opaque", 255, Color.alpha(decoded.getPixel(0, 0)))
         assertEquals("Top-right corner should be opaque", 255, Color.alpha(decoded.getPixel(511, 0)))
         assertEquals("Bottom-left corner should be opaque", 255, Color.alpha(decoded.getPixel(0, 511)))

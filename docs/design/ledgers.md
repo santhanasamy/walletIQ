@@ -93,7 +93,13 @@ flowchart LR
 - **Ledger Details** (full screen, personal or shared): details card, members, manage section.
 - **Connected accounts** (Settings page 5): unchanged; lists ledgers and invites.
 
-![Switch Ledger](../images/switch_ledger.png)
+<img src="../images/switch_ledger.png" alt="Switch Ledger" width="30%">
+
+*Switch Ledger sheet showing Personal, Shared, and Trips sections*
+
+<img src="../images/ledger_details.png" alt="Ledger Details" width="30%">
+
+*Ledger Details screen for a shared ledger with members and management options*
 
 ## LLD
 

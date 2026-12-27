@@ -9,9 +9,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
 /**
- * Says [SafetyAssessment.NothingToLose] only when the wipe would erase nothing: every ledger table is empty,
- * there are no places and the finance preferences are still at their defaults. Anything else, or any
- * failure while checking, asks for a backup.
+ * Says [SafetyAssessment.NothingToLose] only when [LedgerRepository.isEmpty] is true (it checks the active
+ * ledger only: live entries, recurring rules, budgets and custom categories), there are no places and
+ * the finance preferences are still at their defaults. Anything else, or any failure while checking,
+ * asks for a backup.
  */
 internal class BackupDataSafetyGate @Inject constructor(
     private val ledger: LedgerRepository,

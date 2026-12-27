@@ -60,6 +60,8 @@ import com.app.walletiq.core.model.MemberStatus
 import com.app.walletiq.feature.settings.connectedaccounts.InvitedMemberRow
 import com.app.walletiq.feature.settings.connectedaccounts.MemberRow
 import com.app.walletiq.feature.trips.AddParticipantDialog
+import com.app.walletiq.feature.trips.tripDefaultIcon
+import com.app.walletiq.feature.trips.LedgerIconPicker
 
 /** Confirmations the Manage card can ask for. Saved by name so they survive rotation. */
 private enum class LedgerConfirm { Delete, Leave }
@@ -196,18 +198,16 @@ private fun LedgerDetailsCard(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
-                value = emoji,
-                onValueChange = { emoji = it },
-                label = { Text(stringResource(R.string.collab_create_ledger_emoji)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+            LedgerIconPicker(
+                ledgerName = name,
+                emoji = emoji,
+                onEmojiChange = { emoji = it }
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 TextButton(onClick = onCancelEdit) { Text(stringResource(R.string.common_cancel)) }
                 Button(
-                    onClick = { onSave(name.trim(), emoji.trim()) },
-                    enabled = name.isNotBlank() && emoji.isNotBlank()
+                    onClick = { onSave(name.trim(), emoji.trim().ifBlank { tripDefaultIcon(name) }) },
+                    enabled = name.isNotBlank()
                 ) { Text(stringResource(R.string.common_save)) }
             }
         } else {

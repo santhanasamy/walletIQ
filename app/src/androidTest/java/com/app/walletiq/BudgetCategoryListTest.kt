@@ -400,6 +400,8 @@ class BudgetCategoryListTest {
 
         val textLayoutResults = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
         node.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(textLayoutResults)
-        assertFalse(textLayoutResults[0].hasVisualOverflow)
+
+        // The pill text is maxLines = 1 with Ellipsis, so a too-narrow pill shows up as an ellipsized line.
+        assertFalse("\"$ 1,250.00\" should not be ellipsized in the budget pill", textLayoutResults[0].isLineEllipsized(0))
     }
 }

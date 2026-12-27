@@ -63,7 +63,7 @@ body {
 
 .phone {
   height: 100%;
-  aspect-ratio: 9 / 19.5;
+  display: flex;
   padding: 18px;
   border-radius: 84px;
   background: linear-gradient(145deg, #1E293B, #020617);
@@ -75,7 +75,8 @@ body {
 
 .screen {
   position: relative;
-  width: 100%; height: 100%;
+  /* Same 9:16 ratio as the 1080x1920 captures, so the app screen is never cropped. */
+  height: 100%; aspect-ratio: 9 / 16;
   border-radius: 66px;
   overflow: hidden;
   background: var(--light);

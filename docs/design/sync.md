@@ -88,7 +88,13 @@ flowchart LR
 
 - **Settings, Data management:** sync toggle, status (state, last sync, "N changes waiting", raw error text), **Sync now**, the first-sync merge question.
 
-![Settings](../images/settings.png)
+<img src="../images/backup.png" alt="Backup" width="30%">
+
+*Settings data management: last sync time, Sync now, JSON backup and restore, and CSV export*
+
+<img src="../images/connected_accounts.png" alt="Connected accounts" width="30%">
+
+*Connected accounts page showing shared ledgers and invites*
 
 ## LLD
 

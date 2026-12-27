@@ -1,1 +1,4 @@
-Internal test build
+- Trip Management.
+- Ledger support.
+- Real time sync.
+- Multi user support.

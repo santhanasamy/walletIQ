@@ -91,7 +91,21 @@ flowchart LR
 | **Budget** | `feature/budget/BudgetScreen.kt` | Trip budget or the empty state "Set a trip budget". |
 | **Settle up** | `feature/trips/SettleUpDialog.kt` | Pre-filled from the suggested transfers; `LedgerViewModel.saveSettlement` writes a `settlements` row. |
 
-![Trip details](../images/trip_details.png)
+<img src="../images/new_trip.png" alt="New trip" width="30%">
+
+*New trip dialog, first step: trip name, icon, dates and currency*
+
+<img src="../images/trip_home.png" alt="Trip Home" width="30%">
+
+*Trip ledger Home showing balances and who owes whom*
+
+<img src="../images/trip_details.png" alt="Trip details" width="30%">
+
+*Trip details page with the details card, trip summary, per-person paid and share, and the trip budget card*
+
+<img src="../images/settle_up.png" alt="Settle up" width="30%">
+
+*Settle up dialog pre-filled with a suggested transfer*
 
 ## LLD
 

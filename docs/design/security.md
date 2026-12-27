@@ -84,7 +84,13 @@ flowchart LR
 - **Legal document page:** top bar with title and back, the WebView below (never inside `ScreenContent`; the WebView scrolls itself).
 - **Terms acceptance** after sign-in ([auth.md](auth.md#terms-acceptance-gate)).
 
-![Settings](../images/settings.png)
+<img src="../images/settings.png" alt="Settings" width="30%">
+
+*Settings main page with the profile card (email redacted), Appearance and Theme*
+
+<img src="../images/terms_acceptance.png" alt="Terms acceptance" width="30%">
+
+*Terms acceptance gate shown after first sign-in*
 
 ## LLD
 

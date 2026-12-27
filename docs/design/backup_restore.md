@@ -82,7 +82,17 @@ flowchart LR
 - **Settings, Data management:** Backup, Restore (with the foreign-owner warning), Export CSV.
 - **Transactions tab:** range chips (This Month, Previous Month, All Time, Custom Range), **Export** (disabled when nothing matches), export confirm dialog.
 
-![Transactions](../images/transactions.png)
+<img src="../images/transactions.png" alt="Transactions" width="30%">
+
+*Transactions tab with range filter chips*
+
+<img src="../images/export_confirm.png" alt="Export confirm" width="30%">
+
+*CSV export confirmation dialog showing the range and totals*
+
+<img src="../images/backup.png" alt="Backup" width="30%">
+
+*Backup and restore section in Settings*
 
 ## LLD
 

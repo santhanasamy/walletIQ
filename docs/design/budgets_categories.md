@@ -71,7 +71,25 @@ flowchart LR
 
 - **Budget tab**, **Home** budget progress and monthly balance, **Reports** budget versus actual, **Alerts**, **Set budget** dialog, Settings categories and recurring pages.
 
-![Budget](../images/budget.png)
+<img src="../images/add_transaction.png" alt="Add transaction" width="30%">
+
+*New transaction editor with category picker*
+
+<img src="../images/budget.png" alt="Budget" width="30%">
+
+*Budget tab with expandable parent categories and progress bars*
+
+<img src="../images/set_budget.png" alt="Set budget" width="30%">
+
+*Set budget dialog for a category*
+
+<img src="../images/reports.png" alt="Reports" width="30%">
+
+*Reports with the period chips and the Category Spending donut and list*
+
+<img src="../images/recurring.png" alt="Recurring" width="30%">
+
+*Recurring payments list in Settings*
 
 ## LLD
 

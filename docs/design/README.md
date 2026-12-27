@@ -144,7 +144,17 @@ flowchart LR
 
 ### Screens
 
-![Home](../images/home.png)
+<img src="../images/home.png" alt="Home" width="30%">
+
+*Home screen with the available balance, income, expenses, budget remaining and quick actions*
+
+<img src="../images/calendar_expanded.png" alt="Calendar expanded" width="30%">
+
+*Calendar view with daily expense totals*
+
+<img src="../images/calendar_collapsed.png" alt="Calendar collapsed" width="30%">
+
+*Collapsed calendar: one week strip with daily totals and the selected day*
 
 The per-area screens are listed in each topic doc.
 

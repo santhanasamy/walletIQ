@@ -2,6 +2,8 @@ package com.app.walletiq.feature.trips
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,8 +45,55 @@ private val TRAVEL_EMOJI = listOf(
     "✈️", "🏖️", "🏔️", "🚗", "🏕️",
     "🚆", "🚢", "🗺️", "🏙️", "🎒",
     "🍽️", "🎉", "🌴", "🏝️", "⛰️",
-    "🚁", "🛳️", "🌍", "🗼", "🎭"
+    "🚁", "🛳️", "🌍", "🗼", "🎭",
+    "🏰", "🗽", "🎡", "🎢", "⛷️",
+    "🏄", "🤿", "🚴", "🥾", "🧳",
+    "🏨", "🛫", "🚌", "🚙", "🛶",
+    "🌋", "🏜️", "🌅", "🌃", "❄️",
+    "🍷", "🍜", "🎵", "📸", "🕌",
+    "⛩️", "🎿", "🐘", "🦁", "🐠"
 )
+
+/** A random travel emoji, used as the starting icon for a new trip. */
+internal fun randomTripEmoji(): String = TRAVEL_EMOJI.random()
+
+/**
+ * Curated emoji for shared ledger icon selection.
+ */
+private val LEDGER_EMOJI = listOf(
+    "🏠", "👪", "💑", "💼", "🎉",
+    "🛒", "🍽️", "🚗", "🎓", "🐾",
+    "💰", "🏦", "📒", "🎁", "🏥",
+    "🏋️", "🎮", "🌱", "🛠️", "⭐",
+    "🏡", "🏢", "👨‍👩‍👧", "👫", "🧑‍🤝‍🧑",
+    "🍳", "🥗", "☕", "🍕", "🧺",
+    "🚙", "⛽", "🚲", "✈️", "🏖️",
+    "💳", "💵", "🪙", "📈", "🧾",
+    "👶", "🧸", "📚", "🎨", "⚽",
+    "🐶", "🐱", "💡", "🔑", "❤️"
+)
+
+/** A random household emoji, used as the starting icon for a new shared ledger. */
+internal fun randomLedgerEmoji(): String = LEDGER_EMOJI.random()
+
+/**
+ * Shared ledger icon picker: same avatar + emoji grid as [TripIconPicker], with a household emoji set.
+ */
+@Composable
+internal fun LedgerIconPicker(
+    ledgerName: String,
+    emoji: String,
+    onEmojiChange: (String) -> Unit
+) {
+    IconPicker(
+        name = ledgerName,
+        emoji = emoji,
+        options = LEDGER_EMOJI,
+        pickLabel = stringResource(R.string.ledger_icon_pick),
+        dialogTitle = stringResource(R.string.ledger_icon_picker_title),
+        onEmojiChange = onEmojiChange
+    )
+}
 
 /**
  * Derives a default trip icon from the trip name.
@@ -93,8 +142,27 @@ internal fun TripIconPicker(
     emoji: String,
     onEmojiChange: (String) -> Unit
 ) {
+    IconPicker(
+        name = tripName,
+        emoji = emoji,
+        options = TRAVEL_EMOJI,
+        pickLabel = stringResource(R.string.trip_icon_pick),
+        dialogTitle = stringResource(R.string.trip_icon_picker_title),
+        onEmojiChange = onEmojiChange
+    )
+}
+
+@Composable
+private fun IconPicker(
+    name: String,
+    emoji: String,
+    options: List<String>,
+    pickLabel: String,
+    dialogTitle: String,
+    onEmojiChange: (String) -> Unit
+) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    val displayIcon = emoji.ifBlank { tripDefaultIcon(tripName) }
+    val displayIcon = emoji.ifBlank { tripDefaultIcon(name) }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -112,7 +180,7 @@ internal fun TripIconPicker(
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .clickable(
                     role = Role.Button,
-                    onClickLabel = stringResource(R.string.trip_icon_pick)
+                    onClickLabel = pickLabel
                 ) { showPicker = true },
             contentAlignment = Alignment.Center
         ) {
@@ -128,7 +196,9 @@ internal fun TripIconPicker(
     if (showPicker) {
         TripIconPickerDialog(
             currentIcon = displayIcon,
-            defaultIcon = tripDefaultIcon(tripName),
+            defaultIcon = tripDefaultIcon(name),
+            options = options,
+            title = dialogTitle,
             isAutoMode = emoji.isBlank(),
             onDismiss = { showPicker = false },
             onSelect = { selected ->
@@ -153,22 +223,24 @@ internal fun TripIconPicker(
 private fun TripIconPickerDialog(
     currentIcon: String,
     defaultIcon: String,
+    options: List<String>,
+    title: String,
     isAutoMode: Boolean,
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.trip_icon_picker_title)) },
+        title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 FlowRow(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     maxItemsInEachRow = 5
                 ) {
-                    TRAVEL_EMOJI.forEach { emoji ->
+                    options.forEach { emoji ->
                         EmojiOption(
                             emoji = emoji,
                             selected = emoji == currentIcon && !isAutoMode,

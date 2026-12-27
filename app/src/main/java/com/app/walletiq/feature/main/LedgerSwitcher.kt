@@ -42,6 +42,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.app.walletiq.feature.trips.tripDefaultIcon
+import com.app.walletiq.feature.trips.LedgerIconPicker
+import com.app.walletiq.feature.trips.randomLedgerEmoji
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -194,7 +197,7 @@ internal fun LedgerSwitcherContent(
                     val action: @Composable () -> Unit = {
                         CreateAction(
                             label = stringResource(R.string.ledger_create_shared),
-                            glyph = AppGlyph.Person,
+                            glyph = AppGlyph.Add,
                             enabled = syncEnabled,
                             onClick = onCreateSharedLedger,
                             modifier = Modifier.fillMaxWidth()
@@ -220,7 +223,7 @@ internal fun LedgerSwitcherContent(
                     val action: @Composable () -> Unit = {
                         CreateAction(
                             label = stringResource(R.string.trip_create_new),
-                            glyph = AppGlyph.Location,
+                            glyph = AppGlyph.Add,
                             enabled = syncEnabled,
                             onClick = onCreateTrip,
                             modifier = Modifier.fillMaxWidth()
@@ -547,7 +550,7 @@ internal fun CreateSharedLedgerDialog(
     onCreate: (name: String, emoji: String) -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var emoji by rememberSaveable { mutableStateOf("🏠") }
+    var emoji by rememberSaveable { mutableStateOf(randomLedgerEmoji()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -562,19 +565,17 @@ internal fun CreateSharedLedgerDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = emoji,
-                    onValueChange = { emoji = it },
-                    label = { Text(stringResource(R.string.collab_create_ledger_emoji)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                LedgerIconPicker(
+                    ledgerName = name,
+                    emoji = emoji,
+                    onEmojiChange = { emoji = it }
                 )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onCreate(name, emoji) },
-                enabled = name.isNotBlank() && emoji.isNotBlank()
+                onClick = { onCreate(name, emoji.trim().ifBlank { tripDefaultIcon(name) }) },
+                enabled = name.isNotBlank()
             ) {
                 Text(stringResource(R.string.collab_create))
             }

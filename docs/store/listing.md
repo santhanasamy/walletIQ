@@ -2,6 +2,8 @@
 
 This document contains all text and metadata for the WalletIQ listing on Google Play.
 
+> **Placeholder to fill before publishing:** `{{CONTACT_EMAIL}}` (Data Safety and Contact sections) stands for the developer support email. Replace every occurrence before you paste this text into the Play Console; Play rejects a listing without a contact email.
+
 ---
 
 ## Title
@@ -42,10 +44,10 @@ All your transactions, categories, and budgets stay on your device. Turn on clou
 • Budget: set category budgets and get alerts when you're close to the limit
 
 ✓ Shared ledgers and trip splits
-Create a shared ledger for household expenses, or start a trip ledger to split costs fairly among friends. Choose from five split modes (equal, by share, percentage, exact amounts, or custom per person), track who paid what, and settle up with built-in balance calculations.
+Create a shared ledger for household expenses, or start a trip ledger to split costs fairly among friends. Choose from four split modes (equal, exact amounts, percentages or shares), track who paid what, and settle up with built-in balance calculations.
 
 ✓ Smart reminders and recurring payments
-Set up place reminders so the app prompts you to log an expense when you arrive at a saved location (your location never leaves your device). Mark payments as recurring — weekly, monthly, yearly — and WalletIQ tracks them automatically.
+Set up place reminders so the app prompts you to log an expense when you arrive at a saved location (your location never leaves your device). Mark payments as recurring — daily, weekly, monthly, yearly and more — and WalletIQ tracks them automatically.
 
 ✓ Backup and restore
 Export a full JSON backup of your active ledger or a CSV of any date range. Backups are yours to keep and restore whenever you need them.
@@ -69,7 +71,7 @@ Download now and take your first step toward smarter spending.
 ```
 
 **Character limit:** 4000  
-**Current count:** 2495 (verified with `wc -m`)
+**Current count:** 2490 (verified with `wc -m`)
 
 ---
 
@@ -90,7 +92,7 @@ Google Play's Data Safety section requires answers to these questions. The answe
 - **Email address:** Account management. Used for sign-in, verification, password reset, and invitations to shared ledgers and trips.
 - **User IDs:** Account management. Firebase user ID (uid) for authentication and account binding.
 
-**Not shared with third parties.**  
+**Not shared.** Firebase Authentication and Cloud Firestore process this data for WalletIQ as Google service providers, which Play does not count as sharing.  
 **Not sold.**  
 **Encrypted in transit.**  
 **Can be deleted:** Contact {{CONTACT_EMAIL}} to delete your account and all associated data.
@@ -98,9 +100,9 @@ Google Play's Data Safety section requires answers to these questions. The answe
 #### 2. Financial info
 
 **Collected:**
-- **User payment info, purchase history, credit info, or other financial info:** App functionality. Transactions, categories, budgets, ledgers, and trips are stored locally and, when cloud sync or shared ledgers/trips are used, in Cloud Firestore.
+- **Other financial info:** App functionality. Transactions, categories, budgets, ledgers, and trips are stored locally and, when cloud sync or shared ledgers/trips are used, in Cloud Firestore.
 
-**Not shared with third parties.**  
+**Not shared.** Cloud Firestore stores this data for WalletIQ as a Google service provider; members of a shared ledger or trip see it only because the user invited them.  
 **Not sold.**  
 **Encrypted in transit.**  
 **Can be deleted:** Contact {{CONTACT_EMAIL}} to delete your account and all cloud data. Local data is deleted when you uninstall the app or switch accounts.
@@ -108,10 +110,20 @@ Google Play's Data Safety section requires answers to these questions. The answe
 #### 3. App info and performance
 
 **Collected:**
-- **Crash logs:** Analytics. Firebase Crashlytics collects device model, Android version, app version, stack trace, and a Crashlytics installation identifier when the app crashes or hits certain errors.
+- **Crash logs:** Analytics. Firebase Crashlytics collects device model, Android version, app version and stack trace when the app crashes or hits certain errors.
 - **Diagnostics:** Analytics. Similar data collected for non-fatal errors.
 
-**Shared with Firebase (Google):** Crash reports are processed by Google Firebase.  
+**Not shared.** Google Firebase processes crash reports for WalletIQ as a service provider.  
+**Not sold.**  
+**Encrypted in transit.**  
+**Can be deleted:** Contact {{CONTACT_EMAIL}}.
+
+#### 4. Device or other IDs
+
+**Collected:**
+- **Device or other IDs:** App functionality, Analytics. The Crashlytics installation identifier, which groups crash reports from the same app install.
+
+**Not shared.** Google Firebase processes it for WalletIQ as a service provider.  
 **Not sold.**  
 **Encrypted in transit.**  
 **Can be deleted:** Contact {{CONTACT_EMAIL}}.
@@ -128,7 +140,7 @@ Place reminders use precise location, but only on your device. Android notifies 
 
 ## Assets
 
-The following assets are required for the Play Store listing. Screenshots are taken from the WalletIQ app running on a Pixel 6 emulator with demo data seeded.
+The following assets are required for the Play Store listing. Screenshots are taken from the WalletIQ app running on an Android emulator at 1080×1920 with demo data seeded.
 
 | Asset | File | Description / Alt text |
 |---|---|---|
@@ -142,7 +154,7 @@ The following assets are required for the Play Store listing. Screenshots are ta
 | **Feature Graphic** | `feature_graphic_1024x500.png` | WalletIQ brand lockup on gradient background |
 | **Hi-res Icon** | `icon_512.png` | WalletIQ app icon, 512×512 |
 
-**To regenerate assets:** see `docs/store/src/README.md` for instructions on re-rendering the feature graphic and icon from source.
+**To regenerate assets:** `docs/store/src/README.md` explains how to re-render the screenshots and the feature graphic. The 512×512 icon comes from the instrumented test `StoreArtworkCapture.icon512` (`app/src/androidTest/java/com/app/walletiq/StoreArtworkCapture.kt`); run it on the emulator, then pull the file with `adb -s emulator-5554 pull /sdcard/Android/data/com.app.walletiq.dev/files/walletiq_store/icon_512.png docs/store/icon_512.png`.
 
 ---
 

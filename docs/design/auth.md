@@ -87,7 +87,13 @@ A sign-in that unlocks the same account (Unlock, Bind, Rebind) goes straight to 
 - **Switch account** (`SwitchAccountScreen`): from/to hints, safety assessment, passcode step, rescue backup, typed `ERASE`.
 - **Terms acceptance** (`TermsAcceptanceScreen`): title "Before You Continue", summary, links to both documents, agree checkbox, Continue (enabled only when checked), Sign out.
 
-![Sign-in](../images/signin.png)
+<img src="../images/signin.png" alt="Sign-in" width="30%">
+
+*The sign-in screen with the email and password form, Forgot password and Create account*
+
+<img src="../images/terms_acceptance.png" alt="Terms acceptance" width="30%">
+
+*Terms acceptance gate with links to Privacy Policy and Terms & Conditions*
 
 ## LLD
 

@@ -854,4 +854,6 @@
     <string name="trip_icon_picker_title">Choose Trip Icon</string>
     <string name="trip_icon_use_letter">Use first letter</string>
     <string name="trip_icon_picker_close">Close</string>
+    <string name="ledger_icon_pick">Pick ledger icon</string>
+    <string name="ledger_icon_picker_title">Choose Ledger Icon</string>
 </resources>

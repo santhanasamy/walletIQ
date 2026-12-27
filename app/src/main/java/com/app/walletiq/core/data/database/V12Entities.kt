@@ -57,7 +57,7 @@ internal data class MemberRow(
 )
 internal data class CategoryRow(
     @ColumnInfo(name = "ledger_id") val ledgerId: String,
-    val id: String,                                           // b_<key> for built-ins, UUID for custom
+    val id: String,                                           // b:<key> for built-ins, UUID for custom
     @ColumnInfo(name = "parent_id", defaultValue = "NULL") val parentId: String?,
     val name: String,
     @ColumnInfo(defaultValue = "'🏷️'") val icon: String,
@@ -94,7 +94,7 @@ internal data class EntryRow(
     @ColumnInfo(name = "recurring_id", defaultValue = "NULL") val recurringId: String?,
     @ColumnInfo(name = "occurrence_date", defaultValue = "NULL") val occurrenceDate: String?,
     @ColumnInfo(name = "paid_by_member_id", defaultValue = "NULL") val paidByMemberId: String?,
-    @ColumnInfo(name = "split_mode", defaultValue = "'NONE'") val splitMode: String, // NONE, EQUAL, CUSTOM
+    @ColumnInfo(name = "split_mode", defaultValue = "'NONE'") val splitMode: String, // SplitMode name: NONE, EQUAL, EXACT, PERCENT, SHARES
     // Sync columns
     @ColumnInfo(name = "created_at", defaultValue = "0") val createdAt: Long,
     @ColumnInfo(name = "updated_at", defaultValue = "0") val updatedAt: Long,
