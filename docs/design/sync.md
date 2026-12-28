@@ -293,6 +293,7 @@ Every `SyncTable.apply` uses the same rule:
 - **Whole-row replace** (`INSERT ... CONFLICT_REPLACE`). No field-level merge. `local_rev` falls back to 0.
 - **Entries:** the entry's splits are deleted and re-inserted from the payload, so an entry and its splits always change together.
 - **Categories:** before LWW, `CategoriesTable.apply` looks for a live row in the same ledger with the same parent and `lower(name)` but a different id. The kept row is the built-in (`b:`) if there is one, otherwise the smaller id. Entries, rules and budgets pointing at the loser are re-pointed (marked dirty), and the loser is tombstoned and marked dirty, so all devices converge.
+- **Reset Data tombstones:** Soft reset and the Personal **Empty** action ([data_reset.md](data_reset.md)) write ordinary tombstones (`deleted = 1`, `dirty = 1`, `updated_at = now`, `updated_by = uid`, `local_rev + 1`). They push and win LWW exactly like a user delete; there is no special reset path in the engine. Hard reset **Delete** and **Leave** go through `CollaborationService` instead (online-only).
 - **Clock dependence:** `updated_at` is the device clock. A device whose clock runs ahead wins every conflict. **Plan vs code:** the plan named a hybrid logical clock as the upgrade path; not built.
 
 ### Triggers and timing

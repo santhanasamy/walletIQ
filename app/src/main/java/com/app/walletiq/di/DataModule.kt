@@ -53,6 +53,12 @@ internal abstract class DataModule {
     // Demo data: only debug builds bind a seeder (DebugDemoModule), so release gets an empty Optional.
     @BindsOptionalOf abstract fun demoSeeder(): com.app.walletiq.core.demo.DemoDataSeeder
 
+    // Feature toggles
+    @Binds @Singleton abstract fun featureToggles(impl: com.app.walletiq.core.featuretoggle.LocalFeatureToggles): com.app.walletiq.core.featuretoggle.FeatureToggles
+
+    // Reset data service
+    @Binds @Singleton abstract fun resetService(impl: com.app.walletiq.core.datareset.LocalDataResetService): com.app.walletiq.core.datareset.DataResetService
+
     companion object {
         @Provides @Singleton
         fun database(@ApplicationContext context: Context): ExpenseDatabase =
@@ -67,5 +73,18 @@ internal abstract class DataModule {
 
         @Provides @Singleton
         fun preferences(@ApplicationContext context: Context): DataStore<Preferences> = context.charts
+
+        @Provides @Singleton
+        fun featureToggles(@ApplicationContext context: Context): com.app.walletiq.core.featuretoggle.LocalFeatureToggles {
+            val json: () -> String? = {
+                try {
+                    context.assets.open("feature_toggles.json").bufferedReader().use { it.readText() }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            val prefs = context.getSharedPreferences("feature_toggles", Context.MODE_PRIVATE)
+            return com.app.walletiq.core.featuretoggle.LocalFeatureToggles(json, prefs)
+        }
     }
 }

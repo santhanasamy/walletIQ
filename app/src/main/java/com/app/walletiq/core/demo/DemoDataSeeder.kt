@@ -11,4 +11,10 @@ internal interface DemoDataSeeder {
      * @return the number of entries written
      */
     suspend fun seed(includeCollaboration: Boolean): Result<Int>
+
+    /**
+     * True when demo data from an earlier load is still on the device, so loading again would
+     * duplicate it. Deleted (tombstoned) rows don't count; rows synced in from another device do.
+     */
+    suspend fun isLoaded(): Boolean
 }

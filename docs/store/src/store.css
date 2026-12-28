@@ -58,12 +58,13 @@ body {
   text-wrap: balance;
 }
 
-/* Phone frame: fills the space below the caption and stays fully inside the canvas. */
-.stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding: 70px 0 90px; min-height: 0; }
+/* Phone frame: fixed width under the caption. It is taller than the space left, so its bottom
+   runs off the canvas (.canvas hides the overflow), like a current 9:20 phone. */
+.stage { flex: none; width: 100%; display: flex; justify-content: center; padding-top: 70px; }
 
 .phone {
-  height: 100%;
-  display: flex;
+  flex: none;
+  width: 760px;
   padding: 18px;
   border-radius: 84px;
   background: linear-gradient(145deg, #1E293B, #020617);
@@ -75,8 +76,9 @@ body {
 
 .screen {
   position: relative;
-  /* Same 9:16 ratio as the 1080x1920 captures, so the app screen is never cropped. */
-  height: 100%; aspect-ratio: 9 / 16;
+  /* shot.html sets aspect-ratio from the image's natural size, so the app screen is never cropped
+     inside the frame. 9:20 is the default for the placeholder. */
+  width: 100%; aspect-ratio: 9 / 20;
   border-radius: 66px;
   overflow: hidden;
   background: var(--light);

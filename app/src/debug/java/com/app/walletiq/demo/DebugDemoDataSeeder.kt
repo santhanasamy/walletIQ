@@ -46,6 +46,34 @@ internal class DebugDemoDataSeeder @Inject constructor(
         }
     }
 
+    /**
+     * Demo data is month-relative, so dates can't identify it. Instead it counts as loaded when the
+     * demo shared ledger or trip exists, or when at least half of the demo personal transactions
+     * (matched on category, amount, note and type, ignoring the date) are in the personal ledger.
+     * The ledger reads skip deleted rows, so demo data the user deleted doesn't count.
+     */
+    override suspend fun isLoaded(): Boolean = withContext(io) {
+        val ledgers = repository.ledgers.first().getOrThrow()
+        val hasDemoLedger = ledgers.any {
+            (it.type == LedgerType.SHARED && it.name == DEMO_SHARED_NAME) ||
+                (it.type == LedgerType.TRIP && it.name == DEMO_TRIP_NAME)
+        }
+        if (hasDemoLedger) return@withContext true
+        val personal = ledgers.firstOrNull { it.type == LedgerType.PERSONAL } ?: return@withContext false
+        val original = repository.activeLedgerId.value
+        val entries = try {
+            repository.selectLedger(personal.id).getOrThrow()
+            repository.ledger.first().getOrThrow().entries
+        } finally {
+            repository.selectLedger(original)
+        }
+        val present = entries.map { DemoKey(it.category, it.cents, it.note, it.income) }.toSet()
+        val demoKeys = demoPersonal(LocalDate.now(clock)).entries.map { DemoKey(it.category, it.cents, it.note, it.income) }.toSet()
+        demoKeys.count { it in present } * 2 >= demoKeys.size
+    }
+
+    private data class DemoKey(val category: String, val cents: Long, val note: String, val income: Boolean)
+
     private suspend fun seedPersonal(today: LocalDate): Int {
         val personal = repository.ledgers.first().getOrThrow().first { it.type == LedgerType.PERSONAL }
         repository.selectLedger(personal.id).getOrThrow()

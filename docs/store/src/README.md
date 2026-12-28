@@ -42,19 +42,23 @@ node check.mjs --allow-placeholder  # accept a --placeholder render (layout prev
 node redact.mjs
 ```
 
-`redact.mjs` reads `redactions.json`, a list of `{ "file": "<path from this folder>", "rects": [[x, y, w, h], …] }`, and paints an opaque, hard-edged rounded bar in `#E2E8F0` over each rect, with no substitute text. It decodes and paints in a Chromium canvas, then writes the file back as a 1080×1920 24-bit PNG. Running it again produces byte-identical files. After a recapture, find the new text positions, update `redactions.json`, run it, and view each image to confirm nothing private is left.
+`redact.mjs` reads `redactions.json`, a list of `{ "file": "<path from this folder>", "rects": [[x, y, w, h], …] }`, and paints an opaque, hard-edged rounded bar in `#E2E8F0` over each rect, with no substitute text. It decodes and paints in a Chromium canvas, then writes the file back at its own size as a 24-bit PNG. Each file must be portrait, 1080 px wide and 1.7 to 2.3 times as tall as it is wide (the same rule as `capture.sh shot`), or it stops with an error. Running it again produces byte-identical files. After a recapture, find the new text positions, update `redactions.json`, run it, and view each image to confirm nothing private is left.
 
 ## Capturing app screenshots
 
 `capture.sh` drives the emulator (`ANDROID_SERIAL`, default `emulator-5554`):
 
 ```bash
-./capture.sh start        # saves the nav overlay and sysui_demo_allowed, then 1080x1920 + demo status bar
-./capture.sh shot home    # docs/images/home.png; fails (and deletes it) unless it is 1080x1920
-./capture.sh end          # restores the saved settings and the real screen size
+./capture.sh start        # saves the nav overlay and sysui_demo_allowed, then gesture nav + demo status bar
+./capture.sh shot home    # docs/images/home.png; fails (and deletes it) unless it is 1080 wide, 1.7-2.3x as tall
+./capture.sh end          # restores the saved settings and runs wm size reset
 ```
 
-If `start` fails or is interrupted, it runs `end` and exits 1.
+`start` keeps the phone's native screen size (for example 1080×2400), so the app isn't distorted on the device. If `start` fails or is interrupted, it runs `end` and exits 1.
+
+## Phone frame
+
+`shot.html` sets the screen's `aspect-ratio` from the image's natural size, so the app screen is never cropped inside the frame (`screenCrop` in the report stays 0, and `check.mjs` fails above 1%). The placeholder uses 9:20. The frame has a fixed width of 760 px and sits under the caption. A 9:20 capture makes it taller than the space left, so its bottom runs off the 1080×1920 card, like a current phone. The output size doesn't change.
 
 ## Browser
 
@@ -82,6 +86,6 @@ Each entry is one Play screenshot, in listing order:
 - `id`: output file name (`../screenshots/<id>.png`).
 - `headline`: big caption; must wrap to 2 lines or fewer (`check.mjs` fails otherwise).
 - `sub`: one short sub-line under the headline.
-- `source`: raw device screenshot, relative to this folder (normally `docs/images/`). Portrait phone captures fit best; the image is cropped from the top to fill the frame.
+- `source`: raw device screenshot, relative to this folder (normally `docs/images/`). Use a portrait capture 1080 px wide (9:16 to about 9:20). The frame takes the image's ratio, so nothing is cropped, but the bottom of a tall capture runs off the card.
 
 Colours, frame size and type sizes live in `store.css`.

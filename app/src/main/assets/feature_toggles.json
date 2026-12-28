@@ -1,0 +1,10 @@
+{
+  "toggles": [
+    {
+      "key": "ledger_switcher_fullscreen_v1",
+      "default": false,
+      "title": "Full-screen ledger switcher (V1)",
+      "description": "Open Switch Ledger as a full-screen page with ledger details and a ledger-type guide."
+    }
+  ]
+}

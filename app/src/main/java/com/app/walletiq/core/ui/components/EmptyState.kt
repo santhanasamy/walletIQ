@@ -119,7 +119,7 @@ internal fun EmptyState(
 private fun EmptyStatePagePreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         EmptyState(
-            glyph = AppGlyph.Calendar,
+            glyph = AppGlyph.Repeat,
             title = stringResource(R.string.recurring_expense_empty),
             message = stringResource(R.string.recurring_expense_empty_hint),
             size = EmptyStateSize.Page,

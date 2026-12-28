@@ -371,7 +371,7 @@ private fun ActionWithHint(syncEnabled: Boolean, action: @Composable () -> Unit)
 }
 
 @Composable
-private fun LedgerActionDialogs(
+internal fun LedgerActionDialogs(
     deleting: LedgerInfo?,
     leaving: LedgerInfo?,
     onClose: () -> Unit,
@@ -532,7 +532,7 @@ private fun LedgerRow(
 }
 
 @Composable
-private fun LedgerMenuItem(label: Int, glyph: AppGlyph, destructive: Boolean = false, onClick: () -> Unit) {
+internal fun LedgerMenuItem(label: Int, glyph: AppGlyph, destructive: Boolean = false, onClick: () -> Unit) {
     val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     DropdownMenuItem(
         text = { Text(stringResource(label), color = color) },

@@ -358,4 +358,53 @@ internal class RoomLedgerRepository @Inject constructor(
     override suspend fun tripPaidByPerson(): Result<Map<String, Long>> = atomic {
         store.tripPaidByPerson()
     }
+
+    // Reset Data support
+    override suspend fun countSoftReset(
+        ledgerId: String,
+        scope: com.app.walletiq.core.datareset.PersonScope,
+        memberIds: Set<String>,
+        uids: Set<String>
+    ): Result<com.app.walletiq.core.datareset.ResetCount> = atomic {
+        val ledger = store.getLedgerInfo(ledgerId)
+        val (entries, settlements) = store.countSoftReset(ledgerId, scope, memberIds, uids)
+        com.app.walletiq.core.datareset.ResetCount(
+            ledgerName = ledger.name,
+            people = emptyList(), // Filled by service
+            entries = entries,
+            settlements = settlements
+        )
+    }
+
+    override suspend fun tombstoneTransactions(
+        ledgerId: String,
+        scope: com.app.walletiq.core.datareset.PersonScope,
+        memberIds: Set<String>,
+        uids: Set<String>
+    ): Result<com.app.walletiq.core.datareset.ResetCount> = atomic {
+        val ledger = store.getLedgerInfo(ledgerId)
+        val (entries, settlements) = store.tombstoneTransactions(ledgerId, scope, memberIds, uids)
+        com.app.walletiq.core.datareset.ResetCount(
+            ledgerName = ledger.name,
+            people = emptyList(),
+            entries = entries,
+            settlements = settlements
+        )
+    }
+
+    override suspend fun emptyLedger(ledgerId: String): Result<com.app.walletiq.core.datareset.ResetCount> = atomic {
+        val ledger = store.getLedgerInfo(ledgerId)
+        val (entries, settlements) = store.emptyLedger(ledgerId)
+        com.app.walletiq.core.datareset.ResetCount(
+            ledgerName = ledger.name,
+            people = emptyList(),
+            entries = entries,
+            settlements = settlements,
+            action = com.app.walletiq.core.datareset.HardAction.EMPTY
+        )
+    }
+
+    override suspend fun hasUnsyncedChanges(ledgerId: String): Result<Boolean> = atomic {
+        store.hasUnsyncedChanges(ledgerId)
+    }
 }

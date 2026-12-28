@@ -1,5 +1,6 @@
 ﻿package com.app.walletiq.feature.settings
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -18,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,7 +48,7 @@ import com.app.walletiq.feature.settings.recurring.RecurringPaymentsScreen
 import com.app.walletiq.feature.settings.reminders.LocationRemindersScreen
 import com.app.walletiq.feature.settings.sections.AppearanceSection
 import com.app.walletiq.feature.settings.sections.DataManagementSection
-import com.app.walletiq.feature.settings.sections.DemoDataSection
+import com.app.walletiq.feature.settings.sections.DeveloperSettingsSection
 import com.app.walletiq.feature.settings.sections.LegalSection
 import com.app.walletiq.feature.settings.sections.PreferencesSection
 import com.app.walletiq.feature.settings.sections.ProfileSection
@@ -62,6 +65,8 @@ private const val PAGE_PRIVACY = 6
 private const val PAGE_TERMS = 7
 /** Couldn't sync page; MainRoute builds its list only while this page is open. */
 internal const val PAGE_SYNC_ISSUES = 8
+private const val PAGE_APP_TOGGLES = 9
+private const val PAGE_RESET = 10
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,7 +114,10 @@ internal fun SettingsScreen(
     onRetryIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit = {},
     onRetryAllIssues: () -> Unit = {},
     onDiscardIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit = {},
-    onDiscardAllIssues: (ledgerId: String) -> Unit = {}
+    onDiscardAllIssues: (ledgerId: String) -> Unit = {},
+    // Reset page rescue backup
+    onRescueBackup: () -> Unit = {},
+    activeLedgerName: String
 ) {
     // 0 = recurring expenses, 1 = recurring income; drives both the tabs and the add button.
     // Declared before the editor early-returns so the tab survives opening and closing an editor.
@@ -178,6 +186,58 @@ internal fun SettingsScreen(
         )
         return
     }
+    // Reset Data is its own full-screen Scaffold with LazyColumn; render it before the Settings Scaffold
+    if (page == PAGE_RESET) {
+        val vm: com.app.walletiq.feature.settings.reset.DataResetViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+        val state = vm.state.collectAsStateWithLifecycle().value
+
+        // Refresh on entry
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            vm.refresh()
+        }
+
+        com.app.walletiq.feature.settings.reset.ResetDataScreen(
+            state = state,
+            onSoftScope = vm::onSoftScope,
+            onTogglePerson = vm::onTogglePerson,
+            onSoftReset = vm::onSoftReset,
+            onToggleHard = vm::onToggleHard,
+            onSelectAllHard = vm::onSelectAllHard,
+            onHardReset = vm::onHardReset,
+            onBack = { onPage(PAGE_MAIN) }
+        )
+
+        // Show dialogs
+        state.warning?.let { counts ->
+            com.app.walletiq.feature.settings.reset.ResetWarningDialog(
+                counts = counts,
+                hard = state.warningKind == com.app.walletiq.core.datareset.ResetKind.HARD,
+                activeLedgerName = activeLedgerName,
+                onBackupFirst = onRescueBackup,
+                onConfirm = {
+                    if (state.warningKind == com.app.walletiq.core.datareset.ResetKind.HARD) {
+                        vm.onConfirmHard()
+                    } else {
+                        vm.onConfirmSoft()
+                    }
+                },
+                onDismiss = vm::dismissWarning
+            )
+        }
+
+        state.busy?.let { progress ->
+            com.app.walletiq.feature.settings.reset.ResetProgressDialog(progress)
+        }
+
+        state.results?.let { results ->
+            com.app.walletiq.feature.settings.reset.ResetResultDialog(
+                results = results,
+                onDismiss = vm::dismissResults
+            )
+        }
+
+        return
+    }
     val colors = MaterialTheme.colorScheme
     Scaffold(
         containerColor = colors.background,
@@ -210,6 +270,8 @@ internal fun SettingsScreen(
                         PAGE_REMINDERS -> R.string.ledger_location_reminders
                         PAGE_CONNECTED_ACCOUNTS -> R.string.collab_title
                         PAGE_SYNC_ISSUES -> R.string.sync_issues_title
+                        PAGE_APP_TOGGLES -> R.string.settings_app_toggles
+                        PAGE_RESET -> R.string.reset_data_title
                         else -> R.string.ledger_settings_title
                     }
                     TopBarTitle(stringResource(title))
@@ -318,6 +380,20 @@ private fun SettingsContent(
     onDiscardAllIssues: (ledgerId: String) -> Unit,
     feedback: SnackbarHostState
 ) {
+    // PAGE_APP_TOGGLES has fillMaxSize LazyColumn, render it outside ScreenContent like PAGE_RESET
+    if (page == PAGE_APP_TOGGLES) {
+        val vm: com.app.walletiq.feature.settings.apptoggles.FeatureTogglesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+        val toggles = vm.toggles.collectAsStateWithLifecycle().value
+        Box(Modifier.padding(insets)) {
+            com.app.walletiq.feature.settings.apptoggles.AppTogglesScreen(
+                toggles = toggles,
+                onToggle = vm::set,
+                onResetAll = vm::resetAll
+            )
+        }
+        return
+    }
+
     ScreenContent(insets, bottomSpacing = 16.dp) {
         when (page) {
             PAGE_CATEGORIES -> ManageCategoriesScreen(
@@ -368,10 +444,14 @@ private fun SettingsContent(
                         onConnectedAccounts = { onPage(PAGE_CONNECTED_ACCOUNTS) }
                     )
                 }
-                DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow, onSyncIssues = { onPage(PAGE_SYNC_ISSUES) })
+                DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow, onSyncIssues = { onPage(PAGE_SYNC_ISSUES) }, onReset = { onPage(PAGE_RESET) })
                 SecuritySection()
                 LegalSection(onPrivacy = { onPage(PAGE_PRIVACY) }, onTerms = { onPage(PAGE_TERMS) })
-                DemoDataSection(syncEnabled = syncStatus.enabled, feedback = feedback)
+                DeveloperSettingsSection(
+                    syncEnabled = syncStatus.enabled,
+                    feedback = feedback,
+                    onAppToggles = { onPage(PAGE_APP_TOGGLES) }
+                )
                 SignOutSection()
             }
         }
@@ -418,7 +498,9 @@ private fun SettingsScreenPreview() {
             onRemoveMember = { _, _ -> },
             onLeaveLedger = {},
             onRenameLedger = { _, _ -> },
-            onDeleteLedger = {}
+            onDeleteLedger = {},
+            onRescueBackup = {},
+            activeLedgerName = "Personal"
         )
     }
 }

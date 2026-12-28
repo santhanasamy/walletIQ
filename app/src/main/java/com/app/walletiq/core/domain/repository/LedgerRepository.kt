@@ -115,6 +115,43 @@ internal interface LedgerRepository {
      * Returns map of memberId to total cents paid.
      */
     suspend fun tripPaidByPerson(): Result<Map<String, Long>>
+
+    // Reset Data support
+    /**
+     * Count entries and settlements for a soft reset preview (ledger-scoped).
+     * @param scope EVERYONE, ONLY_ME, or SELECTED
+     * @param memberIds Trip: member ids. Shared: empty.
+     * @param uids Shared: uids. Trip: empty.
+     */
+    suspend fun countSoftReset(
+        ledgerId: String,
+        scope: com.app.walletiq.core.datareset.PersonScope,
+        memberIds: Set<String>,
+        uids: Set<String>
+    ): Result<com.app.walletiq.core.datareset.ResetCount>
+
+    /**
+     * Tombstone entries and settlements for a soft reset (ledger-scoped).
+     * Returns the actual counts tombstoned.
+     */
+    suspend fun tombstoneTransactions(
+        ledgerId: String,
+        scope: com.app.walletiq.core.datareset.PersonScope,
+        memberIds: Set<String>,
+        uids: Set<String>
+    ): Result<com.app.walletiq.core.datareset.ResetCount>
+
+    /**
+     * Empty a ledger (ledger-scoped).
+     * Personal: tombstone entries, settlements, budgets, recurring, custom categories, restore built-ins.
+     * Returns count of entries and settlements tombstoned.
+     */
+    suspend fun emptyLedger(ledgerId: String): Result<com.app.walletiq.core.datareset.ResetCount>
+
+    /**
+     * Check if a ledger has unsynced changes (ledger-scoped).
+     */
+    suspend fun hasUnsyncedChanges(ledgerId: String): Result<Boolean>
 }
 
 /**

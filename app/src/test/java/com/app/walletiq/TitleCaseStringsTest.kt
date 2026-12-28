@@ -31,6 +31,8 @@ class TitleCaseStringsTest {
             "places_title",
             "settings_appearance",
             "settings_security",
+            "settings_developer",
+            "settings_app_toggles",
             "ledger_details_section_details",
             "ledger_details_section_manage",
             "ledger_details_title",
@@ -40,6 +42,13 @@ class TitleCaseStringsTest {
             "trip_details_section_summary",
             "trip_reports_by_person_title",
             "trip_who_owes_whom",
+            // Tab labels
+            "category_manage_expense",
+            "category_manage_income",
+            "ledger_recurring_expenses",
+            "ledger_recurring_income",
+            "ledger_v1_tab_shared",
+            "ledger_v1_tab_trips",
             // Dialog titles
             "category_icons_title",
             "collab_create_ledger_title",
@@ -60,6 +69,9 @@ class TitleCaseStringsTest {
             "trip_details_rename_title",
             "trip_icon_picker_title",
             "trip_settle_up",
+            "ledger_info_personal_title",
+            "ledger_info_shared_title",
+            "ledger_info_trip_title",
             // Screen and sheet titles
             "category_edit_title",
             "category_new_title",
@@ -68,6 +80,7 @@ class TitleCaseStringsTest {
             "category_new_income_type_title",
             "ledger_settings_title",
             "ledger_switcher_title",
+            "ledger_v1_title",
             "recurring_new_expense_title",
             "recurring_new_income_title",
             "recurring_edit_expense_title",
@@ -92,14 +105,21 @@ class TitleCaseStringsTest {
             "ledger_section_personal",
             "ledger_section_shared",
             "ledger_section_trips",
-            "ledger_shared_edu_title",
-            "ledger_trips_edu_title",
+            "ledger_v1_shared_empty_title",
+            "ledger_v1_trips_empty_title",
             "settings_legal",
             "legal_privacy_title",
             "legal_terms_title",
             "terms_gate_title",
             "settings_demo_data_title",
-            "ledger_export_confirm_title"
+            "ledger_export_confirm_title",
+            "reset_data_title",
+            "reset_soft_title",
+            "reset_hard_title",
+            "reset_warning_soft_title",
+            "reset_warning_hard_title",
+            "reset_progress_title",
+            "reset_result_title"
         )
 
         // Minor words from spec: a, an, the, and, or, of, to, in, on, for, by, vs, versus

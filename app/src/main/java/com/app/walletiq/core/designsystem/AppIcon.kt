@@ -37,7 +37,7 @@ internal enum class AppGlyph {
     Overview, History, Reports, More, Add, Previous, Next, Options, Inflow, Outflow, Calendar, Settings, Alerts, Budget,
     Lock, Fingerprint, SignOut, Backup, Restore, Export, Currency, Category, Location,
     Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit, Person, Grid, Drag, Check, Close, Search, Cloud, Refresh,
-    Delete, Send
+    Delete, Send, People, Suitcase, Repeat
 }
 
 @Composable
@@ -231,6 +231,27 @@ internal fun AppIcon(glyph: AppGlyph, modifier: Modifier = Modifier, description
                 AppGlyph.Person -> {
                     drawPath(parsePath("M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"), color, style = pathStroke)
                     drawCircle(color, 4f, Offset(12f, 7f), style = stroke)
+                }
+                AppGlyph.People -> {
+                    // Two people side by side: a ledger shared with others.
+                    drawCircle(color, 3.2f, Offset(9f, 8f), style = stroke)
+                    drawPath(parsePath("M3 20v-1.5a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4V20"), color, style = pathStroke)
+                    drawPath(parsePath("M15.5 4.9a3.2 3.2 0 0 1 0 6.2"), color, style = pathStroke)
+                    drawPath(parsePath("M18 14.6a4 4 0 0 1 3 3.9V20"), color, style = pathStroke)
+                }
+                AppGlyph.Repeat -> {
+                    // Two arrows chasing each other round a loop: something that repeats on a schedule.
+                    drawPath(parsePath("M17 2l4 4-4 4"), color, style = pathStroke)
+                    drawPath(parsePath("M3 11v-1a4 4 0 0 1 4-4h14"), color, style = pathStroke)
+                    drawPath(parsePath("M7 22l-4-4 4-4"), color, style = pathStroke)
+                    drawPath(parsePath("M21 13v1a4 4 0 0 1-4 4H3"), color, style = pathStroke)
+                }
+                AppGlyph.Suitcase -> {
+                    // Travel suitcase: a trip ledger.
+                    drawRoundRect(color, Offset(3f, 7f), Size(18f, 13f), CornerRadius(2.5f), style = stroke)
+                    drawPath(parsePath("M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"), color, style = pathStroke)
+                    line(8f, 7f, 8f, 20f)
+                    line(16f, 7f, 16f, 20f)
                 }
                 AppGlyph.Grid -> {
                     drawRoundRect(color, Offset(4f, 4f), Size(7f, 7f), CornerRadius(1.5f), style = stroke)

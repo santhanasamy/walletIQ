@@ -1671,6 +1671,38 @@ internal class LedgerStore @Inject constructor(
     }
 
     /**
+     * Returns a single ledger by id.
+     */
+    fun getLedgerInfo(targetLedgerId: String): com.app.walletiq.core.model.LedgerInfo {
+        return readableDatabase.query(
+            "SELECT id, type, name, emoji, color, owner_uid, archived, start_date, end_date, currency FROM ledgers WHERE id=? AND deleted=0",
+            arrayOf(targetLedgerId)
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                val id = cursor.getString(0)
+                val type = when (cursor.getString(1)) {
+                    "PERSONAL" -> com.app.walletiq.core.model.LedgerType.PERSONAL
+                    "SHARED" -> com.app.walletiq.core.model.LedgerType.SHARED
+                    "TRIP" -> com.app.walletiq.core.model.LedgerType.TRIP
+                    else -> com.app.walletiq.core.model.LedgerType.PERSONAL
+                }
+                val name = cursor.getString(2)
+                val emoji = cursor.getString(3)
+                val color = cursor.getString(4)
+                val ownerUid = cursor.getString(5)
+                val archived = cursor.getInt(6) == 1
+                val startDate = cursor.getString(7)
+                val endDate = cursor.getString(8)
+                val currency = cursor.getString(9) ?: ""
+                val members = membersForLedger(id)
+                com.app.walletiq.core.model.LedgerInfo(id, type, name, emoji, color, ownerUid, members, archived, startDate, endDate, currency)
+            } else {
+                throw IllegalArgumentException("Ledger not found: $targetLedgerId")
+            }
+        }
+    }
+
+    /**
      * Returns members for a ledger.
      */
     private fun membersForLedger(ledgerId: String): List<com.app.walletiq.core.model.Member> {
@@ -2112,5 +2144,300 @@ internal class LedgerStore @Inject constructor(
                 }
             }
         }
+    }
+
+    // ========== Reset Data Support ==========
+
+    /**
+     * Count entries and settlements for a soft reset preview (ledger-scoped, NOT active-ledger scoped).
+     * @param scope EVERYONE, ONLY_ME, or SELECTED
+     * @param memberIds Trip: member ids (from ledger_members.id). Shared: empty.
+     * @param uids Shared: uids (from ledger_members.uid). Trip: empty.
+     */
+    fun countSoftReset(
+        targetLedgerId: String,
+        scope: com.app.walletiq.core.datareset.PersonScope,
+        memberIds: Set<String>,
+        uids: Set<String>
+    ): Pair<Int, Int> {
+        val db = readableDatabase
+        val uid = currentUid()
+
+        val (entryWhere, entryArgs) = when (scope) {
+            com.app.walletiq.core.datareset.PersonScope.EVERYONE -> "ledger_id=? AND deleted=0" to listOf(targetLedgerId)
+            com.app.walletiq.core.datareset.PersonScope.ONLY_ME -> {
+                if (uids.isNotEmpty()) {
+                    // Shared: match updated_by
+                    "ledger_id=? AND updated_by=? AND deleted=0" to listOf(targetLedgerId, uid)
+                } else {
+                    // Trip: match paid_by_member_id
+                    val myMemberId = memberIds.firstOrNull() ?: ""
+                    "ledger_id=? AND paid_by_member_id=? AND deleted=0" to listOf(targetLedgerId, myMemberId)
+                }
+            }
+            com.app.walletiq.core.datareset.PersonScope.SELECTED -> {
+                if (uids.isNotEmpty()) {
+                    // Shared: match updated_by IN uids
+                    val placeholders = uids.joinToString(",") { "?" }
+                    "ledger_id=? AND updated_by IN ($placeholders) AND deleted=0" to (listOf(targetLedgerId) + uids.toList())
+                } else {
+                    // Trip: match paid_by_member_id IN memberIds
+                    val placeholders = memberIds.joinToString(",") { "?" }
+                    "ledger_id=? AND paid_by_member_id IN ($placeholders) AND deleted=0" to (listOf(targetLedgerId) + memberIds.toList())
+                }
+            }
+        }
+
+        val entryCount = db.query("SELECT COUNT(*) FROM entries WHERE $entryWhere", entryArgs.toTypedArray()).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+
+        // Settlements: match from_member_id OR to_member_id for trips/shared
+        val settlementCount = when (scope) {
+            com.app.walletiq.core.datareset.PersonScope.EVERYONE -> {
+                db.query("SELECT COUNT(*) FROM settlements WHERE ledger_id=? AND deleted=0", arrayOf(targetLedgerId)).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                }
+            }
+            com.app.walletiq.core.datareset.PersonScope.ONLY_ME, com.app.walletiq.core.datareset.PersonScope.SELECTED -> {
+                val ids = if (uids.isNotEmpty()) {
+                    // Shared: map uids to member ids
+                    val uidPlaceholders = uids.joinToString(",") { "?" }
+                    val memberIdList = mutableSetOf<String>()
+                    db.query(
+                        "SELECT id FROM ledger_members WHERE ledger_id=? AND uid IN ($uidPlaceholders)",
+                        (listOf(targetLedgerId) + uids.toList()).toTypedArray()
+                    ).use { cursor ->
+                        while (cursor.moveToNext()) {
+                            memberIdList.add(cursor.getString(0))
+                        }
+                    }
+                    memberIdList
+                } else {
+                    memberIds
+                }
+                if (ids.isEmpty()) {
+                    0
+                } else {
+                    val placeholders = ids.joinToString(",") { "?" }
+                    val args = (listOf(targetLedgerId) + ids.toList() + ids.toList()).toTypedArray()
+                    db.query(
+                        "SELECT COUNT(*) FROM settlements WHERE ledger_id=? AND deleted=0 AND (from_member_id IN ($placeholders) OR to_member_id IN ($placeholders))",
+                        args
+                    ).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                    }
+                }
+            }
+        }
+
+        return entryCount to settlementCount
+    }
+
+    /**
+     * Tombstone entries and settlements for a soft reset (ledger-scoped, NOT active-ledger scoped).
+     * Returns the actual counts tombstoned.
+     */
+    fun tombstoneTransactions(
+        targetLedgerId: String,
+        scope: com.app.walletiq.core.datareset.PersonScope,
+        memberIds: Set<String>,
+        uids: Set<String>
+    ): Pair<Int, Int> {
+        val db = writableDatabase
+        val uid = currentUid()
+        val now = now()
+
+        db.beginTransaction()
+        try {
+            val (entryWhere, entryArgs) = when (scope) {
+                com.app.walletiq.core.datareset.PersonScope.EVERYONE -> "ledger_id=? AND deleted=0" to listOf(targetLedgerId)
+                com.app.walletiq.core.datareset.PersonScope.ONLY_ME -> {
+                    if (uids.isNotEmpty()) {
+                        // Shared: match updated_by
+                        "ledger_id=? AND updated_by=? AND deleted=0" to listOf(targetLedgerId, uid)
+                    } else {
+                        // Trip: match paid_by_member_id
+                        val myMemberId = memberIds.firstOrNull() ?: ""
+                        "ledger_id=? AND paid_by_member_id=? AND deleted=0" to listOf(targetLedgerId, myMemberId)
+                    }
+                }
+                com.app.walletiq.core.datareset.PersonScope.SELECTED -> {
+                    if (uids.isNotEmpty()) {
+                        // Shared: match updated_by IN uids
+                        val placeholders = uids.joinToString(",") { "?" }
+                        "ledger_id=? AND updated_by IN ($placeholders) AND deleted=0" to (listOf(targetLedgerId) + uids.toList())
+                    } else {
+                        // Trip: match paid_by_member_id IN memberIds
+                        val placeholders = memberIds.joinToString(",") { "?" }
+                        "ledger_id=? AND paid_by_member_id IN ($placeholders) AND deleted=0" to (listOf(targetLedgerId) + memberIds.toList())
+                    }
+                }
+            }
+
+            // Count before tombstone
+            val entryCount = db.query("SELECT COUNT(*) FROM entries WHERE $entryWhere", entryArgs.toTypedArray()).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+
+            // Tombstone entries
+            db.execSQL(
+                "UPDATE entries SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE $entryWhere",
+                (listOf(now, uid) + entryArgs).toTypedArray()
+            )
+
+            // Tombstone settlements
+            val settlementCount = when (scope) {
+                com.app.walletiq.core.datareset.PersonScope.EVERYONE -> {
+                    val count = db.query("SELECT COUNT(*) FROM settlements WHERE ledger_id=? AND deleted=0", arrayOf(targetLedgerId)).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                    }
+                    db.execSQL(
+                        "UPDATE settlements SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND deleted=0",
+                        arrayOf(now, uid, targetLedgerId)
+                    )
+                    count
+                }
+                com.app.walletiq.core.datareset.PersonScope.ONLY_ME, com.app.walletiq.core.datareset.PersonScope.SELECTED -> {
+                    val ids = if (uids.isNotEmpty()) {
+                        // Shared: map uids to member ids
+                        val uidPlaceholders = uids.joinToString(",") { "?" }
+                        val memberIdList = mutableSetOf<String>()
+                        db.query(
+                            "SELECT id FROM ledger_members WHERE ledger_id=? AND uid IN ($uidPlaceholders)",
+                            (listOf(targetLedgerId) + uids.toList()).toTypedArray()
+                        ).use { cursor ->
+                            while (cursor.moveToNext()) {
+                                memberIdList.add(cursor.getString(0))
+                            }
+                        }
+                        memberIdList
+                    } else {
+                        memberIds
+                    }
+                    if (ids.isEmpty()) {
+                        0
+                    } else {
+                        val placeholders = ids.joinToString(",") { "?" }
+                        val args = (listOf(targetLedgerId) + ids.toList() + ids.toList()).toTypedArray()
+                        val count = db.query(
+                            "SELECT COUNT(*) FROM settlements WHERE ledger_id=? AND deleted=0 AND (from_member_id IN ($placeholders) OR to_member_id IN ($placeholders))",
+                            args
+                        ).use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+                        }
+                        db.execSQL(
+                            "UPDATE settlements SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND deleted=0 AND (from_member_id IN ($placeholders) OR to_member_id IN ($placeholders))",
+                            (listOf(now, uid) + args).toTypedArray()
+                        )
+                        count
+                    }
+                }
+            }
+
+            db.setTransactionSuccessful()
+            return entryCount to settlementCount
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Empty a ledger (ledger-scoped, NOT active-ledger scoped).
+     * Tombstones all entries, settlements, budgets, recurring rules, and custom categories.
+     * Restores built-in categories to catalog defaults (un-delete, un-hide, reset name/parent/icon/order).
+     * Returns count of entries and settlements tombstoned.
+     */
+    fun emptyLedger(targetLedgerId: String): Pair<Int, Int> {
+        val db = writableDatabase
+        val now = now()
+        val uid = currentUid()
+
+        db.beginTransaction()
+        try {
+            // Count entries and settlements before tombstone
+            val entryCount = db.query("SELECT COUNT(*) FROM entries WHERE ledger_id=? AND deleted=0", arrayOf(targetLedgerId)).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+            val settlementCount = db.query("SELECT COUNT(*) FROM settlements WHERE ledger_id=? AND deleted=0", arrayOf(targetLedgerId)).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+
+            // Tombstone everything
+            db.execSQL("UPDATE entries SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND deleted=0", arrayOf(now, uid, targetLedgerId))
+            db.execSQL("UPDATE settlements SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND deleted=0", arrayOf(now, uid, targetLedgerId))
+            db.execSQL("UPDATE budgets SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND deleted=0", arrayOf(now, uid, targetLedgerId))
+            db.execSQL("UPDATE recurring SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND deleted=0", arrayOf(now, uid, targetLedgerId))
+            db.execSQL("UPDATE categories SET deleted=1, dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1 WHERE ledger_id=? AND builtin_key IS NULL AND deleted=0", arrayOf(now, uid, targetLedgerId))
+
+            // Restore built-in categories from catalog
+            for (parentCat in categoryCatalog.categories) {
+                val parentId = com.app.walletiq.core.data.database.builtinCategoryId(parentCat.key)
+                db.execSQL(
+                    """UPDATE categories SET deleted=0, hidden=0, name=?, parent_id=NULL, icon=?, sort_order=0,
+                       dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1
+                       WHERE ledger_id=? AND id=?""",
+                    arrayOf(parentCat.name, parentCat.emoji, now, uid, targetLedgerId, parentId)
+                )
+
+                for (childCat in parentCat.children) {
+                    val childId = com.app.walletiq.core.data.database.builtinCategoryId(childCat.key)
+                    val childName = "${parentCat.name} › ${childCat.name}"
+                    db.execSQL(
+                        """UPDATE categories SET deleted=0, hidden=0, name=?, parent_id=?, icon=?, sort_order=0,
+                           dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1
+                           WHERE ledger_id=? AND id=?""",
+                        arrayOf(childName, parentId, childCat.emoji, now, uid, targetLedgerId, childId)
+                    )
+                }
+            }
+
+            // Restore income categories
+            for (cat in categoryCatalog.income) {
+                val catId = com.app.walletiq.core.data.database.builtinCategoryId(cat.key)
+                db.execSQL(
+                    """UPDATE categories SET deleted=0, hidden=0, name=?, parent_id=NULL, icon=?, sort_order=0,
+                       dirty=1, updated_at=?, updated_by=?, local_rev=local_rev+1
+                       WHERE ledger_id=? AND id=?""",
+                    arrayOf(cat.name, cat.emoji, now, uid, targetLedgerId, catId)
+                )
+            }
+
+            db.setTransactionSuccessful()
+            return entryCount to settlementCount
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Check if a ledger has unsynced changes (ledger-scoped, NOT active-ledger scoped).
+     * Returns true if any table has dirty rows for this ledger.
+     */
+    fun hasUnsyncedChanges(targetLedgerId: String): Boolean {
+        val db = readableDatabase
+        // Check ledger row itself
+        val ledgerDirty = db.query("SELECT 1 FROM ledgers WHERE id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        if (ledgerDirty) return true
+
+        // Check members
+        val membersDirty = db.query("SELECT 1 FROM ledger_members WHERE ledger_id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        if (membersDirty) return true
+
+        // Check data rows
+        val entriesDirty = db.query("SELECT 1 FROM entries WHERE ledger_id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        if (entriesDirty) return true
+
+        val settlementsDirty = db.query("SELECT 1 FROM settlements WHERE ledger_id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        if (settlementsDirty) return true
+
+        val categoriesDirty = db.query("SELECT 1 FROM categories WHERE ledger_id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        if (categoriesDirty) return true
+
+        val budgetsDirty = db.query("SELECT 1 FROM budgets WHERE ledger_id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        if (budgetsDirty) return true
+
+        val recurringDirty = db.query("SELECT 1 FROM recurring WHERE ledger_id=? AND dirty=1 LIMIT 1", arrayOf(targetLedgerId)).use { it.moveToFirst() }
+        return recurringDirty
     }
 }

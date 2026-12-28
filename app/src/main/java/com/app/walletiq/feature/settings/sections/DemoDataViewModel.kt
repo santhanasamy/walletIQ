@@ -8,6 +8,7 @@ import com.app.walletiq.core.ui.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Optional
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,14 +28,31 @@ internal class DemoDataViewModel @Inject constructor(
     /** The outcome of the last load, cleared by [consumed] once shown. */
     val result: StateFlow<UiText?> = _result.asStateFlow()
 
+    /** The running load job, if any. Guards against concurrent or duplicate loads. */
+    private var loadJob: Job? = null
+
     fun load(includeCollaboration: Boolean) {
-        if (!available || _loading.value) return
+        if (!available || loadJob?.isActive == true) return
         _loading.value = true
-        viewModelScope.launch {
-            _result.value = seeder.get().seed(includeCollaboration).fold(
-                onSuccess = { UiText.Res(R.string.settings_demo_data_done, listOf(it)) },
-                onFailure = { UiText.Res(R.string.settings_demo_data_failed) }
-            )
+        loadJob = viewModelScope.launch {
+            val demo = seeder.get()
+            // Refuse a second load: demo data already on the device would be duplicated.
+            val alreadyLoaded = runCatching { demo.isLoaded() }
+            _result.value = when {
+                alreadyLoaded.isFailure -> {
+                    val exception = alreadyLoaded.exceptionOrNull()
+                    if (exception is kotlinx.coroutines.CancellationException) throw exception
+                    UiText.Res(R.string.settings_demo_data_failed)
+                }
+                alreadyLoaded.getOrThrow() -> UiText.Res(R.string.settings_demo_data_already_loaded)
+                else -> demo.seed(includeCollaboration).fold(
+                    onSuccess = { UiText.Res(R.string.settings_demo_data_done, listOf(it)) },
+                    onFailure = { e ->
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        UiText.Res(R.string.settings_demo_data_failed)
+                    }
+                )
+            }
             _loading.value = false
         }
     }

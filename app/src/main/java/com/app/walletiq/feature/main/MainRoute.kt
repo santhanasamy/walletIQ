@@ -85,6 +85,7 @@ import com.app.walletiq.feature.settings.SettingsScreen
 import com.app.walletiq.feature.settings.SyncOperation
 import com.app.walletiq.feature.main.RescueBackupOutcome
 
+
 @Composable
 internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: PreferencesState,
                         suggestion: String?, onSuggestionUsed: () -> Unit) {
@@ -136,6 +137,10 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  // No sync runs at unlock otherwise: queue one so ledgers shared from other devices are discovered now.
  LaunchedEffect(Unit) { settingsViewModel.requestBackgroundSync() }
+ // Feature toggles
+ val featureTogglesViewModel: com.app.walletiq.feature.settings.apptoggles.FeatureTogglesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+ val featureToggles by featureTogglesViewModel.toggles.collectAsStateWithLifecycle()
+ val useFullScreenSwitcher = featureToggles.firstOrNull { it.key == com.app.walletiq.core.featuretoggle.FeatureToggleKeys.LEDGER_SWITCHER_FULLSCREEN_V1 }?.enabled ?: false
  var categoryToDelete by rememberSaveable { mutableStateOf<String?>(null) }
  var showCreateSharedLedgerDialog by rememberSaveable { mutableStateOf(false) }
  var showNewTripDialog by rememberSaveable { mutableStateOf(false) }
@@ -171,7 +176,14 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  // Viewers of a shared or trip ledger can only look: add and edit actions are hidden or ignored.
  val canEdit by vm.canEdit.collectAsStateWithLifecycle()
  var categoryEditorState by rememberSaveable { mutableStateOf<com.app.walletiq.feature.settings.categories.CategoryEditState?>(null) }
- BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen || ledgerDetailsId != null, onBack = vm::back)
+ val closeSwitcher = { ledgerSwitcherVisible = false }
+ BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen || ledgerDetailsId != null || (ledgerSwitcherVisible && useFullScreenSwitcher)) {
+  if (ledgerSwitcherVisible && useFullScreenSwitcher) {
+   closeSwitcher()
+  } else {
+   vm.back()
+  }
+ }
  // A ledger deleted or left elsewhere (or by sync) closes its Ledger Details page.
  LaunchedEffect(ledgerDetailsId, ledgers, ledgersLoaded) {
   if (com.app.walletiq.feature.ledgers.shouldCloseDetails(ledgerDetailsId, ledgers, ledgersLoaded)) vm.closeLedgerDetails()
@@ -451,6 +463,58 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     }
    }
   )
+ } else if (ledgerSwitcherVisible && useFullScreenSwitcher) {
+  // Full-screen Switch Ledger V1
+  com.app.walletiq.feature.main.ledgerswitcher.LedgerSwitcherScreenV1(
+   ledgers = ledgers,
+   activeLedgerId = activeLedger?.id.orEmpty(),
+   syncEnabled = syncStatus.enabled,
+   currentUid = collaborationViewModel.currentUserUid,
+   onBack = closeSwitcher,
+   onSelect = { id -> vm.selectLedger(id) },
+   onCreateSharedLedger = {
+    if (syncStatus.enabled) {
+     showCreateSharedLedgerDialog = true
+    } else {
+     showSyncRequiredDialog = true
+    }
+   },
+   onCreateTrip = {
+    if (syncStatus.enabled) {
+     showNewTripDialog = true
+    } else {
+     showSyncRequiredDialog = true
+    }
+   },
+   onOpenDetails = { ledger ->
+    if (ledger.type == com.app.walletiq.core.model.LedgerType.TRIP) {
+     vm.selectLedger(ledger.id)
+     vm.openTripDetails()
+    } else {
+     vm.openLedgerDetails(ledger.id)
+    }
+   },
+   onDeleteLedger = { ledgerId ->
+    collaborationViewModel.deleteLedger(ledgerId) { result ->
+     result.onSuccess {
+      if (vm.activeLedgerId.value == ledgerId) {
+       ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+      }
+      vm.retry()
+     }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_delete_failed)) } }
+    }
+   },
+   onLeaveLedger = { ledgerId ->
+    collaborationViewModel.leaveLedger(ledgerId) { result ->
+     result.onSuccess {
+      if (vm.activeLedgerId.value == ledgerId) {
+       ledgers.firstOrNull { it.type == com.app.walletiq.core.model.LedgerType.PERSONAL }?.let { vm.selectLedger(it.id) }
+      }
+      vm.retry()
+     }.onFailure { scope.launch { feedback.showSnackbar(context.getString(R.string.collab_error_leave_failed)) } }
+    }
+   }
+  )
  } else if (settingsOpen) {
   // The Couldn't sync list (one description query per row) is only built while its page is open.
   val syncIssuesOpen = settingsPage == com.app.walletiq.feature.settings.PAGE_SYNC_ISSUES
@@ -594,13 +658,15 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    onRetryAllIssues = syncIssuesViewModel::retryAll,
    onDiscardIssue = syncIssuesViewModel::discard,
    onDiscardAllIssues = syncIssuesViewModel::discardAll,
+   onRescueBackup = { rescueBackupLauncher.launch(vm.fileName(BackupKind.Rescue)) },
    // The recurring editor replaces the Settings Scaffold, like the category editor.
    recurringEditor = plan?.takeIf { it.income != null }?.let { value -> {
     com.app.walletiq.feature.settings.recurring.RecurringEditorScreen(
      value, pickable, { categoryEditor.open(CategoryTarget.Plan) }, { categoryEditor.open(CategoryTarget.Plan, child = true) },
      plans::edit, plans::close, plans::save
     )
-   } }
+   } },
+   activeLedgerName = activeLedger?.name ?: context.getString(R.string.ledger_section_personal)
   )
  } else {
  MainScaffold(tab, onTabChange = { vm.navigate(it) }, onAdd = { newTransaction() }, showAdd = canEdit,
@@ -609,7 +675,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   ledgers = ledgers,
   activeLedger = activeLedger,
   onLedgerSelect = vm::selectLedger,
-  showLedgerSwitcher = ledgerSwitcherVisible,
+  showLedgerSwitcher = ledgerSwitcherVisible && !useFullScreenSwitcher,
   onShowLedgerSwitcher = { ledgerSwitcherVisible = true },
   onDismissLedgerSwitcher = { ledgerSwitcherVisible = false },
   syncEnabled = syncStatus.enabled,

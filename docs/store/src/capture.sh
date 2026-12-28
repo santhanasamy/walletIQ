@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Emulator screenshot helper for docs/images and the Play Store renders.
-#   capture.sh start        1080x1920 screen + clean demo-mode status bar
-#   capture.sh shot <name>  save docs/images/<name>.png (fails unless it is 1080x1920)
+# Phone and emulator screenshot helper for docs/images and the Play Store renders.
+#   capture.sh start        gesture nav + clean demo-mode status bar (screen keeps its native size)
+#   capture.sh shot <name>  save docs/images/<name>.png (fails unless it is 1080 wide and
+#                           1.7 to 2.3 times as tall as it is wide, e.g. 1080x1920 or 1080x2400)
 #   capture.sh end          leave demo mode and restore the device's previous settings
+#                           (also runs wm size reset, for phones left in an old size override)
 # ANDROID_SERIAL picks the device (default emulator-5554).
 # start saves the active nav overlay and sysui_demo_allowed to $CAPTURE_STATE
 # (default /tmp/walletiq_capture_state.<serial>); end restores them, falling back to
@@ -36,7 +38,6 @@ save_state() {
 start() {
   # Keep the first saved state if start runs twice without an end in between.
   [[ -f "$STATE" ]] || save_state
-  adb_ shell wm size 1080x1920
   # Gesture nav keeps the 3-button bar from covering bottom content.
   adb_ shell cmd overlay enable-exclusive --category "${NAV_CATEGORY_PREFIX}gestural"
   adb_ shell settings put global sysui_demo_allowed 1
@@ -68,17 +69,18 @@ end() {
 }
 
 shot() {
-  local name="${1:?usage: capture.sh shot <name>}" file size
+  local name="${1:?usage: capture.sh shot <name>}" file w h
   file="$OUT/$name.png"
   mkdir -p "$OUT"
   adb_ exec-out screencap -p > "$file"
-  size="$(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w "x" h }')"
-  if [[ "$size" != "1080x1920" ]]; then
+  read -r w h < <(sips -g pixelWidth -g pixelHeight "$file" | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print w + 0, h + 0 }')
+  # Portrait, 1080 wide, height/width between 1.7 and 2.3 (integer math: 17w <= 10h <= 23w).
+  if (( w != 1080 || h * 10 < w * 17 || h * 10 > w * 23 )); then
     rm -f "$file"
-    echo "error: $file is $size, want 1080x1920 (run 'capture.sh start' first)" >&2
+    echo "error: $file is ${w}x${h}, want 1080 wide and 1.7 to 2.3 times as tall (portrait, e.g. 1080x1920 or 1080x2400)" >&2
     exit 1
   fi
-  echo "$size -> docs/images/$name.png"
+  echo "${w}x${h} -> docs/images/$name.png"
 }
 
 on_start_failure() {

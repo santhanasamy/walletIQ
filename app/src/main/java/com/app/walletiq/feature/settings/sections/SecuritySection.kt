@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.walletiq.BuildConfig
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.PanelCard
@@ -56,16 +55,6 @@ internal fun SecuritySection() {
                         onCheckedChange = { value -> vm.update { copy(biometrics = value) } },
                         glyph = AppGlyph.Fingerprint
                     )
-                }
-                if (BuildConfig.DEBUG) {
-                    add {
-                        SettingsRow(
-                            title = stringResource(R.string.settings_send_test_crash),
-                            onClick = { throw RuntimeException("Crashlytics test crash") },
-                            glyph = AppGlyph.Alerts,
-                            showChevron = false
-                        )
-                    }
                 }
             }
         )

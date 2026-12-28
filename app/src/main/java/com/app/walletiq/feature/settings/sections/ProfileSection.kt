@@ -2,8 +2,16 @@
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +51,7 @@ import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.designsystem.ExpensePalette
-import com.app.walletiq.core.designsystem.PanelCard
+import com.app.walletiq.core.designsystem.PanelCardPadding
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.feature.authentication.GoogleProfile
 import com.app.walletiq.feature.authentication.LocalProfile
@@ -70,15 +78,47 @@ internal fun ProfileSection() {
     )
 }
 
-/** Centered avatar, name and email. The local name wins over the Google name. */
+/** Finance, travel and ledger photos (Unsplash License, see THIRD_PARTY_NOTICES.md) behind the profile header. */
+private val ProfileBackdrops = listOf(
+    R.drawable.profile_bg_flight,
+    R.drawable.profile_bg_travel_map,
+    R.drawable.profile_bg_savings,
+    R.drawable.profile_bg_ledger
+)
+
+/** Clearly visible but soft; a bottom fade keeps the name and email readable in light and dark themes. */
+private const val ProfileBackdropAlpha = 0.32f
+
+/** Centered avatar, name and email over a faint random backdrop. The local name wins over the Google name. */
 @Composable
 internal fun ProfileHeader(name: String, profile: GoogleProfile?, photo: ImageBitmap?, onSaveName: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shownName = name.ifBlank { profile?.name.orEmpty() }
     var editing by rememberSaveable { mutableStateOf(false) }
-    PanelCard {
+    // A new random backdrop each time Settings opens; bundled, so it never touches the network.
+    val backdrop = remember { ProfileBackdrops.random() }
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+      Box {
+        Image(
+            painterResource(backdrop),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize().testTag("profile_backdrop"),
+            contentScale = ContentScale.Crop,
+            alpha = ProfileBackdropAlpha
+        )
+        // Fades the lower half toward the card colour so the name and hint read cleanly.
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(0.35f to Color.Transparent, 1f to colors.surface.copy(alpha = 0.6f))
+            )
+        )
         Column(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().padding(PanelCardPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -133,6 +173,7 @@ internal fun ProfileHeader(name: String, profile: GoogleProfile?, photo: ImageBi
                 )
             }
         }
+      }
     }
     if (editing) NameDialog(shownName, onDismiss = { editing = false }, onSave = { onSaveName(it); editing = false })
 }

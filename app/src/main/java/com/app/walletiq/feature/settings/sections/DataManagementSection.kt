@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +29,8 @@ internal fun DataManagementSection(
     syncStatus: com.app.walletiq.core.sync.SyncStatus,
     onToggleSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
-    onSyncIssues: () -> Unit = {}
+    onSyncIssues: () -> Unit = {},
+    onReset: () -> Unit = {}
 ) {
     PanelCard {
         SectionTitle(stringResource(R.string.ledger_data_management))
@@ -96,6 +98,8 @@ internal fun DataManagementSection(
             }
         }
 
+        HorizontalDivider()
+
         // Backup section
         SettingsRowGroup(
             rows = listOf(
@@ -118,6 +122,14 @@ internal fun DataManagementSection(
                         title = stringResource(R.string.ledger_export_csv_button),
                         onClick = onExport,
                         glyph = AppGlyph.Export
+                    )
+                },
+                {
+                    SettingsRow(
+                        title = stringResource(R.string.reset_data_title),
+                        onClick = onReset,
+                        glyph = AppGlyph.Trash,
+                        destructive = true
                     )
                 }
             )

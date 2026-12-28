@@ -11,8 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +40,8 @@ import com.app.walletiq.dollars
 import com.app.walletiq.feature.categories.components.CategoryMark
 import com.app.walletiq.feature.main.Schedule
 import com.app.walletiq.feature.transactioneditor.frequencyLabel
-import com.app.walletiq.core.designsystem.bleed
+import com.app.walletiq.core.ui.components.SegmentedTab
+import com.app.walletiq.core.ui.components.SegmentedTabs
 import java.time.YearMonth
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -72,7 +71,7 @@ private fun RecurringSection(
   }
   if (matching.isEmpty()) {
    EmptyState(
-    glyph = if (income) AppGlyph.Inflow else AppGlyph.Calendar,
+    glyph = AppGlyph.Repeat,
     title = stringResource(if (income) R.string.recurring_income_empty else R.string.recurring_expense_empty),
     message = stringResource(if (income) R.string.recurring_income_empty_hint else R.string.recurring_expense_empty_hint),
     size = EmptyStateSize.Page
@@ -144,19 +143,15 @@ internal fun RecurringPaymentsScreen(
     onDeleteRule: (RecurringRule) -> Unit
 ) {
     val income = selectedTab == 1
-    // ScreenContent pads 20dp each side; bleed the tabs back out to full width.
-    TabRow(selectedTabIndex = selectedTab, modifier = Modifier.bleed(start = 20.dp, end = 20.dp)) {
-        Tab(
-            selected = selectedTab == 0,
-            onClick = { onTabChange(0) },
-            text = { Text(stringResource(R.string.ledger_recurring_expenses)) }
-        )
-        Tab(
-            selected = selectedTab == 1,
-            onClick = { onTabChange(1) },
-            text = { Text(stringResource(R.string.ledger_recurring_income)) }
-        )
-    }
+    // Income sits on the left and Expenses on the right; selectedTab keeps its meaning (0 expenses, 1 income).
+    SegmentedTabs(
+        tabs = listOf(
+            SegmentedTab(stringResource(R.string.ledger_recurring_income), AppGlyph.Inflow),
+            SegmentedTab(stringResource(R.string.ledger_recurring_expenses), AppGlyph.Outflow)
+        ),
+        selectedIndex = if (income) 0 else 1,
+        onSelect = { onTabChange(if (it == 0) 1 else 0) }
+    )
     RecurringSection(income, rules[income].orEmpty(), onToggleRule, onEditRule, onDeleteRule)
 }
 

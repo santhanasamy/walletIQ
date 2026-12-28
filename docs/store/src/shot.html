@@ -47,6 +47,8 @@
     img.alt = shot.headline;
     img.src = shot.source;
     await img.decode();
+    // Frame ratio follows the capture (9:16, 9:20, ...), so object-fit never crops it.
+    screen.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
     screen.prepend(img);
   }
   await document.fonts.ready;

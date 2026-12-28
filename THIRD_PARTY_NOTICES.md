@@ -59,3 +59,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Unsplash Photos
+
+The Settings profile header shows one of these photos, resized and drawn at low opacity, from `app/src/main/res/drawable-nodpi/`. They are used under the [Unsplash License](https://unsplash.com/license), which allows free commercial use without attribution; they are credited here anyway.
+
+- `profile_bg_flight.jpg`: https://images.unsplash.com/photo-1436491865332-7a61a109cc05 (aircraft wing above clouds)
+- `profile_bg_travel_map.jpg`: https://images.unsplash.com/photo-1488646953014-85cb44e25828 (map, camera and notebook)
+- `profile_bg_savings.jpg`: https://images.unsplash.com/photo-1579621970563-ebec7560ff3e (coins with a sprout)
+- `profile_bg_ledger.jpg`: https://images.unsplash.com/photo-1554224155-6726b3ff858f (tax forms and calculator)

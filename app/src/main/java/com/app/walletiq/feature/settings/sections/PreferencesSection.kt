@@ -1,6 +1,7 @@
 ﻿package com.app.walletiq.feature.settings.sections
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,23 +13,29 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.model.defaultCategory
 import com.app.walletiq.core.model.pickableCategories
 import com.app.walletiq.core.ui.activeCurrency
@@ -64,7 +71,8 @@ internal fun PreferencesSection(
                     title = stringResource(R.string.settings_display_currency_label),
                     onClick = { currencyDialog = true },
                     glyph = AppGlyph.Currency,
-                    value = currency
+                    value = currency,
+                    supporting = stringResource(R.string.settings_currency_notice)
                 )
             },
             {
@@ -76,19 +84,44 @@ internal fun PreferencesSection(
             },
             {
                 SettingsRow(
+                    title = stringResource(R.string.ledger_manage_budgets),
+                    onClick = onBudgets,
+                    glyph = AppGlyph.Budget
+                )
+            },
+            {
+                SettingsRow(
+                    title = stringResource(R.string.ledger_recurring_payments),
+                    onClick = onRecurring,
+                    glyph = AppGlyph.Repeat
+                )
+            },
+            {
+                SettingsRow(
+                    title = stringResource(R.string.ledger_location_reminders),
+                    onClick = onReminders,
+                    glyph = AppGlyph.Location
+                )
+            },
+            {
+                SettingsRow(
+                    title = stringResource(R.string.collab_title),
+                    onClick = onConnectedAccounts,
+                    glyph = AppGlyph.Person
+                )
+            },
+            {
+                SettingsRow(
                     title = stringResource(R.string.settings_default_category_label),
                     onClick = { categoryDialog = true },
                     glyph = AppGlyph.Category,
                     value = category,
                     enabled = pickable.isNotEmpty()
                 )
-            }
+            },
+            // Budget alert threshold closes the section: a settings row with its chips underneath.
+            { BudgetThresholdRow(threshold, onThreshold) }
         )
-    )
-    Text(
-        stringResource(R.string.settings_currency_notice),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 
     if (currencyDialog) SelectionDialog(
@@ -107,46 +140,31 @@ internal fun PreferencesSection(
         onSelect = { value -> vm.update { copy(preferred = value) }; categoryDialog = false },
         onDismiss = { categoryDialog = false }
     )
+}
 
-    Text(stringResource(R.string.settings_budget_threshold))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(70, 80, 90, 100).forEach { percent ->
-            FilterChip(threshold == percent, { onThreshold(percent) }, { Text("$percent%") })
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BudgetThresholdRow(threshold: Int, onThreshold: (Int) -> Unit) {
+    Column {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.settings_budget_threshold)) },
+            leadingContent = {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                    AppIcon(AppGlyph.Alerts, description = null)
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+        // Chips line up with the bell icon (ListItem's 16dp inset), like the currency note.
+        FlowRow(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(70, 80, 90, 100).forEach { percent ->
+                FilterChip(threshold == percent, { onThreshold(percent) }, { Text("$percent%") })
+            }
         }
     }
-
-    SettingsRowGroup(
-        rows = listOf(
-            {
-                SettingsRow(
-                    title = stringResource(R.string.ledger_manage_budgets),
-                    onClick = onBudgets,
-                    glyph = AppGlyph.Budget
-                )
-            },
-            {
-                SettingsRow(
-                    title = stringResource(R.string.ledger_recurring_payments),
-                    onClick = onRecurring,
-                    glyph = AppGlyph.Calendar
-                )
-            },
-            {
-                SettingsRow(
-                    title = stringResource(R.string.ledger_location_reminders),
-                    onClick = onReminders,
-                    glyph = AppGlyph.Location
-                )
-            },
-            {
-                SettingsRow(
-                    title = stringResource(R.string.collab_title),
-                    onClick = onConnectedAccounts,
-                    glyph = AppGlyph.Person
-                )
-            }
-        )
-    )
 }
 
 /** Radio list in a dialog; tapping an option selects it and closes. */

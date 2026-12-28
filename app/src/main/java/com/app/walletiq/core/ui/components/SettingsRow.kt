@@ -42,6 +42,7 @@ internal fun SettingsRow(
     destructive: Boolean = false,
     showChevron: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    supporting: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val titleColor = when {
@@ -50,46 +51,58 @@ internal fun SettingsRow(
         else -> colors.onSurface
     }
 
-    ListItem(
-        headlineContent = { Text(title, color = titleColor, maxLines = integerResource(R.integer.limit_lines_summary), overflow = TextOverflow.Ellipsis) },
-        modifier = Modifier
+    // The supporting note sits under the row, aligned with the leading icon (ListItem's 16dp inset).
+    Column(
+        Modifier
             .alpha(if (enabled) 1f else 0.38f)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        leadingContent = if (glyph != null) {
-            {
-                val iconColor = when {
-                    !enabled -> colors.onSurfaceVariant
-                    destructive -> colors.error
-                    else -> colors.onSurfaceVariant
-                }
-                CompositionLocalProvider(LocalContentColor provides iconColor) {
-                    AppIcon(glyph, description = null)
-                }
-            }
-        } else null,
-        trailingContent = {
-            if (trailing != null) {
-                trailing()
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (value != null) {
-                        Text(
-                            value,
-                            color = colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+    ) {
+        ListItem(
+            headlineContent = { Text(title, color = titleColor, maxLines = integerResource(R.integer.limit_lines_summary), overflow = TextOverflow.Ellipsis) },
+            leadingContent = if (glyph != null) {
+                {
+                    val iconColor = when {
+                        !enabled -> colors.onSurfaceVariant
+                        destructive -> colors.error
+                        else -> colors.onSurfaceVariant
                     }
-                    if (showChevron) {
-                        AppIcon(AppGlyph.Next, description = null)
+                    CompositionLocalProvider(LocalContentColor provides iconColor) {
+                        AppIcon(glyph, description = null)
                     }
                 }
-            }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+            } else null,
+            trailingContent = {
+                if (trailing != null) {
+                    trailing()
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (value != null) {
+                            Text(
+                                value,
+                                color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        if (showChevron) {
+                            AppIcon(AppGlyph.Next, description = null)
+                        }
+                    }
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+        if (supporting != null) {
+            Text(
+                supporting,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable

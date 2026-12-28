@@ -6,7 +6,7 @@
     "03_reports": "Know where your money goes",
     "04_calendar": "Every day, every expense",
     "05_trips": "Split trips, settle up fairly",
-    "06_shared_sync": "Share a ledger, sync everywhere"
+    "06_shared_sync": "Personal, shared and trip ledgers"
   },
   "headlineLines": {
     "01_home": 2,
@@ -20,7 +20,7 @@
     "01_home": 0,
     "02_budgets": 0,
     "03_reports": 0,
-    "04_calendar": 0.1,
+    "04_calendar": 0,
     "05_trips": 0,
     "06_shared_sync": 0
   }

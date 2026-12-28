@@ -131,12 +131,21 @@
     <string name="settings_biometric_auth">Biometric authentication</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_legal">Legal</string>
+    <string name="settings_developer">Developer Settings</string>
+    <string name="settings_app_toggles">App Toggles</string>
+    <string name="settings_app_toggles_changed">Changed</string>
+    <string name="settings_app_toggles_reset_all">Reset all</string>
+    <string name="settings_app_toggles_empty">No feature toggles available</string>
     <string name="settings_demo_data">Load demo data</string>
     <string name="settings_demo_data_title">Load Demo Data</string>
     <string name="settings_demo_data_warning">This adds sample transactions, budgets and recurring payments to the current account. With sync on it also creates a shared ledger and a trip.</string>
     <string name="settings_demo_data_done">Demo data added: %1$d transactions</string>
     <string name="settings_demo_data_failed">Couldn\'t add demo data</string>
     <string name="settings_demo_data_load">Load</string>
+    <string name="settings_demo_data_loading">Loading demo data…</string>
+    <string name="settings_demo_data_success_title">Demo Data Loaded</string>
+    <string name="settings_demo_data_already_loaded_title">Demo Data Already Loaded</string>
+    <string name="settings_demo_data_already_loaded">Demo data is already on this device.</string>
     <string name="legal_privacy_title">Privacy Policy</string>
     <string name="legal_terms_title">Terms &amp; Conditions</string>
     <string name="legal_load_error">Couldn\'t load this page. Check your connection and try again.</string>
@@ -416,8 +425,8 @@
     <string name="ledger_add_subcategory">Add subcategory</string>
 
     <!-- Recurring Payments -->
-    <string name="ledger_recurring_income">Recurring income</string>
-    <string name="ledger_recurring_expenses">Recurring expenses</string>
+    <string name="ledger_recurring_income">Recurring Income</string>
+    <string name="ledger_recurring_expenses">Recurring Expenses</string>
     <string name="ledger_active_schedules">Active schedules · amount per occurrence</string>
     <string name="ledger_recurring_income_label">Recurring income</string>
     <string name="ledger_repeat_income">Repeat income</string>
@@ -578,6 +587,7 @@
     <string name="common_edit">Edit</string>
     <string name="common_delete">Delete</string>
     <string name="common_close">Close</string>
+    <string name="common_ok">OK</string>
     <string name="common_search">Search</string>
     <string name="common_clear">Clear</string>
     <string name="common_separator"> · </string>
@@ -654,6 +664,56 @@
     <string name="ledger_shared_edu_body">Share a household ledger with family. Everyone sees and adds transactions. Needs cloud sync.</string>
     <string name="ledger_trips_edu_title">Track a Trip</string>
     <string name="ledger_trips_edu_body">A trip is its own ledger with dates, participants, a budget and split expenses. Settle up at the end.</string>
+    <!-- Ledger Switcher V1 (full screen) -->
+    <string name="ledger_v1_title">Ledgers</string>
+    <string name="ledger_v1_role_owner">You own it</string>
+    <string name="ledger_v1_role_member">Joined</string>
+    <string name="ledger_v1_personal_default">Default · Only you</string>
+    <plurals name="ledger_v1_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="ledger_v1_members_short">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <string name="ledger_v1_archived">Archived</string>
+    <string name="ledger_v1_in_use">✓ In use</string>
+    <string name="ledger_v1_learn_more">Learn more</string>
+    <string name="ledger_v1_personal_explanation">Your default ledger. Only you can see it, and it works offline.</string>
+    <string name="ledger_v1_tab_shared">Shared (%1$d)</string>
+    <string name="ledger_v1_shared_explanation">Collaborate with others on a shared budget</string>
+    <string name="ledger_v1_tab_trips">Trips (%1$d)</string>
+    <string name="ledger_v1_trips_explanation">Track group travel expenses with splits</string>
+    <string name="ledger_v1_shared_empty_title">Shared Ledgers</string>
+    <string name="ledger_v1_shared_benefit_1">Invite people by email</string>
+    <string name="ledger_v1_shared_benefit_2">Everyone sees and adds expenses</string>
+    <string name="ledger_v1_shared_benefit_3">Needs cloud sync enabled</string>
+    <string name="ledger_v1_trips_empty_title">Trips</string>
+    <string name="ledger_v1_trips_benefit_1">Set dates, participants and a budget</string>
+    <string name="ledger_v1_trips_benefit_2">Split expenses and settle up</string>
+    <string name="ledger_v1_trips_benefit_3">Needs cloud sync enabled</string>
+    <string name="ledger_v1_add_shared_button">New shared ledger</string>
+    <string name="ledger_v1_add_trip_button">New trip</string>
+    <!-- Ledger type info pager -->
+    <string name="ledger_info_open">Ledger type information</string>
+    <string name="ledger_info_next">Continue</string>
+    <string name="ledger_info_done">Done</string>
+    <string name="ledger_info_personal_title">Personal Ledger</string>
+    <string name="ledger_info_personal_summary">Your default ledger that only you can access. Perfect for tracking everyday expenses, income, and budgets privately.</string>
+    <string name="ledger_info_personal_bullet_1">Only you can see it</string>
+    <string name="ledger_info_personal_bullet_2">Works offline. With sync on, it\'s also backed up to your account.</string>
+    <string name="ledger_info_personal_bullet_3">Can\'t be deleted or shared with others</string>
+    <string name="ledger_info_shared_title">Shared Ledger</string>
+    <string name="ledger_info_shared_summary">Collaborate with family, roommates, or partners on shared expenses. Everyone can add transactions and see the full picture.</string>
+    <string name="ledger_info_shared_bullet_1">Invite people by email and assign roles</string>
+    <string name="ledger_info_shared_bullet_2">All members see the same transactions in real time</string>
+    <string name="ledger_info_shared_bullet_3">Requires cloud sync to stay in sync across devices</string>
+    <string name="ledger_info_trip_title">Trip</string>
+    <string name="ledger_info_trip_summary">Plan and track group travel expenses. Set a budget, split costs fairly, and see who owes whom at the end.</string>
+    <string name="ledger_info_trip_bullet_1">Set trip dates, budget, and add participants</string>
+    <string name="ledger_info_trip_bullet_2">Track who paid for what and split expenses automatically</string>
+    <string name="ledger_info_trip_bullet_3">Settle up at the end. Needs cloud sync.</string>
     <!-- Phase 5: Collaboration / Connected accounts -->
     <string name="collab_title">Connected Accounts</string>
     <string name="collab_no_shared_ledgers">No shared ledgers yet. Create one to collaborate with others.</string>
@@ -885,4 +945,107 @@
     <string name="trip_icon_picker_close">Close</string>
     <string name="ledger_icon_pick">Pick ledger icon</string>
     <string name="ledger_icon_picker_title">Choose Ledger Icon</string>
+
+    <!-- Reset Data -->
+    <string name="reset_data_title">Reset Data</string>
+    <string name="reset_soft_title">Soft Reset</string>
+    <string name="reset_soft_summary">Removes transactions and settle-ups. Keeps categories, budgets, recurring rules, members and settings.</string>
+    <string name="reset_soft_removed">What\'s removed</string>
+    <string name="reset_soft_removed_list">• All transactions and settle-ups in the ledgers you own\n• Data is removed on this device and in the cloud (when sync is on)</string>
+    <string name="reset_soft_stays">What stays</string>
+    <string name="reset_soft_stays_list">• Categories, budgets and recurring rules\n• Ledgers and their members\n• App settings and your account</string>
+    <string name="reset_soft_button">Remove Transactions</string>
+    <string name="reset_soft_everyone">Everyone</string>
+    <string name="reset_soft_only_me">Only me</string>
+    <string name="reset_soft_choose">Choose</string>
+    <string name="reset_soft_editor_note">Matched by who last edited each entry</string>
+    <string name="reset_soft_all_transactions">All transactions</string>
+    <string name="reset_hard_title">Hard Reset</string>
+    <string name="reset_hard_summary">Deletes the ledgers you pick, everywhere.</string>
+    <string name="reset_hard_removed">What\'s removed</string>
+    <string name="reset_hard_removed_list">• Personal: emptied, so its transactions, budgets, recurring and custom categories are removed and the ledger stays\n• Ledgers you own: deleted for every member\n• Ledgers you joined: you leave and the others keep it</string>
+    <string name="reset_hard_stays">What stays</string>
+    <string name="reset_hard_stays_list">• Other ledgers not selected\n• App settings and your account</string>
+    <string name="reset_hard_button">Delete Selected Ledgers</string>
+    <string name="reset_hard_select_all">Select all</string>
+    <string name="reset_hard_action_empty">Empty</string>
+    <string name="reset_hard_action_delete">Delete</string>
+    <string name="reset_hard_action_leave">Leave</string>
+    <string name="reset_hard_view_only">View only</string>
+    <string name="reset_hard_subtitle_empty">Empties it, keeps the ledger</string>
+    <plurals name="reset_hard_subtitle_delete">
+        <item quantity="one">Deleted for %1$d member</item>
+        <item quantity="other">Deleted for all %1$d members</item>
+    </plurals>
+    <string name="reset_hard_subtitle_leave">You leave; others keep it</string>
+    <string name="reset_hard_subtitle_viewer">View only</string>
+    <string name="reset_warning_soft_title">Remove Transactions?</string>
+    <string name="reset_warning_hard_title">Delete Ledgers?</string>
+    <string name="reset_warning_will_remove">This will remove:</string>
+    <plurals name="reset_warning_entries_settlements">
+        <item quantity="one">%1$d transaction and %2$d settle-up</item>
+        <item quantity="other">%1$d transactions and %2$d settle-ups</item>
+    </plurals>
+    <plurals name="reset_warning_entries_only">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="reset_warning_settlements_only">
+        <item quantity="one">%1$d settle-up</item>
+        <item quantity="other">%1$d settle-ups</item>
+    </plurals>
+    <string name="reset_warning_people_from">from %1$s</string>
+    <plurals name="reset_warning_others_affected">
+        <item quantity="one">%1$d other member will lose this data</item>
+        <item quantity="other">%1$d other members will lose this data</item>
+    </plurals>
+    <string name="reset_warning_unsynced">This ledger has unsynced changes that will be lost.</string>
+    <string name="reset_warning_backup_first">Save a backup first</string>
+    <string name="reset_warning_backup_note">The backup covers only the active ledger (%1$s).</string>
+    <string name="reset_warning_type_reset">Type RESET to confirm</string>
+    <string name="reset_warning_confirm">Confirm</string>
+    <string name="reset_warning_action_empty">%1$s will be emptied on this device.</string>
+    <string name="reset_warning_action_delete">%1$s will be deleted for all %2$d members.</string>
+    <string name="reset_warning_action_leave">You will leave %1$s. The data stays for the other members.</string>
+    <string name="reset_progress_title">Resetting…</string>
+    <string name="reset_progress_status">%1$d of %2$d</string>
+    <string name="reset_result_title">Reset Complete</string>
+    <string name="reset_result_done_soft">Removed %1$s</string>
+    <plurals name="reset_result_transactions_settlements">
+        <item quantity="one">%1$d transaction and %2$d settle-up</item>
+        <item quantity="other">%1$d transactions and %2$d settle-ups</item>
+    </plurals>
+    <string name="reset_result_done_empty">Emptied %1$s</string>
+    <string name="reset_result_done_delete">Deleted %1$s</string>
+    <string name="reset_result_done_leave">Left %1$s</string>
+    <string name="reset_result_failed">%1$s: %2$s</string>
+    <string name="reset_result_failed_offline">Try again when online</string>
+    <string name="reset_result_failed_permission">Access denied</string>
+    <string name="reset_result_failed_unknown">Failed. Try again.</string>
+    <string name="reset_result_dismiss">Done</string>
+    <string name="reset_error_preview">Couldn\'t prepare the reset. Try again.</string>
+    <string name="reset_result_failed_not_confirmed">We couldn\'t confirm this. It may finish when you\'re back online. Check again later.</string>
+    <plurals name="reset_warning_entries">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="reset_warning_settlements">
+        <item quantity="one">%1$d settle-up</item>
+        <item quantity="other">%1$d settle-ups</item>
+    </plurals>
+    <string name="reset_warning_entries_and_settlements">%1$s and %2$s</string>
+    <plurals name="reset_result_entries">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="reset_result_settlements">
+        <item quantity="one">%1$d settle-up</item>
+        <item quantity="other">%1$d settle-ups</item>
+    </plurals>
+    <string name="reset_result_entries_and_settlements">%1$s and %2$s</string>
+    <string name="reset_result_ledger_counts">%1$s: %2$s</string>
+    <string name="reset_warning_action_delete_one">%1$s will be deleted for the other member.</string>
+    <string name="reset_warning_action_empty_detail">Everything in it is removed; the ledger is kept.</string>
+    <string name="reset_warning_action_delete_detail">Deleted for everyone.</string>
+    <string name="reset_warning_action_leave_detail">You\'re removed; others keep it.</string>
 </resources>

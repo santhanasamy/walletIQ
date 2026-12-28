@@ -15,7 +15,9 @@
 | [database.md](database.md) | Room v12 schema, sync columns, indexes, migrations, local stores, ledger seeding |
 | [sync.md](sync.md) | Local-first sync: contract, Firestore layout, cycle, realtime coordinator, triggers, conflicts, errors, rules summary |
 | [sync_failures_recovery.md](sync_failures_recovery.md) | When sync fails: app behaviour per failure, what the user should do, the quarantine and Couldn't sync page (Retry, Discard), conflict resolution, the last resort (Backup and reset, planned), developer troubleshooting |
-| [ledgers.md](ledgers.md) | Ledger types and roles, ownership and the personal ledger id, Switch Ledger sheet, Ledger Details, invites and membership |
+| [ledgers.md](ledgers.md) | Ledger types and roles, ownership and the personal ledger id, Switch Ledger sheet and V1, Ledger Details, invites and membership |
+| [feature_toggles.md](feature_toggles.md) | Feature toggles: JSON definitions, overrides, App Toggles page, how to add a toggle, remote provider seam |
+| [data_reset.md](data_reset.md) | Reset Data (Settings page 10): soft reset (transactions and settle-ups, person scope), hard reset (Empty, Delete, Leave), warning and RESET gate, network handling, known limits |
 | [trips.md](trips.md) | Trip ledgers: participants, split rules, balances, settle-up, trip screens, trip sync |
 | [auth.md](auth.md) | Sign-in, binding, unlock state machine, passcode, rebind, Switch account, wipe, Terms gate |
 | [backup_restore.md](backup_restore.md) | Backup formats 1–11, `meta`, restore, rescue backup, file-name schema, CSV export (full and range) |
@@ -174,6 +176,9 @@ The per-area screens are listed in each topic doc.
 | Firestore adapter | `core/sync/firestore/FirestoreSyncAdapter.kt`, `FirestoreCollaborationService.kt`, `JsonConverter.kt`, `MemberPushFields.kt` |
 | Sync quarantine | `core/sync/quarantine/SyncQuarantineStore.kt`, `QuarantineReleaseOnUpdate.kt`; Couldn't sync page in `feature/settings/syncissues/` (Settings page 8) |
 | Collaboration domain | `core/domain/collab/CollaborationService.kt`, `TripValidation.kt` |
+| Feature toggles | `core/featuretoggle/FeatureToggles.kt`, `LocalFeatureToggles.kt`; `assets/feature_toggles.json`; App Toggles page in `feature/settings/apptoggles/` (Settings page 9). Docs: [feature_toggles.md](feature_toggles.md) |
+| Data reset | `core/datareset/` (`ResetModels.kt`, `ResetPlanner.kt`, `DataResetService.kt`, `LocalDataResetService.kt`); Reset Data page in `feature/settings/reset/` (`ResetDataScreen.kt`, `ResetDialogs.kt`, `DataResetViewModel.kt`, Settings page 10). Docs: [data_reset.md](data_reset.md) |
+| Developer Settings card (QA / debug build only) | `feature/settings/sections/DeveloperSettingsSection.kt`, `DemoDataViewModel.kt`: **App Toggles** (opens page 9), seeder bound by `app/src/debug/.../demo/DebugDemoModule.kt` (optional binding, absent in release): **Send test crash**, **Load demo data** with a blocking progress dialog, refused with "Demo data is already on this device" when already loaded |
 | Trip maths | `core/model/trip/SplitRules.kt`, `Balances.kt`, `Split.kt`, `SplitMode.kt`, `Settlement.kt` |
 | Ledger and trip models | `core/model/LedgerModels.kt` (`LedgerType`, `LedgerInfo`, `Member`, `MemberRole`, `MemberStatus`), `core/model/Ledger.kt` (`TRIP_TOTAL_BUDGET`) |
 | Ledger UI | `feature/main/LedgerSwitcher.kt`, `feature/main/components/LedgerIllustrations.kt`, `feature/ledgers/LedgerDetailsScreen.kt`, `LedgerDetailsRouting.kt`, `MainRoute.kt`, `MainScaffold.kt`, `LedgerViewModel.kt` |
@@ -199,6 +204,7 @@ The per-area screens are listed in each topic doc.
 | `DataSafetyGate` | `SyncDataSafetyGate` (falls back to `BackupDataSafetyGate`) | unscoped |
 | `SyncAdapter` | `FirestoreSyncAdapter` (`FakeSyncAdapter` is test-only) | Singleton |
 | `CollaborationService` | `FirestoreCollaborationService` | Singleton |
+| `DataResetService` | `LocalDataResetService` | Singleton |
 | `ExpenseDatabase` | `Room.databaseBuilder(..., "expenses.db")` with `migrations(context)` and `callback()` | Singleton |
 | `CoroutineDispatcher` | `Dispatchers.IO` | unscoped |
 | `Clock` | `Clock.systemDefaultZone()` | unscoped |
@@ -247,7 +253,7 @@ There is no Navigation-Compose. `LedgerViewModel` keeps the state in `SavedState
 | Key | Values | Opened by |
 |---|---|---|
 | `tab` | 0 Home, 1 Transactions, 2 Calendar, 3 Reports, 4 Budget | `navigate(tab)` (also closes Settings, the category editor, Trip details and Ledger Details) |
-| `settings` + `page` | 0 main, 2 categories, 3 recurring, 4 location reminders, 5 connected accounts, **6 Privacy Policy**, **7 Terms & Conditions**, **8 Couldn't sync** | `openSettings(page)`, `closeSettings()` |
+| `settings` + `page` | 0 main, 2 categories, 3 recurring, 4 location reminders, 5 connected accounts, **6 Privacy Policy**, **7 Terms & Conditions**, **8 Couldn't sync**, **9 App Toggles**, **10 Reset Data** | `openSettings(page)`, `closeSettings()` |
 | `categoryEditorOpen` | full-screen category editor | `openCategoryEditor()`, `closeCategoryEditor()` |
 | `tripDetails` | full-screen Trip details (trip ledgers only) | `openTripDetails()`, `closeTripDetails()`. `selectLedger()` closes it, so the switcher selects the trip first and then opens details. |
 | `ledgerDetails` | the **ledger id** (String or null) shown on the full-screen Ledger Details page (personal or shared) | `openLedgerDetails(id)`, `closeLedgerDetails()`. Opening does **not** switch the active ledger. |
