@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.domain.collab.Invite
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.integerResource
 
 /**
  * Phase 5: Invite banner for the Home screen.
@@ -53,7 +55,9 @@ internal fun InviteBanner(
                 Text(
                     text = stringResource(R.string.collab_invite_title, invite.inviterName, invite.ledgerName),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = integerResource(R.integer.limit_lines_summary),
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 if (!isEmailVerified) {

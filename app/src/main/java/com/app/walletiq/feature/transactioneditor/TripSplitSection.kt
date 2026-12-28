@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -20,10 +22,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
+import com.app.walletiq.core.designsystem.clip
 import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.model.trip.SplitMode
 import com.app.walletiq.core.ui.UiText
@@ -41,15 +50,17 @@ internal fun PaidBySection(
     onSelectPayer: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val nameLimit = integerResource(R.integer.limit_display_name)
     Column(modifier = modifier) {
         Text(
             stringResource(R.string.editor_trip_paid_by),
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(Modifier.height(8.dp))
+        // Scrolls sideways so a long member list never pushes chips off screen
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
         ) {
             members.forEach { member ->
                 FilterChip(
@@ -57,8 +68,10 @@ internal fun PaidBySection(
                     onClick = { onSelectPayer(member.id) },
                     label = {
                         Text(
-                            if (member.id == currentMemberId) stringResource(R.string.editor_trip_you)
-                            else member.displayName
+                            (if (member.id == currentMemberId) stringResource(R.string.editor_trip_you)
+                            else member.displayName).clip(nameLimit),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 )
@@ -169,28 +182,41 @@ private fun SplitParticipantRow(
     onChangeValue: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val nameLimit = integerResource(R.integer.limit_display_name)
+    // Fixed column weights on every row (cells are reserved even when a row is unselected),
+    // so names, inputs and amounts line up as a table.
+    val inputWeight = 0.65f
+    val amountWeight = 0.65f
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Checkbox(
-            checked = isSelected,
-            onCheckedChange = onToggle
-        )
-
-        Text(
-            if (isCurrentUser) stringResource(R.string.editor_trip_you) else member.displayName,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
+        // The whole checkbox + name area toggles, so the checkbox drops its own touch padding
+        // and lines up with the left edge of the fields above
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = onToggle),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Checkbox(checked = isSelected, onCheckedChange = null)
+            Text(
+                (if (isCurrentUser) stringResource(R.string.editor_trip_you) else member.displayName).clip(nameLimit),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         // Show input field for non-EQUAL modes when selected
         if (isSelected && splitMode != SplitMode.EQUAL) {
             OutlinedTextField(
                 value = value,
                 onValueChange = onChangeValue,
-                modifier = Modifier.weight(0.6f),
+                modifier = Modifier.weight(inputWeight),
                 singleLine = true,
                 prefix = if (splitMode == SplitMode.EXACT) amountPrefix(value)?.let { p -> { Text(p) } } else null,
                 keyboardOptions = KeyboardOptions(
@@ -207,16 +233,24 @@ private fun SplitParticipantRow(
                     )
                 }
             )
+        } else if (splitMode != SplitMode.EQUAL) {
+            Spacer(Modifier.weight(inputWeight))
         }
 
-        // Always show computed amount when selected
+        // Always show computed amount when selected; keep the column when not
         if (isSelected && computedAmount != null) {
             Text(
                 com.app.walletiq.dollars(computedAmount),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(if (splitMode == SplitMode.EQUAL) 0.6f else 0.4f)
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(amountWeight)
             )
+        } else {
+            Spacer(Modifier.weight(amountWeight))
         }
     }
 }

@@ -9,6 +9,8 @@ import com.app.walletiq.core.sync.RemoteLedger
 import com.app.walletiq.core.sync.SyncEngine
 import com.app.walletiq.core.sync.SyncResult
 import com.app.walletiq.core.sync.fake.FakeSyncAdapter
+import com.app.walletiq.core.sync.quarantine.QuarantineReason
+import com.app.walletiq.core.sync.quarantine.SyncQuarantineStore
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,8 +41,8 @@ class LedgerDiscoveryTest {
         ownerDb = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).allowMainThreadQueries().build()
         inviteeDb = Room.inMemoryDatabaseBuilder(context, ExpenseDatabase::class.java).allowMainThreadQueries().build()
         adapter = FakeSyncAdapter()
-        owner = SyncEngine(ownerDb, adapter)
-        invitee = SyncEngine(inviteeDb, adapter)
+        owner = SyncEngine(ownerDb, adapter, SyncQuarantineStore(ownerDb))
+        invitee = SyncEngine(inviteeDb, adapter, SyncQuarantineStore(inviteeDb))
     }
 
     @After
@@ -152,9 +154,13 @@ class LedgerDiscoveryTest {
         // The membership query succeeds and leaves the ledger out, which alone would remove it.
         val result = invitee.syncLedger(SHARED_ID)
 
-        assertTrue(result is SyncResult.Error)
+        // The unpushed entry is kept and waits in the quarantine as REMOVED, instead of an error loop.
+        assertEquals(SyncResult.RemovedWithUnsyncedChanges(SHARED_ID, unsynced = 1), result)
         assertEquals(1, count(sql, "SELECT COUNT(*) FROM ledgers WHERE id = '$SHARED_ID'"))
         assertEquals(1, count(sql, "SELECT COUNT(*) FROM entries WHERE id = 'entry2' AND dirty = 1"))
+        val entry = SyncQuarantineStore(inviteeDb).entries(SHARED_ID).single()
+        assertEquals("entry2", entry.rowId)
+        assertEquals(QuarantineReason.REMOVED, entry.reason)
     }
 
     @Test
@@ -166,8 +172,11 @@ class LedgerDiscoveryTest {
 
         val result = invitee.syncLedger(SHARED_ID)
 
-        assertTrue(result is SyncResult.Error)
+        assertEquals(SyncResult.RemovedWithUnsyncedChanges(SHARED_ID, unsynced = 1), result)
         assertEquals(1, count(sql, "SELECT COUNT(*) FROM ledgers WHERE id = '$SHARED_ID'"))
+        val entry = SyncQuarantineStore(inviteeDb).entries(SHARED_ID).single()
+        assertEquals("ledgers", entry.collection)
+        assertEquals(QuarantineReason.REMOVED, entry.reason)
     }
 
     @Test

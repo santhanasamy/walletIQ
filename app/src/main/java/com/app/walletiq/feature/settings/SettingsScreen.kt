@@ -31,6 +31,7 @@ import com.app.walletiq.R
 import com.app.walletiq.RecurringRule
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.WalletIQTheme
@@ -59,6 +60,8 @@ private const val PAGE_REMINDERS = 4
 private const val PAGE_CONNECTED_ACCOUNTS = 5
 private const val PAGE_PRIVACY = 6
 private const val PAGE_TERMS = 7
+/** Couldn't sync page; MainRoute builds its list only while this page is open. */
+internal const val PAGE_SYNC_ISSUES = 8
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +103,13 @@ internal fun SettingsScreen(
     onRemoveMember: (ledgerId: String, memberId: String) -> Unit = { _, _ -> },
     onLeaveLedger: (ledgerId: String) -> Unit = {},
     onRenameLedger: (ledgerId: String, newName: String) -> Unit = { _, _ -> },
-    onDeleteLedger: (ledgerId: String) -> Unit = {}
+    onDeleteLedger: (ledgerId: String) -> Unit = {},
+    // Couldn't sync page (quarantined rows, grouped by ledger)
+    syncIssues: List<Pair<String, List<com.app.walletiq.core.sync.quarantine.QuarantineItem>>> = emptyList(),
+    onRetryIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit = {},
+    onRetryAllIssues: () -> Unit = {},
+    onDiscardIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit = {},
+    onDiscardAllIssues: (ledgerId: String) -> Unit = {}
 ) {
     // 0 = recurring expenses, 1 = recurring income; drives both the tabs and the add button.
     // Declared before the editor early-returns so the tab survives opening and closing an editor.
@@ -182,6 +191,14 @@ internal fun SettingsScreen(
                         { onAddRule(income) }
                     )
                 )
+            } else if (page == PAGE_SYNC_ISSUES && syncIssues.isNotEmpty()) {
+                com.app.walletiq.core.ui.components.BottomActionBar(
+                    primary = com.app.walletiq.core.ui.components.BottomAction(
+                        stringResource(R.string.sync_issues_retry_all),
+                        onRetryAllIssues,
+                        tag = "sync-issues-retry-all"
+                    )
+                )
             }
         },
         topBar = {
@@ -192,9 +209,10 @@ internal fun SettingsScreen(
                         PAGE_RECURRING -> R.string.ledger_recurring_payments
                         PAGE_REMINDERS -> R.string.ledger_location_reminders
                         PAGE_CONNECTED_ACCOUNTS -> R.string.collab_title
+                        PAGE_SYNC_ISSUES -> R.string.sync_issues_title
                         else -> R.string.ledger_settings_title
                     }
-                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                    TopBarTitle(stringResource(title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -246,6 +264,10 @@ internal fun SettingsScreen(
                     onLeaveLedger = onLeaveLedger,
                     onRenameLedger = onRenameLedger,
                     onDeleteLedger = onDeleteLedger,
+                    syncIssues = syncIssues,
+                    onRetryIssue = onRetryIssue,
+                    onDiscardIssue = onDiscardIssue,
+                    onDiscardAllIssues = onDiscardAllIssues,
                     feedback = feedback
                 )
             }
@@ -290,6 +312,10 @@ private fun SettingsContent(
     onLeaveLedger: (ledgerId: String) -> Unit,
     onRenameLedger: (ledgerId: String, newName: String) -> Unit,
     onDeleteLedger: (ledgerId: String) -> Unit,
+    syncIssues: List<Pair<String, List<com.app.walletiq.core.sync.quarantine.QuarantineItem>>>,
+    onRetryIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit,
+    onDiscardIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit,
+    onDiscardAllIssues: (ledgerId: String) -> Unit,
     feedback: SnackbarHostState
 ) {
     ScreenContent(insets, bottomSpacing = 16.dp) {
@@ -319,6 +345,12 @@ private fun SettingsContent(
                 onRenameLedger = onRenameLedger,
                 onDeleteLedger = onDeleteLedger
             )
+            PAGE_SYNC_ISSUES -> com.app.walletiq.feature.settings.syncissues.SyncIssuesScreen(
+                groups = syncIssues,
+                onRetry = onRetryIssue,
+                onDiscard = onDiscardIssue,
+                onDiscardAll = onDiscardAllIssues
+            )
             else -> {
                 ProfileSection()
                 AppearanceSection()
@@ -336,7 +368,7 @@ private fun SettingsContent(
                         onConnectedAccounts = { onPage(PAGE_CONNECTED_ACCOUNTS) }
                     )
                 }
-                DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow)
+                DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow, onSyncIssues = { onPage(PAGE_SYNC_ISSUES) })
                 SecuritySection()
                 LegalSection(onPrivacy = { onPage(PAGE_PRIVACY) }, onTerms = { onPage(PAGE_TERMS) })
                 DemoDataSection(syncEnabled = syncStatus.enabled, feedback = feedback)

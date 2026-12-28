@@ -24,6 +24,12 @@ Every row belongs to a ledger. The user picks the **active** ledger in the Switc
 
 The `role` on a member row is display data. The rules always read the ledger document's `roles` map.
 
+**Viewer guard on the device.** The app refuses a viewer's writes locally too, because the rules would reject them anyway:
+
+- **Data layer (the real guard):** `LedgerStore.isActiveLedgerReadOnly()` is true when the active ledger is `SHARED` or `TRIP` and the local `ledger_members` row for the signed-in uid has `role = 'VIEWER'`. A missing row, a signed-out user or a `PERSONAL` ledger is never read-only. Every user write (entries, trip entries, categories and icons, recurring rules, budgets, settlements, and a JSON restore, which shows "You can only view this ledger.") calls `requireWritable()` first and throws `ReadOnlyLedgerException`; `generateDue` returns early instead, so a viewer never posts recurring payments. Sync's own writes (`SyncTable.apply`, `markClean`) are not guarded, so a viewer still receives every change.
+- **UI gate (convenience):** `LedgerRepository.activeLedgerReadOnly` re-emits on ledger switches and `ledgers`/`ledger_members` changes; `LedgerViewModel.canEdit` is its inverse. While it is false, `MainRoute` hides the add button and the calendar day's add action, and ignores taps that open the entry, budget, category, recurring or settle-up editors or a delete. Rows stay visible.
+- **Message:** a refused write that reaches `LedgerViewModel` shows `ledger_error_read_only` ("You can only view this ledger.").
+
 ### Flow: switching and managing a ledger
 
 ```mermaid
@@ -207,7 +213,7 @@ stateDiagram-v2
 
 - **Edit** (`editLedger`, `editTrip`): local-first, owner check against the local `owner_uid` (blank counts as owner), then a scheduled sync. The ledger document push needs `isOwner` on the server.
 - **Delete** (`deleteLedger`): owner and type come from the local row, so a ledger whose create never reached Firestore can still be removed. Remote delete only if the document exists and is owned. Then a hard delete of every local row and its `sync_state`. Other members find out on their next sync (denied, then purged), unless they have unsynced changes, in which case they keep an error (`Cannot access ledger with unsynced changes`) until they discard or the data is lost.
-- **Leave** (`leave`): owner can't leave. Removes self from `memberUids`/`roles` on the server, then deletes the local ledger (see L11 for what it misses).
+- **Leave** (`leave`): owner can't leave. Removes self from `memberUids`/`roles` on the server, then deletes the local ledger through `deleteLocalLedger` (every row with `entry_splits`, `sync_state` and quarantine entries; the same helper `deleteLedger` uses).
 
 ### Ledger lifecycle
 
@@ -247,8 +253,8 @@ stateDiagram-v2
 | # | Severity | Risk | Where | Suggested fix |
 |---|---|---|---|---|
 | **R9** | Medium | New participants don't appear on the owner's device until the next pull; invite, create, remove and leave never schedule a sync. | `FirestoreCollaborationService.invite` and friends | Insert the INVITED member row locally (clean) and schedule a sync. |
-| **R11** | Low | `leave` leaves `sync_state` and `entry_splits` behind, so a later re-join misses old rows (L11). | `leave` | Delete them, as `deleteLedger` does. |
+| **R11** | Fixed | `leave` now deletes `sync_state`, `entry_splits` and quarantine entries with the ledger (`deleteLocalLedger`, `LocalLedgerRemovalTest`). | `leave` | None. |
 | **R12** | Low | Re-invite after decline or leave is denied by the rules (L13). | `invite`, invites update rule | Delete and recreate the invite, or allow owner DECLINED/ACCEPTED to PENDING. |
 | **R15** | Low | Server leftovers after delete, leave and rebind (L10). | collaboration service | Admin clean-up or recursive client delete. |
 
-Tests that would pin these: `invite` makes the member visible locally (R9); leave then re-join pulls the full ledger (L11); re-invite after decline in `rules.test.js` (L13).
+Tests that would pin these: `invite` makes the member visible locally (R9); re-invite after decline in `rules.test.js` (L13).

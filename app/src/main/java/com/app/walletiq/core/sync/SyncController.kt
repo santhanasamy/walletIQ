@@ -34,7 +34,8 @@ internal class SyncController @Inject constructor(
     private val database: com.app.walletiq.core.data.database.ExpenseDatabase,
     private val ledgerStore: com.app.walletiq.core.data.database.LedgerStore,
     private val binding: com.app.walletiq.core.data.AccountBindingStore,
-    private val realtimeCoordinatorProvider: dagger.Lazy<RealtimeSyncCoordinator>
+    private val realtimeCoordinatorProvider: dagger.Lazy<RealtimeSyncCoordinator>,
+    private val quarantine: com.app.walletiq.core.sync.quarantine.SyncQuarantineStore
 ) {
     private val prefs: SharedPreferences = context.getSharedPreferences("sync_prefs", Context.MODE_PRIVATE)
     private val syncMutex = kotlinx.coroutines.sync.Mutex()
@@ -73,12 +74,21 @@ internal class SyncController @Inject constructor(
 
     /**
      * Observable sync status for the active ledger.
+     * Quarantined rows (all ledgers) turn an idle state into ATTENTION, and an emptied quarantine
+     * (Retry, Discard) turns ATTENTION back to IDLE without waiting for the next sync.
      */
     val status: Flow<SyncStatus> = combine(
         _syncState,
         _lastError,
-        activeLedgerStore.activeLedgerId
-    ) { state, error, ledgerId ->
+        activeLedgerStore.activeLedgerId,
+        quarantine.observeCount()
+    ) { rawState, error, ledgerId, quarantinedCount ->
+        val state = when {
+            rawState == SyncStatus.State.IDLE && quarantinedCount > 0 -> SyncStatus.State.ATTENTION
+            rawState == SyncStatus.State.ATTENTION && quarantinedCount == 0 -> SyncStatus.State.IDLE
+            else -> rawState
+        }
+
         val dirtyCount = if (ledgerId.isNotEmpty()) {
             engine.dirtyCount(ledgerId)
         } else {
@@ -96,7 +106,8 @@ internal class SyncController @Inject constructor(
             state = state,
             lastSyncAt = lastSyncAt,
             dirtyCount = dirtyCount,
-            error = error
+            error = error,
+            quarantinedCount = quarantinedCount
         )
     }.flowOn(Dispatchers.IO)
 
@@ -222,6 +233,7 @@ internal class SyncController @Inject constructor(
             db.execSQL("DELETE FROM budgets WHERE ledger_id = ?", arrayOf(ledgerId))
             db.execSQL("DELETE FROM ledger_members WHERE ledger_id = ?", arrayOf(ledgerId))
             db.execSQL("DELETE FROM sync_state WHERE ledger_id = ?", arrayOf(ledgerId))
+            db.execSQL("DELETE FROM sync_quarantine WHERE ledger_id = ?", arrayOf(ledgerId))
 
             // Finding 10: Mark kept built-ins and ledger row clean so cloud wins
             db.execSQL("""
@@ -287,14 +299,19 @@ internal class SyncController @Inject constructor(
             var removedLedgerId: String? = null
 
             // Sync each ledger
+            val uid = authenticator.currentUid()
             for (ledgerId in ledgerIds) {
-                when (val result = engine.syncLedger(ledgerId)) {
+                when (val result = engine.syncLedger(ledgerId, uid)) {
                     is SyncResult.Success -> {
                         // Continue to next ledger
                     }
                     is SyncResult.Error -> {
                         anyErrors = true
                         errorMessage = result.message
+                    }
+                    is SyncResult.RemovedWithUnsyncedChanges -> {
+                        // Not an error: the ledger stays and its unsynced rows wait in the quarantine.
+                        Log.i("WalletIQ", "Removed from a ledger with ${result.unsynced} unsynced change(s)")
                     }
                     is SyncResult.RemovedFromLedger -> {
                         removedLedgerId = result.ledgerId
@@ -328,7 +345,8 @@ internal class SyncController @Inject constructor(
                 return@withContext Result.failure(Exception(errorMessage ?: "Sync error"))
             }
 
-                _syncState.value = SyncStatus.State.IDLE
+                // Nothing failed; rows the cloud rejected still need the user's attention.
+                _syncState.value = if (quarantine.count() > 0) SyncStatus.State.ATTENTION else SyncStatus.State.IDLE
                 _lastError.value = null
                 Result.success(Unit)
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
@@ -336,6 +354,64 @@ internal class SyncController @Inject constructor(
             } catch (e: Exception) {
                 _syncState.value = SyncStatus.State.ERROR
                 _lastError.value = e.message
+                Result.failure(e)
+            }
+        }
+    }
+
+    /**
+     * Retry (Couldn't sync list): releases the matching quarantine entries (one row, one ledger, or
+     * all when every filter is null) and runs [syncNow], so the rows are pushed again.
+     * Retrying the ledger row releases every entry of that ledger: its child rows were most likely
+     * denied because the ledger doc was missing, and the ledger doc is pushed first.
+     * The release waits for a running sync, so it never races that sync's push.
+     * @return the result of the local step: a failure if the release throws (no sync runs then),
+     *   else success. The follow-up [syncNow] reports its own outcome through the sync status.
+     */
+    suspend fun retryQuarantined(ledgerId: String? = null, collection: String? = null, rowId: String? = null): Result<Unit> {
+        val released = localQuarantineStep {
+            if (collection == "ledgers" && ledgerId != null) {
+                quarantine.release(ledgerId = ledgerId)
+            } else {
+                quarantine.release(ledgerId, collection, rowId)
+            }
+        }
+        if (released.isSuccess) syncNow()
+        return released
+    }
+
+    /**
+     * Discard (Couldn't sync list): discards the matching quarantined rows of [ledgerId] through
+     * [SyncEngine.discard], then runs [syncNow] so the pull restores the cloud copies. With
+     * [collection] and [rowId] both null it discards every entry of the ledger ("Discard all").
+     * The discard waits for a running sync, so that sync can't move the reset pull cursor forward again.
+     * @return the result of the local step: a failure if the discard throws (no sync runs then),
+     *   else success. The follow-up [syncNow] reports its own outcome (for example "You were removed
+     *   from a ledger" after Discard all on a REMOVED ledger) through the sync status.
+     */
+    suspend fun discardQuarantined(ledgerId: String, collection: String? = null, rowId: String? = null): Result<Unit> {
+        val discarded = localQuarantineStep {
+            quarantine.entries(ledgerId)
+                .filter { (collection == null || it.collection == collection) && (rowId == null || it.rowId == rowId) }
+                .forEach { engine.discard(it.ledgerId, it.collection, it.rowId) }
+        }
+        if (discarded.isSuccess) syncNow()
+        return discarded
+    }
+
+    /**
+     * Runs the local part of Retry or Discard on IO under [syncMutex]. A throw (database error) becomes
+     * a failure instead of escaping to the caller; `withLock` releases the mutex either way.
+     */
+    private suspend fun localQuarantineStep(step: () -> Unit): Result<Unit> = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            try {
+                step()
+                Result.success(Unit)
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                Log.w("SyncController", "Quarantine action failed", e)
                 Result.failure(e)
             }
         }

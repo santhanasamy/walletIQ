@@ -16,10 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
+import com.app.walletiq.core.designsystem.limitInput
 import com.app.walletiq.core.domain.collab.memberDisplayName
 
 /** True when [email] looks like an address we can send an invite to. */
@@ -43,12 +45,15 @@ internal fun ParticipantFields(
     onNameEdited: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val emailCap = integerResource(R.integer.limit_input_email)
+    val nameCap = integerResource(R.integer.limit_input_name)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = email,
-            onValueChange = { value ->
+            onValueChange = { raw ->
+                val value = raw.limitInput(emailCap)
                 onEmailChange(value)
-                if (!nameEdited) onNameChange(memberDisplayName("", value))
+                if (!nameEdited) onNameChange(memberDisplayName("", value).limitInput(nameCap))
             },
             label = { Text(stringResource(R.string.trip_participant_email_label)) },
             singleLine = true,
@@ -57,7 +62,7 @@ internal fun ParticipantFields(
         )
         OutlinedTextField(
             value = name,
-            onValueChange = { onNameEdited(); onNameChange(it) },
+            onValueChange = { onNameEdited(); onNameChange(it.limitInput(nameCap)) },
             label = { Text(stringResource(R.string.trip_participant_name_label)) },
             supportingText = { Text(stringResource(R.string.trip_participant_name_hint)) },
             singleLine = true,

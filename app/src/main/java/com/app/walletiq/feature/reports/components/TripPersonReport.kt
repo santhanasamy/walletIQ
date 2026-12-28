@@ -22,6 +22,7 @@ import com.app.walletiq.core.designsystem.bleed
 import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.ui.expenseMoney
 import com.app.walletiq.dollars
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Trip reports: by-person spending and payment summary.
@@ -73,7 +74,9 @@ private fun PersonRow(
     ) {
         Text(
             text = member.displayName,
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
 
         // Spent (their share of all expenses)

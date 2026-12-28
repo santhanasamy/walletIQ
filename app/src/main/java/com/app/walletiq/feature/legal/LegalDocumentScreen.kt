@@ -39,6 +39,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.legal.LegalDocuments
@@ -68,7 +69,7 @@ internal fun LegalDocumentScreen(title: String, url: String, onBack: () -> Unit)
         containerColor = colors.background,
         topBar = {
             TopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleMedium) },
+                title = { TopBarTitle(title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         AppIcon(AppGlyph.Previous, description = stringResource(R.string.desc_back))

@@ -274,6 +274,54 @@ class LedgerOwnershipTest {
     }
 
     @Test
+    fun `after a rebind the next sync pushes the personal ledger doc under the new uid`() = runTest {
+        val oldUid = "old-uid-456"
+        val newUid = "new-uid-789"
+        ledgerOwnership.adopt(oldUid)
+        val db = database.openHelper.writableDatabase
+        // Rows last written by the old account, already synced.
+        for (table in listOf("categories", "entries")) {
+            db.execSQL("UPDATE $table SET updated_by = ?, dirty = 0 WHERE ledger_id = ?", arrayOf(oldUid, oldUid))
+        }
+        db.execSQL("UPDATE ledgers SET updated_by = ?, dirty = 0 WHERE id = ?", arrayOf(oldUid, oldUid))
+
+        ledgerOwnership.rebind(oldUid, newUid)
+        val adapter = com.app.walletiq.core.sync.fake.FakeSyncAdapter()
+        val engine = com.app.walletiq.core.sync.SyncEngine(
+            database, adapter, com.app.walletiq.core.sync.quarantine.SyncQuarantineStore(database)
+        )
+        val result = engine.syncLedger(newUid, newUid)
+
+        assertTrue("expected Success, was $result", result is com.app.walletiq.core.sync.SyncResult.Success)
+        val ledgerPush = adapter.pushCalls.flatten().filter { it.collection == "ledgers" }
+        assertEquals(listOf(newUid), ledgerPush.map { it.id })
+        assertEquals(ledgerPush.first(), adapter.pushCalls.first().first())
+        assertNotNull(adapter.getRecord(newUid, "ledgers", newUid))
+        assertEquals(0, engine.dirtyCount(newUid))
+    }
+
+    @Test
+    fun `rebind deletes the ledger's quarantine entries`() = runTest {
+        val oldUid = "old-uid-456"
+        val newUid = "new-uid-789"
+        ledgerOwnership.adopt(oldUid)
+        val quarantine = com.app.walletiq.core.sync.quarantine.SyncQuarantineStore(database)
+        for ((collection, rowId) in listOf("ledgers" to oldUid, "entries" to "entry-1")) {
+            quarantine.put(
+                com.app.walletiq.core.sync.quarantine.QuarantineEntry(
+                    oldUid, collection, rowId, 1,
+                    com.app.walletiq.core.sync.quarantine.QuarantineReason.PERMISSION_DENIED, null, 1L
+                )
+            )
+        }
+
+        ledgerOwnership.rebind(oldUid, newUid)
+
+        assertTrue(quarantine.entries(oldUid).isEmpty())
+        assertTrue(quarantine.entries(newUid).isEmpty())
+    }
+
+    @Test
     fun `rebind does nothing when active ledger is not the old uid`() = runTest {
         val oldUid = "old-uid-456"
         val newUid = "new-uid-789"

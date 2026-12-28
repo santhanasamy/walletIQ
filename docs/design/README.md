@@ -14,6 +14,7 @@
 | [architecture.html](architecture.html) | Interactive architecture diagram (archify), code-backed at commit `0e8e617` |
 | [database.md](database.md) | Room v12 schema, sync columns, indexes, migrations, local stores, ledger seeding |
 | [sync.md](sync.md) | Local-first sync: contract, Firestore layout, cycle, realtime coordinator, triggers, conflicts, errors, rules summary |
+| [sync_failures_recovery.md](sync_failures_recovery.md) | When sync fails: app behaviour per failure, what the user should do, the quarantine and Couldn't sync page (Retry, Discard), conflict resolution, the last resort (Backup and reset, planned), developer troubleshooting |
 | [ledgers.md](ledgers.md) | Ledger types and roles, ownership and the personal ledger id, Switch Ledger sheet, Ledger Details, invites and membership |
 | [trips.md](trips.md) | Trip ledgers: participants, split rules, balances, settle-up, trip screens, trip sync |
 | [auth.md](auth.md) | Sign-in, binding, unlock state machine, passcode, rebind, Switch account, wipe, Terms gate |
@@ -22,7 +23,6 @@
 | [security.md](security.md) | Security model, legal pages and WebView hardening, data-safety summary |
 | [testing.md](testing.md) | Test layers, commands, runner, results, suites per area |
 | [../deployment.md](../deployment.md) | Build types, Firebase config, SHA registration, App Distribution, rules deploy, signing, Play Console |
-| [backlog_batch_20261226_1357.md](backlog_batch_20261226_1357.md) | Design of the Dec 26 backlog batch (money spacing, Title Case, Switch Ledger, Ledger Details, legal, calendar, filters, docs) |
 
 The backlog lives in [../backlogs.md](../backlogs.md).
 
@@ -171,7 +171,8 @@ The per-area screens are listed in each topic doc.
 | Repository | `core/domain/repository/LedgerRepository.kt`, `core/data/repository/RoomLedgerRepository.kt` |
 | Active ledger, ownership | `core/data/ActiveLedgerStore.kt`, `core/data/LedgerOwnership.kt` |
 | Sync core | `core/sync/SyncController.kt`, `SyncEngine.kt`, `SyncWorker.kt`, `SyncAdapter.kt`, `SyncTable.kt`, `SyncStatus.kt`, `RealtimeSyncCoordinator.kt`, `tables/*Table.kt` |
-| Firestore adapter | `core/sync/firestore/FirestoreSyncAdapter.kt`, `FirestoreCollaborationService.kt`, `JsonConverter.kt` |
+| Firestore adapter | `core/sync/firestore/FirestoreSyncAdapter.kt`, `FirestoreCollaborationService.kt`, `JsonConverter.kt`, `MemberPushFields.kt` |
+| Sync quarantine | `core/sync/quarantine/SyncQuarantineStore.kt`, `QuarantineReleaseOnUpdate.kt`; Couldn't sync page in `feature/settings/syncissues/` (Settings page 8) |
 | Collaboration domain | `core/domain/collab/CollaborationService.kt`, `TripValidation.kt` |
 | Trip maths | `core/model/trip/SplitRules.kt`, `Balances.kt`, `Split.kt`, `SplitMode.kt`, `Settlement.kt` |
 | Ledger and trip models | `core/model/LedgerModels.kt` (`LedgerType`, `LedgerInfo`, `Member`, `MemberRole`, `MemberStatus`), `core/model/Ledger.kt` (`TRIP_TOTAL_BUDGET`) |
@@ -246,7 +247,7 @@ There is no Navigation-Compose. `LedgerViewModel` keeps the state in `SavedState
 | Key | Values | Opened by |
 |---|---|---|
 | `tab` | 0 Home, 1 Transactions, 2 Calendar, 3 Reports, 4 Budget | `navigate(tab)` (also closes Settings, the category editor, Trip details and Ledger Details) |
-| `settings` + `page` | 0 main, 2 categories, 3 recurring, 4 location reminders, 5 connected accounts, **6 Privacy Policy**, **7 Terms & Conditions** | `openSettings(page)`, `closeSettings()` |
+| `settings` + `page` | 0 main, 2 categories, 3 recurring, 4 location reminders, 5 connected accounts, **6 Privacy Policy**, **7 Terms & Conditions**, **8 Couldn't sync** | `openSettings(page)`, `closeSettings()` |
 | `categoryEditorOpen` | full-screen category editor | `openCategoryEditor()`, `closeCategoryEditor()` |
 | `tripDetails` | full-screen Trip details (trip ledgers only) | `openTripDetails()`, `closeTripDetails()`. `selectLedger()` closes it, so the switcher selects the trip first and then opens details. |
 | `ledgerDetails` | the **ledger id** (String or null) shown on the full-screen Ledger Details page (personal or shared) | `openLedgerDetails(id)`, `closeLedgerDetails()`. Opening does **not** switch the active ledger. |

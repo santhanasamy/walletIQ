@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.ScreenContent
 import com.app.walletiq.core.designsystem.WalletIQTheme
@@ -51,6 +52,8 @@ import com.app.walletiq.feature.transactioneditor.CategoryPicker
 import com.app.walletiq.feature.transactioneditor.DateInput
 import com.app.walletiq.feature.transactioneditor.PlanDraft
 import com.app.walletiq.feature.transactioneditor.frequencyLabel
+import androidx.compose.ui.res.integerResource
+import com.app.walletiq.core.designsystem.limitInput
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +80,7 @@ internal fun RecurringEditorScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium) },
+                title = { TopBarTitle(stringResource(titleRes)) },
                 navigationIcon = {
                     IconButton(onClick = onDismiss) {
                         AppIcon(AppGlyph.Previous, description = stringResource(R.string.desc_back))
@@ -96,11 +99,13 @@ internal fun RecurringEditorScreen(
         ScreenContent(insets) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 AmountInput(value.amount, { onEdit(value.copy(amount = it)) })
+                val descriptionLimit = integerResource(R.integer.limit_input_description)
 
                 OutlinedTextField(
                     value = value.note,
-                    onValueChange = { onEdit(value.copy(note = it)) },
+                    onValueChange = { onEdit(value.copy(note = it.limitInput(descriptionLimit))) },
                     label = { Text(stringResource(R.string.plan_description)) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 

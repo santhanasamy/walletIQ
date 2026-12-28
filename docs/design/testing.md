@@ -108,7 +108,7 @@ cd firestore-tests && npm install && npm test  # in a second terminal
 
 ### Tests that would pin the known gaps
 
-Second-device first sync keeps cloud built-in customisations (R1); `isEmpty` across all ledgers in the gate (R2); `erase()` disables sync (R3); a refund in `BalancesTest` (R4, R8); a personal `PermissionDenied` maps to a non-retrying worker result (R5); restore into another ledger doesn't move rows (R7); `invite` makes the member visible locally (R9); split mode survives a round trip (R10); leave then re-join pulls the full ledger (L11); re-invite after decline in `rules.test.js` (L13).
+Second-device first sync keeps cloud built-in customisations (R1); `isEmpty` across all ledgers in the gate (R2); `erase()` disables sync (R3); a refund in `BalancesTest` (R4, R8); a personal `PermissionDenied` maps to a non-retrying worker result (R5); restore into another ledger doesn't move rows (R7); `invite` makes the member visible locally (R9); split mode survives a round trip (R10); re-invite after decline in `rules.test.js` (L13).
 
 ### Known limitations
 

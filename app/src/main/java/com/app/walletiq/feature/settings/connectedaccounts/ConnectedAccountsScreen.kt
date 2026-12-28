@@ -49,6 +49,8 @@ import com.app.walletiq.core.model.LedgerType
 import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.model.MemberRole
 import com.app.walletiq.core.model.MemberStatus
+import androidx.compose.ui.res.integerResource
+import com.app.walletiq.core.designsystem.limitInput
 
 /**
  * Phase 5: Connected accounts page.
@@ -128,7 +130,9 @@ private fun LedgerCard(
                 Text(
                     text = ledger.name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${ledger.members.size} ${stringResource(R.string.collab_members_count)}",
@@ -302,6 +306,7 @@ internal fun MemberRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = member.displayName,
+                    modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -403,6 +408,7 @@ private fun InviteDialog(
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var selectedRole by rememberSaveable { mutableStateOf(MemberRole.EDITOR) }
+    val emailLimit = integerResource(R.integer.limit_input_email)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -411,7 +417,7 @@ private fun InviteDialog(
             Column {
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { email = it },
+                    onValueChange = { email = it.limitInput(emailLimit) },
                     label = { Text(stringResource(R.string.collab_email)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -469,6 +475,7 @@ private fun RenameDialog(
     onRename: (String) -> Unit
 ) {
     var name by rememberSaveable { mutableStateOf(currentName) }
+    val nameLimit = integerResource(R.integer.limit_input_name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -476,7 +483,7 @@ private fun RenameDialog(
         text = {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.limitInput(nameLimit) },
                 label = { Text(stringResource(R.string.collab_ledger_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()

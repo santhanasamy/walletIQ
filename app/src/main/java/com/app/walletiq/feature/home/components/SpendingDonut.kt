@@ -37,6 +37,7 @@ import com.app.walletiq.feature.categories.components.CategoryMark
 import com.app.walletiq.dollars
 import kotlin.math.atan2
 import kotlin.math.roundToInt
+import androidx.compose.ui.text.style.TextOverflow
 
 private val accents = listOf(Color(0xFF10B981), Color(0xFF4E82E0), Color(0xFF8B5CF6), Color(0xFFDD9823), Color(0xFFEC6578), Color(0xFF25A6B5))
 
@@ -92,9 +93,9 @@ internal fun SpendingDonut(spending: Map<String, Long>) {
         TextButton(onClick = { selected = if (selected == index) -1 else index }, modifier = Modifier.fillMaxWidth()) {
             CategoryMark(name, Modifier.size(25.dp))
             Spacer(Modifier.width(8.dp))
-            Text(name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+            Text(name, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.insights_amount_percent, dollars(amount), (amount * 100.0 / total).roundToInt()),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
         }
     }
 }

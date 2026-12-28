@@ -204,6 +204,7 @@ internal class FirestoreCollaborationService @Inject constructor(
             "displayName" to memberName,
             "role" to role.name,
             "status" to "INVITED",
+            "createdAt" to now,
             "updatedAt" to now,
             "updatedBy" to uid,
             "serverUpdatedAt" to FieldValue.serverTimestamp(),
@@ -531,16 +532,7 @@ internal class FirestoreCollaborationService @Inject constructor(
                 ).await()
 
             // Delete local copy
-            val db = database.openHelper.writableDatabase
-            database.runInTransaction {
-                db.execSQL("DELETE FROM ledgers WHERE id = ?", arrayOf(ledgerId))
-                db.execSQL("DELETE FROM ledger_members WHERE ledger_id = ?", arrayOf(ledgerId))
-                db.execSQL("DELETE FROM categories WHERE ledger_id = ?", arrayOf(ledgerId))
-                db.execSQL("DELETE FROM entries WHERE ledger_id = ?", arrayOf(ledgerId))
-                db.execSQL("DELETE FROM recurring WHERE ledger_id = ?", arrayOf(ledgerId))
-                db.execSQL("DELETE FROM budgets WHERE ledger_id = ?", arrayOf(ledgerId))
-                db.execSQL("DELETE FROM settlements WHERE ledger_id = ?", arrayOf(ledgerId))
-            }
+            deleteLocalLedger(database, ledgerId)
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -762,6 +754,20 @@ internal class FirestoreCollaborationService @Inject constructor(
             }
 
             // Delete local copy
+            deleteLocalLedger(database, ledgerId)
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    internal companion object {
+        /**
+         * Deletes the local copy of a ledger in one transaction (leave and delete ledger): every
+         * row including entry splits, its sync cursors and its quarantine entries (spec section 5.3).
+         */
+        fun deleteLocalLedger(database: ExpenseDatabase, ledgerId: String) {
             val db = database.openHelper.writableDatabase
             database.runInTransaction {
                 db.execSQL("DELETE FROM entry_splits WHERE entry_id IN (SELECT id FROM entries WHERE ledger_id = ?)", arrayOf(ledgerId))
@@ -773,11 +779,8 @@ internal class FirestoreCollaborationService @Inject constructor(
                 db.execSQL("DELETE FROM ledger_members WHERE ledger_id = ?", arrayOf(ledgerId))
                 db.execSQL("DELETE FROM ledgers WHERE id = ?", arrayOf(ledgerId))
                 db.execSQL("DELETE FROM sync_state WHERE ledger_id = ?", arrayOf(ledgerId))
+                db.execSQL("DELETE FROM sync_quarantine WHERE ledger_id = ?", arrayOf(ledgerId))
             }
-
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
         }
     }
 }

@@ -163,6 +163,7 @@
     <!-- Ledger / Home -->
     <string name="ledger_error_post_recurring">Could not post recurring payments.</string>
     <string name="ledger_error_save_changes">Could not save changes. Please try again.</string>
+    <string name="ledger_error_read_only">You can only view this ledger.</string>
     <string name="ledger_category_deleted_reminder">Category deleted. Check your location reminders.</string>
     <string name="ledger_error_write_file">Could not write the file.</string>
     <string name="ledger_csv_exported">CSV exported successfully</string>
@@ -279,6 +280,8 @@
     <string name="preview_date">Date</string>
     <string name="preview_description">Description</string>
     <string name="preview_note">Note</string>
+    <string name="preview_split_member">Member</string>
+    <string name="preview_split_share">Share</string>
     <string name="preview_payment_method">Payment method</string>
 
     <!-- Plan / Budget / Recurring -->
@@ -366,6 +369,32 @@
     <string name="ledger_sync_status_offline">Offline</string>
     <string name="ledger_sync_status_error">Sign in again to sync</string>
     <string name="ledger_sync_status_syncing">Syncing…</string>
+    <plurals name="sync_issues_count">
+        <item quantity="one">%1$d change couldn\'t sync</item>
+        <item quantity="other">%1$d changes couldn\'t sync</item>
+    </plurals>
+    <string name="sync_issues_title">Couldn\'t sync</string>
+    <string name="sync_issues_reason_permission_denied">The cloud didn\'t accept this change.</string>
+    <string name="sync_issues_reason_viewer">You can only view this ledger.</string>
+    <string name="sync_issues_reason_removed">You were removed from this ledger.</string>
+    <string name="sync_issues_reason_invalid">The cloud couldn\'t read this change.</string>
+    <string name="sync_issues_retry">Retry</string>
+    <string name="sync_issues_retry_all">Retry all</string>
+    <string name="sync_issues_discard">Discard</string>
+    <string name="sync_issues_discard_all">Discard all</string>
+    <string name="sync_issues_discard_confirm">This change will be removed from this device.</string>
+    <string name="sync_issues_discard_all_confirm">These changes will be removed from this device.</string>
+    <string name="sync_issues_empty">Everything is synced.</string>
+    <string name="sync_issues_unknown_item">Removed item</string>
+    <string name="sync_issues_unknown_ledger">Unknown ledger</string>
+    <string name="sync_issues_action_failed">Couldn\'t finish. Try again.</string>
+    <string name="sync_issues_type_entry">Entry</string>
+    <string name="sync_issues_type_budget">Budget</string>
+    <string name="sync_issues_type_recurring">Recurring</string>
+    <string name="sync_issues_type_category">Category</string>
+    <string name="sync_issues_type_member">Member</string>
+    <string name="sync_issues_type_settlement">Settlement</string>
+    <string name="sync_issues_type_ledger">Ledger</string>
     <string name="ledger_sync_merge_title">Data Found on This Device and in the Cloud</string>
     <string name="ledger_sync_merge_message">This device and the cloud both have WalletIQ data. Choose how to sync them.</string>
     <string name="ledger_sync_merge_both">Merge both (recommended)</string>
@@ -399,7 +428,6 @@
     <string name="ledger_schedule_ended">Schedule ended</string>
     <string name="ledger_schedule_from">%1$s from %2$s</string>
     <string name="ledger_schedule_from_to">%1$s from %2$s to %3$s</string>
-    <string name="ledger_title_amount">%1$s · %2$s</string>
     <string name="ledger_add_recurring_income">Add recurring income</string>
     <string name="ledger_add_recurring_expense">Add recurring expense</string>
 
@@ -458,8 +486,8 @@
     <string name="editor_add_new_category">Add new Category</string>
     <string name="editor_add_new_subcategory">Add new Sub-Category</string>
     <string name="editor_amount_label">Amount (%1$s)</string>
-    <string name="editor_new_transaction">New transaction</string>
-    <string name="editor_edit_transaction">Edit transaction</string>
+    <string name="editor_new_transaction">New Transaction</string>
+    <string name="editor_edit_transaction">Edit Transaction</string>
     <string name="editor_expense">Expense</string>
     <string name="editor_income">Income</string>
     <string name="editor_amount">Amount</string>
@@ -468,6 +496,7 @@
     <string name="editor_date_format_error">Enter the date in YYYY-MM-DD format.</string>
     <string name="editor_category">Category</string>
     <string name="editor_description_optional">Description (optional)</string>
+    <string name="editor_notes_title">Notes</string>
     <string name="editor_notes_optional">Notes (optional)</string>
     <string name="editor_income_type">Income type</string>
     <string name="editor_quick_notes">Quick notes</string>

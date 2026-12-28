@@ -23,7 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.app.walletiq.core.designsystem.limitInput
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import java.time.LocalDate
@@ -50,6 +53,8 @@ internal fun NewTripDialog(
     var emailInput by rememberSaveable { mutableStateOf("") }
     var nameInput by rememberSaveable { mutableStateOf("") }
     var nameEdited by rememberSaveable { mutableStateOf(false) }
+    val nameCap = integerResource(R.integer.limit_input_name)
+    val currencyCap = integerResource(R.integer.limit_input_currency)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -64,7 +69,7 @@ internal fun NewTripDialog(
                     1 -> {
                         OutlinedTextField(
                             value = name,
-                            onValueChange = { name = it },
+                            onValueChange = { name = it.limitInput(nameCap) },
                             label = { Text(stringResource(R.string.trip_name_label)) },
                             singleLine = true,
                             placeholder = { Text(stringResource(R.string.trip_name_placeholder)) },
@@ -99,7 +104,7 @@ internal fun NewTripDialog(
                         Spacer(Modifier.height(16.dp))
                         OutlinedTextField(
                             value = currency,
-                            onValueChange = { currency = it },
+                            onValueChange = { value -> currency = value.filter(Char::isLetter).uppercase().take(currencyCap) },
                             label = { Text(stringResource(R.string.trip_currency_label)) },
                             singleLine = true,
                             placeholder = { Text(stringResource(R.string.trip_currency_placeholder)) },
@@ -142,11 +147,18 @@ internal fun NewTripDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(participant.second, style = MaterialTheme.typography.bodyLarge)
+                                    Text(
+                                        participant.second,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Text(
                                         participant.first,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 TextButton(

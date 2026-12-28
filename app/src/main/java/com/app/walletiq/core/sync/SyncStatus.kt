@@ -8,13 +8,15 @@ internal data class SyncStatus(
     val state: State,
     val lastSyncAt: Long?,            // epoch ms, null if never synced
     val dirtyCount: Int,              // number of unsynced changes
-    val error: String?
+    val error: String?,
+    val quarantinedCount: Int = 0     // changes the cloud rejected (sync_quarantine rows)
 ) {
     enum class State {
         IDLE,                          // sync is on, no pending work
         SYNCING,                       // push/pull in progress
         OFFLINE,                       // network unavailable
-        ERROR                          // last sync failed
+        ERROR,                         // last sync failed
+        ATTENTION                      // sync works, but some changes were rejected (quarantined)
     }
 }
 

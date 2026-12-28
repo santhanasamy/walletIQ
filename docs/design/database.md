@@ -1,4 +1,4 @@
-# Database (Room v12 and local stores)
+# Database (Room v13 and local stores)
 
 Part of the [WalletIQ design](README.md). Related: [sync.md](sync.md) (how the sync columns are used), [backup_restore.md](backup_restore.md).
 
@@ -6,7 +6,7 @@ Part of the [WalletIQ design](README.md). Related: [sync.md](sync.md) (how the s
 
 ### Purpose
 
-Room (`expenses.db`) is the single source of truth for ledger data on the device. Schema v12 makes every row ledger-scoped, UUID-keyed and change-tracked so it can sync without id collisions. Preferences and device state live in SharedPreferences and DataStore, outside Room.
+Room (`expenses.db`) is the single source of truth for ledger data on the device. Schema v13 adds a sync quarantine table for rejected writes. Schema v12 made every row ledger-scoped, UUID-keyed and change-tracked so it can sync without id collisions. Preferences and device state live in SharedPreferences and DataStore, outside Room.
 
 | Principle | Implementation |
 |---|---|
@@ -87,9 +87,9 @@ No screens of its own; every tab reads the active ledger from Room.
 
 ## LLD
 
-### Tables (schema v12)
+### Tables (schema v13)
 
-Source: `app/schemas/com.app.walletiq.core.data.database.ExpenseDatabase/12.json` and `V12Entities.kt`. `@Database(version = 12)` in `ExpenseDatabase.kt`. "S" in the last column means the table has the six sync columns.
+Source: `app/schemas/com.app.walletiq.core.data.database.ExpenseDatabase/13.json` and `V13Entities.kt` / `V12Entities.kt`. `@Database(version = 13)` in `ExpenseDatabase.kt`. "S" in the last column means the table has the six sync columns.
 
 | Table | Primary key | Columns (type, default) | Sync |
 |---|---|---|---|
@@ -102,6 +102,7 @@ Source: `app/schemas/com.app.walletiq.core.data.database.ExpenseDatabase/12.json
 | `budgets` | (`ledger_id`, `category_id`) | `cents` INTEGER. `category_id = 'trip:total'` is a trip's overall budget. | S |
 | `settlements` | `id` | `ledger_id`, `from_member_id`, `to_member_id`, `cents`, `date`, `note` ('') | S |
 | `sync_state` | (`ledger_id`, `collection`) | `cursor_ms` INTEGER (0), `last_success_at` INTEGER (0), `last_error` TEXT (NULL) | local only |
+| `sync_quarantine` | (`ledger_id`, `collection`, `row_id`) | `local_rev` INTEGER, `reason` TEXT (PERMISSION_DENIED, INVALID, VIEWER, REMOVED), `detail` TEXT (NULL), `rejected_at` INTEGER | local only |
 
 **Notes on keys**
 
@@ -285,9 +286,10 @@ stateDiagram-v2
 | 9 | `entries.description`, `recurring.effective_on`; then the NOT NULL rebuild of legacy tables |
 | 10 | (rebuild only) |
 | 11 | `category_icons`; built-in renames (`Dining` to `Eat Out`, `Utilities › Gas` to `Utilities › Home Gas`) via `categoryRenamePairs`; custom categories that collide with new built-ins are folded into them |
-| **12** | Ledgers, members, id-based categories, UUID ids, splits, settlements, `sync_state` (below) |
+| 12 | Ledgers, members, id-based categories, UUID ids, splits, settlements, `sync_state` |
+| **13** | `sync_quarantine` table for dead-letter rejected writes (`MigrationV13.kt`) |
 
-**Upgrade paths:** `MIGRATION_11_12` runs `upgradeToV12`. For 1 to 10, `Migration(v, 12)` runs `upgradeLegacy(v)`, `upgradeToV11`, then `upgradeToV12`. There is no `fallbackToDestructiveMigration`.
+**Upgrade paths:** `MIGRATION_12_13` (`MigrationV13.kt`) first calls `dropCustomIndexes(db)`, because an existing v12 install already has the custom partial and expression indexes that `onOpen` created and Room's schema validation would reject them. It then creates the `sync_quarantine` table and its `index_sync_quarantine_ledger_id` index. `onOpen` recreates the custom indexes after validation (`createCustomIndexes`). Legacy paths: `Migration(1..10, 13)` runs `upgradeLegacy(v)`, `upgradeToV11`, `upgradeToV12`, then `MIGRATION_12_13`. `Migration(11, 13)` runs `MIGRATION_11_12`, then `MIGRATION_12_13`. `Migration(12, 13)` runs only `MIGRATION_12_13`. There is no `fallbackToDestructiveMigration`.
 
 **v11 tables (from `11.json`):** `entries`(id AI, cents, category, note, date, income, description), `recurring`(id AI, ..., end_date, income, effective_on), `recurring_occurrences`(recurring_id, date, entry_id), `budgets`(category PK, cents), `custom_categories`(name_key PK, name, icon), `hidden_categories`(name PK), `deleted_categories`(name_key PK), `category_icons`(name_key PK, name, icon).
 

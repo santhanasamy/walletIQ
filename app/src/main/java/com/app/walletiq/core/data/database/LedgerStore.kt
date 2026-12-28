@@ -52,6 +52,31 @@ internal class LedgerStore @Inject constructor(
     private fun currentUid() = authenticator.currentUid() ?: ""
 
     /**
+     * True when the active ledger is SHARED or TRIP and this user's member row is VIEWER.
+     * A missing member row (or no signed-in uid) is not read-only; the Firestore rules stay the final
+     * judge. Same lookup as SyncEngine's viewer check.
+     */
+    fun isActiveLedgerReadOnly(): Boolean {
+        val uid = currentUid()
+        if (uid.isBlank()) return false
+        val db = readableDatabase
+        val id = ledgerId
+        val type = db.query("SELECT type FROM ledgers WHERE id=?", arrayOf(id)).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+        if (type != "SHARED" && type != "TRIP") return false
+        return db.query(
+            "SELECT role FROM ledger_members WHERE ledger_id=? AND uid=? AND deleted=0",
+            arrayOf(id, uid)
+        ).use { cursor -> cursor.moveToFirst() && cursor.getString(0) == "VIEWER" }
+    }
+
+    /** Refuses a user write on a read-only ledger. Sync's own writes (SyncTable.apply etc.) never call it. */
+    private fun requireWritable() {
+        if (isActiveLedgerReadOnly()) throw com.app.walletiq.core.data.ReadOnlyLedgerException()
+    }
+
+    /**
      * Helper to execute an UPDATE with proper local_rev increment.
      * ContentValues should NOT contain local_rev - it's always incremented.
      */
@@ -383,6 +408,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun deleteCategory(category: String, categories: List<String>, replacement: String?) {
+        requireWritable()
         val db = writableDatabase
         val affected = categories.filter { it == category || it.startsWith("$category › ") }
         require(replacement == null || (replacement in categories && replacement !in affected))
@@ -437,6 +463,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun createCategory(name: String, icon: String): Boolean {
+        requireWritable()
         val database = writableDatabase
         database.beginTransaction()
         try {
@@ -501,6 +528,7 @@ internal class LedgerStore @Inject constructor(
         }
 
     fun renameCategory(original: String, name: String, icon: String, categories: List<String>, icons: Map<String, String>): Boolean {
+        requireWritable()
         val children = categories.filter { it.startsWith("$original › ") }
         if (children.isNotEmpty() && " › " in name) return false
 
@@ -595,11 +623,13 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun ensureOtherChild(parent: String) {
+        requireWritable()
         val otherName = com.app.walletiq.core.model.otherChildOf(parent)
         createCategory(otherName, "🏷️")
     }
 
     fun setCategoryIcon(name: String, iconKey: String): Boolean {
+        requireWritable()
         val categoryId = categoryNameToId(name) ?: return false
         updateWithRevIncrement("categories", ContentValues().apply {
             put("icon", iconKey)
@@ -608,6 +638,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun resetCategoryIcon(name: String): Boolean {
+        requireWritable()
         val categoryId = categoryNameToId(name) ?: return false
         val defaultIcon = categoryCatalog.defaultEmoji(name)
         updateWithRevIncrement("categories", ContentValues().apply {
@@ -641,6 +672,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun add(cents: Long, category: String, note: String, date: String, income: Boolean, description: String = ""): String {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
         val entryId = randomUuid()
 
@@ -668,6 +700,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun update(id: String, cents: Long, category: String, note: String, date: String, income: Boolean, description: String = "") {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
 
         updateWithRevIncrement("entries", ContentValues().apply {
@@ -681,6 +714,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun delete(id: String) {
+        requireWritable()
         updateWithRevIncrement("entries", ContentValues().apply {
             put("deleted", 1)
         }, "id=? AND ledger_id=?", arrayOf(id, ledgerId))
@@ -741,6 +775,7 @@ internal class LedgerStore @Inject constructor(
         }
 
     fun addRule(cents: Long, category: String, note: String, start: String, frequency: String, endDate: String?, income: Boolean): String {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
         val ruleId = randomUuid()
 
@@ -768,6 +803,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun updateRule(rule: RecurringRule, cents: Long, category: String, note: String, start: String, frequency: String, endDate: String?) {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
 
         updateWithRevIncrement("recurring", ContentValues().apply {
@@ -784,6 +820,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun deleteRule(id: String, deletePosted: Boolean = false) {
+        requireWritable()
         val db = writableDatabase
         if (deletePosted) {
             db.beginTransaction()
@@ -811,6 +848,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun toggleRule(id: String, active: Boolean) {
+        requireWritable()
         updateWithRevIncrement("recurring", ContentValues().apply {
             put("active", if (active) 1 else 0)
             if (active) put("effective_on", LocalDate.now().toString())
@@ -827,6 +865,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun updatePostedEntries(old: RecurringRule, cents: Long, category: String, note: String) {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
         val oldCategoryId = categoryNameToId(old.category) ?: return
 
@@ -861,6 +900,8 @@ internal class LedgerStore @Inject constructor(
      * [reviveTombstones] because its tombstones only mean "not in this backup".
      */
     fun generateDue(today: LocalDate = LocalDate.now(), reviveTombstones: Boolean = false) {
+        // A viewer cannot post recurring payments; the editors' devices post them and sync brings them here.
+        if (isActiveLedgerReadOnly()) return
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -934,6 +975,7 @@ internal class LedgerStore @Inject constructor(
     ).use { if (it.moveToFirst()) it.getLong(0) else null }
 
     fun setBudget(category: String, cents: Long) {
+        requireWritable()
         val categoryId = if (category == com.app.walletiq.core.model.TRIP_TOTAL_BUDGET) {
             com.app.walletiq.core.model.TRIP_TOTAL_BUDGET_ID
         } else {
@@ -969,6 +1011,7 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun removeBudget(category: String) {
+        requireWritable()
         val categoryId = if (category == com.app.walletiq.core.model.TRIP_TOTAL_BUDGET) {
             com.app.walletiq.core.model.TRIP_TOTAL_BUDGET_ID
         } else {
@@ -1089,6 +1132,8 @@ internal class LedgerStore @Inject constructor(
     }
 
     fun restore(raw: String) {
+        // Restore rewrites every row of the active ledger: a viewer may not.
+        requireWritable()
         require(raw.length < 20_000_000) { "Backup too large" }
         val root = JSONObject(raw)
         val format = root.getInt("format")
@@ -1573,6 +1618,7 @@ internal class LedgerStore @Inject constructor(
             db.execSQL("DELETE FROM ledger_members")
             db.execSQL("DELETE FROM ledgers")
             db.execSQL("DELETE FROM sync_state")
+            db.execSQL("DELETE FROM sync_quarantine")
 
             // Re-seed an empty personal ledger with placeholder id
             ensureLedgerSeeded(com.app.walletiq.core.data.ActiveLedgerStore.DEFAULT_LEDGER_ID, "PERSONAL", "Personal", "")
@@ -1688,6 +1734,7 @@ internal class LedgerStore @Inject constructor(
         splitMode: String,
         splits: List<com.app.walletiq.core.model.trip.Split>
     ): String {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
         val entryId = randomUuid()
         val db = writableDatabase
@@ -1749,6 +1796,7 @@ internal class LedgerStore @Inject constructor(
         splitMode: String,
         splits: List<com.app.walletiq.core.model.trip.Split>
     ) {
+        requireWritable()
         val categoryId = categoryNameToId(category) ?: categoryNameToId(categoryCatalog.fallback)!!
         val db = writableDatabase
 
@@ -1910,6 +1958,7 @@ internal class LedgerStore @Inject constructor(
      * Save or update a settlement.
      */
     fun saveSettlement(settlement: com.app.walletiq.core.model.trip.Settlement): String {
+        requireWritable()
         val db = writableDatabase
         val settlementId = settlement.id.takeUnless { it.isBlank() } ?: randomUuid()
 
@@ -1954,6 +2003,7 @@ internal class LedgerStore @Inject constructor(
      * Delete a settlement (soft delete).
      */
     fun deleteSettlement(id: String) {
+        requireWritable()
         updateWithRevIncrement("settlements", ContentValues().apply {
             put("deleted", 1)
         }, "id=? AND ledger_id=?", arrayOf(id, ledgerId))

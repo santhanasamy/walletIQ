@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablet overrides for values/integers.xml: wider cells fit longer names and notes. -->
+<resources>
+    <integer name="limit_display_name">32</integer>
+    <integer name="limit_lines_note">10</integer>
+</resources>

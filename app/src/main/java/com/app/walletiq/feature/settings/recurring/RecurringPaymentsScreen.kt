@@ -44,6 +44,7 @@ import com.app.walletiq.feature.main.Schedule
 import com.app.walletiq.feature.transactioneditor.frequencyLabel
 import com.app.walletiq.core.designsystem.bleed
 import java.time.YearMonth
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 private fun RecurringSection(
@@ -99,15 +100,18 @@ private fun RecurringSection(
        val isKnownIncomeType = rule.category.isNotBlank() && categoryCatalog.incomeTypes.contains(rule.category)
        if (isKnownIncomeType) rule.category else stringResource(R.string.ledger_recurring_income_label)
       } else rule.category }
-      Text(stringResource(R.string.ledger_title_amount, title, dollars(rule.cents)), style = MaterialTheme.typography.titleMedium)
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+       Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+       Text(dollars(rule.cents), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+      }
       val freq = frequencyLabel(rule.frequency)
       val schedule = if (rule.endDate == null) {
        stringResource(R.string.ledger_schedule_from, freq, rule.start)
       } else {
        stringResource(R.string.ledger_schedule_from_to, freq, rule.start, rule.endDate)
       }
-      Text(schedule, style = MaterialTheme.typography.bodySmall)
-      if (!income && rule.note.isNotBlank()) Text(rule.category, style = MaterialTheme.typography.bodySmall)
+      Text(schedule, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      if (!income && rule.note.isNotBlank()) Text(rule.category, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
      }
      Switch(
       checked = rule.active,

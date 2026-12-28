@@ -1,6 +1,7 @@
 ﻿package com.app.walletiq.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,7 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,6 +93,12 @@ internal fun SectionTitle(title: String) {
     Text(title, style = MaterialTheme.typography.titleLarge)
 }
 
+/** Heading for a top action bar; same title style as [SectionTitle], kept to one line. */
+@Composable
+internal fun TopBarTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
 @Composable
 internal fun MonthSwitcher(month: YearMonth, onMonthChange: (YearMonth) -> Unit, trailing: (@Composable () -> Unit)? = null) {
     val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
@@ -102,6 +111,24 @@ internal fun MonthSwitcher(month: YearMonth, onMonthChange: (YearMonth) -> Unit,
             AppIcon(AppGlyph.Next, description = stringResource(R.string.desc_next_month))
         }
         trailing?.invoke()
+    }
+}
+
+/**
+ * Caps app content at R.dimen.content_max_width and centers it, so tablets and landscape
+ * windows get background-colored gutters instead of edge-to-edge stretched layouts.
+ * Windows narrower than the cap (phones in portrait) are unchanged. Used once at the
+ * root (MainActivity) and inside each full-screen Dialog window, which the root can't reach.
+ */
+@Composable
+internal fun ContentWidthLimit(content: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Box(Modifier.widthIn(max = dimensionResource(R.dimen.content_max_width)).fillMaxSize()) {
+            content()
+        }
     }
 }
 
@@ -125,6 +152,19 @@ private fun MonthSwitcherPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         Box(Modifier.padding(16.dp)) {
             MonthSwitcher(YearMonth.now().minusMonths(1), {})
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 1280, heightDp = 800, name = "Content width limit · tablet landscape")
+@Composable
+private fun ContentWidthLimitPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        ContentWidthLimit {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionTitle(stringResource(R.string.ledger_recent_transactions))
+                PanelCard { Text("Groceries  " + dollars(12580), style = MaterialTheme.typography.bodyMedium) }
+            }
         }
     }
 }

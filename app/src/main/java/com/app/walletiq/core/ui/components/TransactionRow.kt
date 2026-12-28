@@ -40,6 +40,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.integerResource
 
 @Composable
 internal fun TransactionRow(
@@ -77,15 +79,23 @@ internal fun TransactionRow(
             }
         } else CategoryMark(entry.category)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = integerResource(R.integer.limit_lines_summary),
+                overflow = TextOverflow.Ellipsis
+            )
         }
         val amount = signedMoney(entry.cents, entry.income)
         Text(
             amount,
             Modifier.widthIn(max = 138.dp),
             color = if (entry.income) colors.secondary else colors.onSurface,
-            style = MaterialTheme.typography.titleSmall
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            softWrap = false
         )
         if (onEdit != null && onDelete != null) {
             var menuOpen by remember { mutableStateOf(false) }

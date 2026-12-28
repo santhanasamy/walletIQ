@@ -23,6 +23,9 @@ import java.time.Instant
 internal fun upgradeToV12(db: SupportSQLiteDatabase, context: Context) {
     Log.i("WalletIQ", "MigrationV12: Starting migration from v11 to v12")
 
+    // Drop custom indexes before Room validates (harmless if they don't exist yet)
+    dropCustomIndexes(db)
+
     // Read currency from SharedPreferences
     val prefs = context.getSharedPreferences("finance_preferences", Context.MODE_PRIVATE)
     val currency = prefs.getString("currency", "USD") ?: "USD"
@@ -390,8 +393,28 @@ internal fun createRoomDeclaredIndexes(db: SupportSQLiteDatabase) {
 }
 
 /**
+ * Custom index names that createCustomIndexes creates and dropCustomIndexes drops.
+ * Keep this list in sync so migrations can drop them before Room validation.
+ */
+private val CUSTOM_INDEX_NAMES = listOf(
+    "idx_categories_unique_name",
+    "idx_entries_recurring_occurrence"
+)
+
+/**
+ * Drops custom indexes before Room validation.
+ * Migrations must call this before Room validates, because existing v12 installs
+ * have these indexes (created by onOpen) but the entity annotations don't declare them.
+ */
+internal fun dropCustomIndexes(db: SupportSQLiteDatabase) {
+    for (indexName in CUSTOM_INDEX_NAMES) {
+        db.execSQL("DROP INDEX IF EXISTS `$indexName`")
+    }
+}
+
+/**
  * Creates custom partial and expression indexes that can't be declared in Room annotations.
- * Called from RoomDatabase.Callback after Room validation completes.
+ * Called from RoomDatabase.Callback.onOpen after Room validation completes.
  * Fail-safe: logs errors and deduplicates if index creation fails.
  */
 internal fun createCustomIndexes(db: SupportSQLiteDatabase) {

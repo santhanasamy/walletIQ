@@ -15,6 +15,7 @@ import com.app.walletiq.core.sync.AccountMismatchException
 import com.app.walletiq.core.sync.SyncController
 import com.app.walletiq.core.sync.SyncEngine
 import com.app.walletiq.core.sync.SyncResult
+import com.app.walletiq.core.sync.quarantine.SyncQuarantineStore
 import com.app.walletiq.feature.authentication.GoogleAuthenticator
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -59,10 +60,10 @@ class SyncAccountGuardTest {
         val coordinator = mockk<com.app.walletiq.core.sync.RealtimeSyncCoordinator>(relaxed = true)
         controller = SyncController(
             context, engine, active, authenticator, LedgerOwnership(database, active), database, ledgerStore, binding,
-            dagger.Lazy { coordinator }
+            dagger.Lazy { coordinator }, SyncQuarantineStore(database)
         )
         coEvery { engine.discoverRemoteLedgers(any()) } returns emptyList()
-        coEvery { engine.syncLedger(any()) } returns SyncResult.Success(0, 0)
+        coEvery { engine.syncLedger(any(), any()) } returns SyncResult.Success(0, 0)
         every { binding.wipePending() } returns false
     }
 
@@ -80,7 +81,7 @@ class SyncAccountGuardTest {
 
         assertTrue(result.exceptionOrNull() is AccountMismatchException)
         coVerify(exactly = 0) { engine.discoverRemoteLedgers(any()) }
-        coVerify(exactly = 0) { engine.syncLedger(any()) }
+        coVerify(exactly = 0) { engine.syncLedger(any(), any()) }
         verify(exactly = 0) { ledgerStore.ensureLedgerSeeded(any(), any(), any(), any(), any(), any()) }
         assertEquals(1, ledgerCount())
     }
@@ -94,7 +95,7 @@ class SyncAccountGuardTest {
         val result = controller.syncNow()
 
         assertTrue(result.exceptionOrNull() is AccountMismatchException)
-        coVerify(exactly = 0) { engine.syncLedger(any()) }
+        coVerify(exactly = 0) { engine.syncLedger(any(), any()) }
     }
 
     @Test
@@ -102,7 +103,7 @@ class SyncAccountGuardTest {
         every { authenticator.currentUid() } returns null
 
         assertTrue(controller.syncNow().exceptionOrNull() is AccountMismatchException)
-        coVerify(exactly = 0) { engine.syncLedger(any()) }
+        coVerify(exactly = 0) { engine.syncLedger(any(), any()) }
     }
 
     @Test
@@ -112,7 +113,7 @@ class SyncAccountGuardTest {
 
         assertTrue(controller.syncNow().isSuccess)
         coVerify(exactly = 1) { engine.discoverRemoteLedgers(any()) }
-        coVerify(exactly = 1) { engine.syncLedger("shared-1") }
+        coVerify(exactly = 1) { engine.syncLedger("shared-1", "alice") }
     }
 
     @Test

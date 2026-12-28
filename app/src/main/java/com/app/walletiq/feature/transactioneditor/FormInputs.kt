@@ -43,18 +43,21 @@ internal fun frequencyLabel(key: String): String = when (key) {
 internal fun DateInput(value: String, onChange: (String) -> Unit, label: String) {
  val context = androidx.compose.ui.platform.LocalContext.current
  val initial = runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now())
- Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-  OutlinedTextField(value, onChange, label = { Text(label) }, modifier = Modifier.weight(1f), singleLine = true)
-  IconButton(onClick = {
-   DatePickerDialog(
-    context,
-    { _, year, month, day -> onChange(LocalDate.of(year, month + 1, day).toString()) },
-    initial.year, initial.monthValue - 1, initial.dayOfMonth
-   ).show()
-  }) {
-   AppIcon(AppGlyph.Calendar, description = stringResource(R.string.editor_pick_label, label))
+ // Calendar button sits inside the field so the date spans the full width like the other fields
+ OutlinedTextField(
+  value, onChange, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+  trailingIcon = {
+   IconButton(onClick = {
+    DatePickerDialog(
+     context,
+     { _, year, month, day -> onChange(LocalDate.of(year, month + 1, day).toString()) },
+     initial.year, initial.monthValue - 1, initial.dayOfMonth
+    ).show()
+   }) {
+    AppIcon(AppGlyph.Calendar, description = stringResource(R.string.editor_pick_label, label))
+   }
   }
- }
+ )
 }
 
 @Composable
@@ -79,7 +82,7 @@ internal fun CategoryPicker(
    searchExpanded = searchExpanded,
    onSearchExpandedChange = { searchExpanded = it }
   )
-  CategorySelectors(selected, categories, onChange)
+  CategorySelectors(selected, categories, onSelect = onChange)
  }
 }
 

@@ -37,8 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -46,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.limitInput
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.ScreenContent
@@ -97,7 +101,7 @@ internal fun LedgerDetailsScreen(
         snackbarHost = { SnackbarHost(feedback) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.ledger_details_title), style = MaterialTheme.typography.titleMedium) },
+                title = { TopBarTitle(stringResource(R.string.ledger_details_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         AppIcon(AppGlyph.Previous, description = stringResource(R.string.desc_back))
@@ -191,9 +195,10 @@ private fun LedgerDetailsCard(
         if (editing) {
             var name by rememberSaveable(ledger.id) { mutableStateOf(ledger.name) }
             var emoji by rememberSaveable(ledger.id) { mutableStateOf(ledger.emoji) }
+            val nameCap = integerResource(R.integer.limit_input_name)
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.limitInput(nameCap) },
                 label = { Text(stringResource(R.string.collab_create_ledger_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -313,9 +318,20 @@ private fun DetailLine(label: String, value: String) {
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
     }
 }
 

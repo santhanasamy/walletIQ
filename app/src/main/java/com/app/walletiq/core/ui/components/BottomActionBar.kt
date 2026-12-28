@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
@@ -43,7 +44,9 @@ internal fun BottomActionBar(
     primary: BottomAction,
     modifier: Modifier = Modifier,
     secondary: BottomAction? = null,
-    cancel: BottomAction? = null
+    cancel: BottomAction? = null,
+    // Match the screen's content inset so the buttons line up with the fields above
+    horizontalPadding: Dp = 24.dp
 ) {
     Surface(
         modifier = modifier.fillMaxWidth().testTag("bottom-action-bar"),
@@ -55,7 +58,7 @@ internal fun BottomActionBar(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = horizontalPadding, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

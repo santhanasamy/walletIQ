@@ -48,13 +48,16 @@ import com.app.walletiq.feature.trips.randomLedgerEmoji
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.limitInput
 import com.app.walletiq.core.model.LedgerInfo
 import com.app.walletiq.core.model.LedgerType
 import com.app.walletiq.feature.ledgers.isLedgerOwner
@@ -487,7 +490,8 @@ private fun LedgerRow(
                 text = ledger.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = if (ledger.type == LedgerType.PERSONAL || activeMembers <= 1) {
@@ -551,6 +555,7 @@ internal fun CreateSharedLedgerDialog(
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var emoji by rememberSaveable { mutableStateOf(randomLedgerEmoji()) }
+    val nameCap = integerResource(R.integer.limit_input_name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -559,7 +564,7 @@ internal fun CreateSharedLedgerDialog(
             Column {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it.limitInput(nameCap) },
                     label = { Text(stringResource(R.string.collab_create_ledger_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()

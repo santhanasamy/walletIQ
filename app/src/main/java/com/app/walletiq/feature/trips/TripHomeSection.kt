@@ -19,12 +19,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.PanelCard
+import com.app.walletiq.core.designsystem.clip
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.model.LedgerInfo
 import com.app.walletiq.core.model.Member
@@ -52,11 +55,13 @@ internal fun TripHeaderCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = "${trip.emoji} ${trip.name}",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 tripDateRange(trip.startDate, trip.endDate)?.let { dates ->
                     Text(
@@ -155,17 +160,24 @@ internal fun TripBalancesCard(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            val nameLimit = integerResource(R.integer.limit_display_name)
             activeBalances.forEach { member ->
                 val net = netBalances[member.id] ?: 0L
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (member.id == currentUserMemberId) stringResource(R.string.editor_trip_you) else memberName(member),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = (if (member.id == currentUserMemberId) stringResource(R.string.editor_trip_you) else memberName(member)).clip(nameLimit),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(Modifier.width(12.dp))
                     Text(
+                        maxLines = 1,
+                        softWrap = false,
                         text = when {
                             net > 0 -> stringResource(R.string.trip_member_gets_back, dollars(net))
                             net < 0 -> stringResource(R.string.trip_reports_owes, dollars(-net))
@@ -206,8 +218,9 @@ private fun TransferRow(
 ) {
     val fromMember = members.find { it.id == transfer.fromMemberId }
     val toMember = members.find { it.id == transfer.toMemberId }
-    val fromName = fromMember?.let { memberName(it) } ?: stringResource(R.string.trip_unknown_member)
-    val toName = toMember?.let { memberName(it) } ?: stringResource(R.string.trip_unknown_member)
+    val nameLimit = integerResource(R.integer.limit_display_name)
+    val fromName = (fromMember?.let { memberName(it) } ?: stringResource(R.string.trip_unknown_member)).clip(nameLimit)
+    val toName = (toMember?.let { memberName(it) } ?: stringResource(R.string.trip_unknown_member)).clip(nameLimit)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -217,7 +230,9 @@ private fun TransferRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.trip_transfer_description, fromName, toName),
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = integerResource(R.integer.limit_lines_summary),
+                overflow = TextOverflow.Ellipsis
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -225,7 +240,9 @@ private fun TransferRow(
             text = dollars(transfer.cents),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

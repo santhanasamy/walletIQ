@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Max width of app content (ContentWidthLimit). Wider windows (tablet, landscape)
+      center the content with background-colored gutters; phones in portrait are narrower
+      than this, so they are unaffected. 720dp keeps forms and lists at a readable width.
+    -->
+    <dimen name="content_max_width">720dp</dimen>
+</resources>

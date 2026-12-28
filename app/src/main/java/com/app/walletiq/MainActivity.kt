@@ -24,6 +24,7 @@ import com.app.walletiq.feature.authentication.SecureApp
 import com.app.walletiq.feature.settings.SettingsViewModel
 import com.app.walletiq.feature.splash.SplashScreen
 import com.app.walletiq.core.designsystem.Appearance
+import com.app.walletiq.core.designsystem.ContentWidthLimit
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.LocalAppearance
 import com.app.walletiq.core.designsystem.WalletIQTheme
@@ -82,12 +83,14 @@ class MainActivity : FragmentActivity() {
        showSplash = false
       }
      }
-     if (showSplash) {
-      SplashScreen(BuildConfig.VERSION_NAME)
-     } else {
-      SecureApp(this, signIn, ledger, editor, prefs, suggestion) {
-       suggestion = null
-       setIntent(Intent(this, MainActivity::class.java))
+     ContentWidthLimit {
+      if (showSplash) {
+       SplashScreen(BuildConfig.VERSION_NAME)
+      } else {
+       SecureApp(this, signIn, ledger, editor, prefs, suggestion) {
+        suggestion = null
+        setIntent(Intent(this, MainActivity::class.java))
+       }
       }
      }
     }

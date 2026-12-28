@@ -26,9 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
+import com.app.walletiq.core.designsystem.limitInput
 import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.model.trip.Settlement
 import com.app.walletiq.core.model.trip.Transfer
@@ -59,6 +62,7 @@ internal fun SettleUpDialog(
     }
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var note by rememberSaveable { mutableStateOf("") }
+    val noteCap = integerResource(R.integer.limit_input_note)
 
     var fromExpanded by remember { mutableStateOf(false) }
     var toExpanded by remember { mutableStateOf(false) }
@@ -91,6 +95,7 @@ internal fun SettleUpDialog(
                         value = fromMember?.displayName ?: fromMember?.emailLower?.substringBefore("@") ?: "",
                         onValueChange = {},
                         readOnly = true,
+                        singleLine = true,
                         label = { Text(stringResource(R.string.trip_settle_from_label)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = fromExpanded) },
                         modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -101,7 +106,13 @@ internal fun SettleUpDialog(
                     ) {
                         members.forEach { member ->
                             DropdownMenuItem(
-                                text = { Text(member.displayName.ifBlank { member.emailLower.substringBefore("@") }) },
+                                text = {
+                                    Text(
+                                        member.displayName.ifBlank { member.emailLower.substringBefore("@") },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 onClick = {
                                     fromMemberId = member.id
                                     fromExpanded = false
@@ -120,6 +131,7 @@ internal fun SettleUpDialog(
                         value = toMember?.displayName ?: toMember?.emailLower?.substringBefore("@") ?: "",
                         onValueChange = {},
                         readOnly = true,
+                        singleLine = true,
                         label = { Text(stringResource(R.string.trip_settle_to_label)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = toExpanded) },
                         modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -130,7 +142,13 @@ internal fun SettleUpDialog(
                     ) {
                         members.forEach { member ->
                             DropdownMenuItem(
-                                text = { Text(member.displayName.ifBlank { member.emailLower.substringBefore("@") }) },
+                                text = {
+                                    Text(
+                                        member.displayName.ifBlank { member.emailLower.substringBefore("@") },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 onClick = {
                                     toMemberId = member.id
                                     toExpanded = false
@@ -158,10 +176,10 @@ internal fun SettleUpDialog(
 
                 OutlinedTextField(
                     value = note,
-                    onValueChange = { note = it },
+                    onValueChange = { note = it.limitInput(noteCap) },
                     label = { Text(stringResource(R.string.trip_settle_note_label)) },
                     singleLine = false,
-                    maxLines = 3,
+                    maxLines = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

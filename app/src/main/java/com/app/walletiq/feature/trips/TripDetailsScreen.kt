@@ -54,11 +54,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.PanelCardPadding
@@ -73,6 +76,7 @@ import com.app.walletiq.core.designsystem.ScreenContent
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.bleed
+import com.app.walletiq.core.designsystem.limitInput
 import com.app.walletiq.core.domain.collab.TripEditError
 import com.app.walletiq.core.domain.collab.memberDisplayName
 import com.app.walletiq.core.domain.collab.validateTripEdit
@@ -147,12 +151,7 @@ internal fun TripDetailsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        "${trip.emoji} ${trip.name}".trim(),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    TopBarTitle("${trip.emoji} ${trip.name}".trim())
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -375,9 +374,20 @@ private fun DetailLine(label: String, value: String) {
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.width(12.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
     }
 }
 
@@ -706,13 +716,14 @@ private fun RenameParticipantDialog(member: Member, onDismiss: () -> Unit, onSav
     var name by rememberSaveable(member.id) {
         mutableStateOf(memberDisplayName(member.displayName, member.emailLower))
     }
+    val nameCap = integerResource(R.integer.limit_input_name)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.trip_details_rename_title)) },
         text = {
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it.limitInput(nameCap) },
                 label = { Text(stringResource(R.string.trip_participant_name_label)) },
                 supportingText = { Text(stringResource(R.string.trip_participant_name_hint)) },
                 singleLine = true,
@@ -753,6 +764,8 @@ private fun TripEditDialog(
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     val error = validateTripEdit(name, emoji, startDate, endDate, currency)
     val notSet = stringResource(R.string.trip_details_not_set)
+    val nameCap = integerResource(R.integer.limit_input_name)
+    val currencyCap = integerResource(R.integer.limit_input_currency)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -761,7 +774,7 @@ private fun TripEditDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it.limitInput(nameCap) },
                     label = { Text(stringResource(R.string.trip_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -785,7 +798,7 @@ private fun TripEditDialog(
                 )
                 OutlinedTextField(
                     value = currency,
-                    onValueChange = { value -> currency = value.filter(Char::isLetter).uppercase().take(3) },
+                    onValueChange = { value -> currency = value.filter(Char::isLetter).uppercase().take(currencyCap) },
                     label = { Text(stringResource(R.string.trip_currency_label)) },
                     placeholder = { Text(stringResource(R.string.trip_currency_placeholder)) },
                     singleLine = true,

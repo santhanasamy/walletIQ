@@ -20,6 +20,7 @@ import com.app.walletiq.core.sync.SyncController
 import com.app.walletiq.core.sync.SyncEngine
 import com.app.walletiq.core.sync.SyncRecord
 import com.app.walletiq.core.sync.fake.FakeSyncAdapter
+import com.app.walletiq.core.sync.quarantine.SyncQuarantineStore
 import com.app.walletiq.feature.authentication.GoogleAuthenticator
 import io.mockk.coEvery
 import io.mockk.every
@@ -74,7 +75,7 @@ class RealtimeSyncCoordinatorTest {
             .build()
 
         adapter = spyk(FakeSyncAdapter())
-        engine = SyncEngine(database, adapter)
+        engine = SyncEngine(database, adapter, SyncQuarantineStore(database))
 
         authenticator = mockk(relaxed = true)
         every { authenticator.currentUid() } returns "user1"
@@ -95,7 +96,8 @@ class RealtimeSyncCoordinatorTest {
             database = database,
             ledgerStore = ledgerStore,
             binding = binding,
-            realtimeCoordinatorProvider = dagger.Lazy { coordinator }
+            realtimeCoordinatorProvider = dagger.Lazy { coordinator },
+            quarantine = SyncQuarantineStore(database)
         )
 
         coordinator = RealtimeSyncCoordinator(

@@ -26,23 +26,19 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -51,8 +47,13 @@ import androidx.compose.ui.window.DialogProperties
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.ContentWidthLimit
+import com.app.walletiq.core.designsystem.TopBarTitle
+import com.app.walletiq.core.designsystem.limitInput
+import com.app.walletiq.feature.categories.components.CategoryActionChips
+import com.app.walletiq.feature.settings.categories.components.ExpenseIncomeToggle
 import com.app.walletiq.feature.categories.components.CategoryGrid
-import com.app.walletiq.feature.categories.components.filterCategories
+import com.app.walletiq.feature.categories.components.CategorySelectors
 import com.app.walletiq.feature.categories.components.CategoryMark
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
@@ -62,6 +63,10 @@ import com.app.walletiq.core.ui.components.BottomAction
 import com.app.walletiq.core.ui.components.BottomActionBar
 import com.app.walletiq.core.model.categoryCatalog
 import com.app.walletiq.core.model.defaultCategories
+import com.app.walletiq.core.model.Member
+import com.app.walletiq.core.model.MemberRole
+import com.app.walletiq.core.model.MemberStatus
+import com.app.walletiq.core.model.trip.SplitMode
 import java.time.LocalDate
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -84,16 +89,18 @@ internal fun EntryDialog(
  val cents = value.cents
  val splitError = if (isTripLedger) value.splitError(tripMembers) else null
  val formValid = value.valid(isTripLedger, tripMembers)
- var searchQuery by rememberSaveable { mutableStateOf("") }
+ val descriptionCap = integerResource(R.integer.limit_input_description)
+ val noteCap = integerResource(R.integer.limit_input_note)
 
  Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+  // Separate window: cap the width here too so tablets match the main app.
+  ContentWidthLimit {
   Scaffold(
    topBar = {
     TopAppBar(
      title = {
-      Text(
-       stringResource(if (value.id == null) R.string.editor_new_transaction else R.string.editor_edit_transaction),
-       style = MaterialTheme.typography.titleMedium
+      TopBarTitle(
+       stringResource(if (value.id == null) R.string.editor_new_transaction else R.string.editor_edit_transaction)
       )
      },
      navigationIcon = {
@@ -122,35 +129,32 @@ internal fun EntryDialog(
       label = stringResource(R.string.common_cancel),
       onClick = onDismiss,
       tag = "cancel-button"
-     )
+     ),
+     horizontalPadding = EditorInset
     )
    }
   ) { padding ->
    Column(Modifier.fillMaxSize().padding(padding)) {
-   // Expense | Income tabs, edge to edge
-   PrimaryTabRow(selectedTabIndex = if (income) 1 else 0) {
-     Tab(
-      selected = !income,
-      onClick = { onEdit(value.copy(income = false, category = value.expenseCategory)) },
-      text = { Text(stringResource(R.string.editor_expense)) }
-     )
-     Tab(
-      selected = income,
-      onClick = {
-       onEdit(value.copy(
-        income = true,
-        category = value.incomeType.ifBlank { categoryCatalog.incomeTypes.firstOrNull().orEmpty() }
-       ))
-      },
-      text = { Text(stringResource(R.string.editor_income)) }
-     )
+   // Expense | Income segmented toggle, inset like the form fields (same style as Manage Categories and Split mode)
+   // Bottom padding keeps scrolled content from running flush under the toggle
+   Box(Modifier.fillMaxWidth().padding(start = EditorInset, end = EditorInset, top = 8.dp, bottom = 8.dp)) {
+    ExpenseIncomeToggle(showIncome = income) { toIncome ->
+     if (toIncome) {
+      onEdit(value.copy(
+       income = true,
+       category = value.incomeType.ifBlank { categoryCatalog.incomeTypes.firstOrNull().orEmpty() }
+      ))
+     } else {
+      onEdit(value.copy(income = false, category = value.expenseCategory))
+     }
     }
+   }
    Column(
     Modifier
      .fillMaxSize()
      .verticalScroll(rememberScrollState())
-     .padding(horizontal = 16.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+     .padding(start = EditorInset, end = EditorInset, top = FieldGap - 8.dp, bottom = FieldGap),
+    verticalArrangement = Arrangement.spacedBy(FieldGap)
    ) {
 
     OutlinedTextField(
@@ -158,51 +162,60 @@ internal fun EntryDialog(
      modifier = Modifier.fillMaxWidth(), textStyle = MaterialTheme.typography.headlineMedium,
      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true,
      isError = amount.isNotBlank() && cents == null,
-     supportingText = { if (amount.isNotBlank() && cents == null) Text(stringResource(R.string.editor_amount_error)) }
+     // Only reserve the supporting-text row when there is an error, so Amount sits close to the date
+     supportingText = if (amount.isNotBlank() && cents == null) {
+      { Text(stringResource(R.string.editor_amount_error)) }
+     } else null
     )
     DateInput(date, { onEdit(value.copy(date = it)) }, stringResource(R.string.editor_transaction_date))
     if (!validDate) Text(stringResource(R.string.editor_date_format_error), color = MaterialTheme.colorScheme.error)
-    OutlinedTextField(description, { onEdit(value.copy(description = it)) }, label = { Text(stringResource(R.string.editor_description_optional)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-    OutlinedTextField(note, { onEdit(value.copy(note = it)) }, label = { Text(stringResource(R.string.editor_notes_optional)) }, modifier = Modifier.fillMaxWidth())
-    val quickNotes = if (income) emptyList() else categoryCatalog.notes(category)
-    if (quickNotes.isNotEmpty()) {
-     Text(stringResource(R.string.editor_quick_notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      quickNotes.forEach { quickNote ->
-       FilterChip(
-        selected = note == quickNote,
-        onClick = { onEdit(value.copy(note = if (note == quickNote) "" else quickNote)) },
-        label = { Text(quickNote) },
-        modifier = Modifier.testTag("note-pill-$quickNote")
-       )
-      }
-     }
-    }
+    OutlinedTextField(description, { onEdit(value.copy(description = it.limitInput(descriptionCap))) }, label = { Text(stringResource(R.string.editor_description_optional)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    // Separates the entry fields from the Category / Income type section
+    SectionDivider(Modifier.testTag("category-section-divider"))
     if (income) {
      Text(stringResource(R.string.editor_income_type), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("income-type-section-title"))
      IncomeTypeGrid(category, categoryCatalog.incomeTypes, modifier = Modifier.testTag("income-type-grid")) { onEdit(value.copy(category = it, incomeType = it)) }
     } else {
      Text(stringResource(R.string.editor_category), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("category-section-title"))
-     val filteredCategories = filterCategories(categories, searchQuery)
-     CategoryPicker(
-      category,
-      filteredCategories,
-      onAddCategory,
-      onAddSubcategory,
-      { onEdit(value.copy(category = it, expenseCategory = it)) },
-      searchQuery,
-      { searchQuery = it }
-     )
-     CategoryGrid(category, filteredCategories, modifier = Modifier.testTag("category-grid")) {
+     CategorySelectors(category, categories, onSelect = { onEdit(value.copy(category = it, expenseCategory = it)) }, singleLine = true)
+     CategoryGrid(category, categories, modifier = Modifier.testTag("category-grid")) {
       onEdit(value.copy(category = it, expenseCategory = it))
+     }
+     // Add actions sit below the pill list; the editor has no category search
+     CategoryActionChips(
+      onReorder = null,
+      onAddCategory = onAddCategory,
+      onAddSubcategory = onAddSubcategory,
+      searchQuery = "",
+      onSearchQueryChange = {},
+      showSearch = false
+     )
+    }
+
+    // Notes section: title, note field, then quick notes for the selected category.
+    // Quick notes are read from the current category on every recomposition, so picking
+    // another category (pill or selector) swaps them straight away.
+    SectionDivider(Modifier.testTag("notes-section-divider"))
+    Text(stringResource(R.string.editor_notes_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("notes-section-title"))
+    OutlinedTextField(note, { onEdit(value.copy(note = it.limitInput(noteCap))) }, label = { Text(stringResource(R.string.editor_notes_optional)) }, modifier = Modifier.fillMaxWidth().testTag("notes-field"), maxLines = 4)
+    val quickNotes = if (income) emptyList() else categoryCatalog.notes(category)
+    if (quickNotes.isNotEmpty()) {
+     Text(stringResource(R.string.editor_quick_notes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+      quickNotes.forEach { quickNote ->
+       FilterChip(
+        selected = note == quickNote,
+        onClick = { onEdit(value.copy(note = if (note == quickNote) "" else quickNote)) },
+        label = { Text(quickNote, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = Modifier.testTag("note-pill-$quickNote")
+       )
+      }
      }
     }
 
     // Trip sections
     if (isTripLedger && !income && tripMembers.isNotEmpty()) {
-     Spacer(Modifier.height(12.dp))
-     HorizontalDivider()
-     Spacer(Modifier.height(12.dp))
+     SectionDivider()
 
      PaidBySection(
       paidByMemberId = value.paidByMemberId,
@@ -210,8 +223,6 @@ internal fun EntryDialog(
       currentMemberId = currentMemberId,
       onSelectPayer = { onEdit(value.copy(paidByMemberId = it)) }
      )
-
-     Spacer(Modifier.height(16.dp))
 
      SplitSection(
       splitMode = value.splitMode,
@@ -236,13 +247,27 @@ internal fun EntryDialog(
       onChangeSplitValue = { memberId, splitValue ->
        val newValues = value.splitValues + (memberId to splitValue)
        onEdit(value.copy(splitValues = newValues))
-      }
+      },
+      // Same 20dp gap between sections as on either side of a section divider
+      modifier = Modifier.padding(top = SectionGap - FieldGap)
      )
     }
    }
    }
   }
+  }
  }
+}
+
+// Editor spacing: 16dp side inset (fields, toggle and bottom bar line up), 12dp between fields,
+// 20dp between sections (a section divider adds 8dp on top of the field gap on each side).
+private val EditorInset = 16.dp
+private val FieldGap = 12.dp
+private val SectionGap = 20.dp
+
+@Composable
+private fun SectionDivider(modifier: Modifier = Modifier) {
+ HorizontalDivider(modifier.padding(vertical = SectionGap - FieldGap))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -276,6 +301,35 @@ private fun EntryDialogPreview() {
    onAddSubcategory = {},
    value = Draft(null, "42.50", "Groceries", "Weekly shop", LocalDate.now().toString(), income = false, description = "Farmers market"),
    onEdit = {}, onDismiss = {}, onSave = {}
+  )
+ }
+}
+
+// Tall enough to show the Paid by and Split sections below the category grid.
+@Preview(showBackground = true, widthDp = 390, heightDp = 1800, name = "Trip expense split")
+@Composable
+private fun EntryDialogTripSplitPreview() {
+ val members = listOf(
+  Member("m-paul", "uid-paul", "paul@example.com", "Paul", MemberRole.OWNER, MemberStatus.ACTIVE),
+  Member("m-alex", "uid-alex", "alex@example.com", "Alex", MemberRole.EDITOR, MemberStatus.ACTIVE),
+  Member("m-sam", "uid-sam", "sam@example.com", "Sam", MemberRole.EDITOR, MemberStatus.ACTIVE)
+ )
+ WalletIQTheme(palette = ExpensePalette.Emerald) {
+  EntryDialog(
+   categories = defaultCategories,
+   onAddCategory = {},
+   onAddSubcategory = {},
+   value = Draft(
+    null, "90.00", "Eat Out › Dinner", "", LocalDate.now().toString(), income = false, description = "Dinner at the pier",
+    paidByMemberId = "m-paul",
+    splitMode = SplitMode.EQUAL,
+    splitParticipants = members.map { it.id }.toSet()
+   ),
+   onEdit = {}, onDismiss = {}, onSave = {},
+   isTripLedger = true,
+   tripMembers = members,
+   currentMemberId = "m-paul",
+   computedSplitAmounts = members.associate { it.id to 3000L }
   )
  }
 }

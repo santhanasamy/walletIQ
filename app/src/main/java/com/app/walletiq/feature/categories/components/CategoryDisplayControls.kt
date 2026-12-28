@@ -44,28 +44,50 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.feature.categories.LocalSettings
 import com.app.walletiq.core.ui.components.SelectField
 import com.app.walletiq.core.ui.components.SelectionDialog
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
-internal fun CategorySelectors(selected: String, categories: List<String>, onSelect: (String) -> Unit) {
+internal fun CategorySelectors(
+    selected: String,
+    categories: List<String>,
+    singleLine: Boolean = false,
+    onSelect: (String) -> Unit
+) {
     val parent = selected.substringBefore(" › ")
     val children = categories.filter { parent.isNotEmpty() && it.startsWith("$parent › ") }
     var parentsOpen by rememberSaveable { mutableStateOf(false) }
     var childrenOpen by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val categoryField: @Composable (Modifier) -> Unit = { fieldModifier ->
         SelectField(
             label = stringResource(R.string.picker_label_category),
             value = if (parent.isEmpty()) stringResource(R.string.category_select) else categoryTitle(parent),
             onClick = { parentsOpen = true },
+            modifier = fieldModifier,
             enabled = categories.isNotEmpty()
         )
-
+    }
+    val subcategoryField: @Composable (Modifier) -> Unit = { fieldModifier ->
         SelectField(
             label = stringResource(R.string.picker_label_subcategory),
             value = if (" › " in selected) selected.substringAfter(" › ") else stringResource(R.string.picker_value_none),
             onClick = { childrenOpen = true },
+            modifier = fieldModifier,
             enabled = children.isNotEmpty()
         )
+    }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (singleLine) {
+            // Category and sub-category side by side, each taking half the width
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categoryField(Modifier.weight(1f))
+                subcategoryField(Modifier.weight(1f))
+            }
+        } else {
+            categoryField(Modifier)
+            subcategoryField(Modifier)
+        }
 
         if (parentsOpen) {
             SelectionDialog(
@@ -148,8 +170,8 @@ internal fun DisplayChart(key: String, values: List<ChartValue>, caption: String
         val color = palette[index % palette.size]
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (mode != ChartMode.List) Box(Modifier.size(9.dp).background(color, RoundedCornerShape(3.dp)))
-            Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            Text(item.amount, style = MaterialTheme.typography.bodySmall)
+            Text(item.label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.amount, style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false)
         }
         if (mode == ChartMode.Bars) {
             Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(5.dp))

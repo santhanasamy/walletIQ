@@ -32,9 +32,10 @@ internal interface LedgerDao {
         RuleRow::class,
         BudgetRow::class,
         SettlementRow::class,
-        SyncStateRow::class
+        SyncStateRow::class,
+        SyncQuarantineRow::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 internal abstract class ExpenseDatabase : RoomDatabase() {
@@ -50,14 +51,24 @@ internal abstract class ExpenseDatabase : RoomDatabase() {
         }
 
         fun migrations(context: Context) = ((1..10).map { version ->
-            object : Migration(version, 12) {
+            object : Migration(version, 13) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     upgradeLegacy(db, version)
                     upgradeToV11(db)
                     upgradeToV12(db, context)
+                    MIGRATION_12_13.migrate(db)
                 }
             }
-        } + MIGRATION_11_12.also { it.context = context }).toTypedArray()
+        } + object : Migration(11, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_11_12.also { it.context = context }.migrate(db)
+                MIGRATION_12_13.migrate(db)
+            }
+        } + object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                MIGRATION_12_13.migrate(db)
+            }
+        }).toTypedArray()
 
         fun callback() = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -70,8 +81,9 @@ internal abstract class ExpenseDatabase : RoomDatabase() {
 
             override fun onOpen(db: SupportSQLiteDatabase) {
                 super.onOpen(db)
-                // Create custom indexes on every open (idempotent) to handle migrated databases
-                // These are created after Room validation completes
+                // Create custom indexes on every open (idempotent) to handle migrated databases.
+                // These are created after Room validation completes.
+                // Migrations must call dropCustomIndexes() before Room validates.
                 createCustomIndexes(db)
             }
         }

@@ -26,17 +26,49 @@ internal class FakeSyncAdapter @Inject constructor() : SyncAdapter {
     var pullShouldFail = false
     /** Pulls throw [com.app.walletiq.core.sync.firestore.PermissionDeniedException], as a rules denial does. */
     var pullPermissionDenied = false
+    /** Pulls of a ledger it matches throw PermissionDeniedException (evaluated on every pull). */
+    var denyPull: (String) -> Boolean = { false }
     /** Pushes throw [com.app.walletiq.core.sync.firestore.PermissionDeniedException], as for a removed member. */
     var pushPermissionDenied = false
     /** The membership query throws instead of answering. */
     var ledgersShouldFail = false
 
+    /** If any record in a push call matches, throw PermissionDeniedException and store nothing (all-or-nothing). */
+    var denyRecord: (SyncRecord) -> Boolean = { false }
+    /** If any record in a push call matches, throw InvalidArgumentException and store nothing (all-or-nothing). */
+    var invalidRecord: (SyncRecord) -> Boolean = { false }
+    /** If it matches the whole call, throw PermissionDeniedException and store nothing (rules that read the post-batch state). */
+    var denyCall: (List<SyncRecord>) -> Boolean = { false }
+    /** When >= 0, every push call after that many successful calls throws NetworkUnavailableException. */
+    var networkFailAfterPushes: Int = -1
+
+    private val _pushCalls = mutableListOf<List<SyncRecord>>()
+    /** Every call's records, in order (recorded even for calls that throw). */
+    val pushCalls: List<List<SyncRecord>> get() = _pushCalls
+
+    private var successfulPushCount = 0
+
     override suspend fun push(ledgerId: String, records: List<SyncRecord>): PushResult {
+        // Record the call even if it throws
+        _pushCalls.add(records)
+
+        // Existing flags take precedence (backward compatibility)
         if (pushShouldFail) {
             return PushResult.Failure("Fake push failure")
         }
         if (pushPermissionDenied) {
             throw com.app.walletiq.core.sync.firestore.PermissionDeniedException("Permission denied: fake push")
+        }
+
+        // New checks run before storing anything (all-or-nothing)
+        if (records.any { denyRecord(it) } || denyCall(records)) {
+            throw com.app.walletiq.core.sync.firestore.PermissionDeniedException("Permission denied: fake record check")
+        }
+        if (records.any { invalidRecord(it) }) {
+            throw com.app.walletiq.core.sync.firestore.InvalidArgumentException("Invalid argument: fake record check")
+        }
+        if (networkFailAfterPushes >= 0 && successfulPushCount >= networkFailAfterPushes) {
+            throw com.app.walletiq.core.sync.firestore.NetworkUnavailableException("Network unavailable after $networkFailAfterPushes pushes")
         }
 
         val ledgerMap = server.getOrPut(ledgerId) { mutableMapOf() }
@@ -52,6 +84,9 @@ internal class FakeSyncAdapter @Inject constructor() : SyncAdapter {
         // Emit to realtime listeners
         realtimeFlow.emit(records)
 
+        // Count this as a successful push for networkFailAfterPushes
+        successfulPushCount++
+
         return PushResult.Success(records.size)
     }
 
@@ -59,7 +94,7 @@ internal class FakeSyncAdapter @Inject constructor() : SyncAdapter {
         if (pullShouldFail) {
             throw Exception("Fake pull failure")
         }
-        if (pullPermissionDenied) {
+        if (pullPermissionDenied || denyPull(ledgerId)) {
             throw com.app.walletiq.core.sync.firestore.PermissionDeniedException("Access denied to ledger $ledgerId")
         }
 
@@ -103,6 +138,11 @@ internal class FakeSyncAdapter @Inject constructor() : SyncAdapter {
         ledgersMap[ledger.id] = ledger
     }
 
+    /** Drops a ledger from the membership answer, as when the user is removed from it. */
+    fun removeLedger(ledgerId: String) {
+        ledgersMap.remove(ledgerId)
+    }
+
     fun getRecord(ledgerId: String, collection: String, id: String): SyncRecord? {
         return server[ledgerId]?.get("$collection:$id")
     }
@@ -115,5 +155,7 @@ internal class FakeSyncAdapter @Inject constructor() : SyncAdapter {
         server.clear()
         serverTimestamps.clear()
         ledgersMap.clear()
+        _pushCalls.clear()
+        successfulPushCount = 0
     }
 }

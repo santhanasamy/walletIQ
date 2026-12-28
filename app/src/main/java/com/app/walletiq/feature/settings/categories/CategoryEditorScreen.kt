@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.PackIcon
 import com.app.walletiq.core.designsystem.WalletIQTheme
@@ -70,6 +71,8 @@ import com.app.walletiq.core.ui.components.BottomActionBar
 import com.app.walletiq.feature.categories.LocalSettings
 import com.app.walletiq.feature.categories.swatches
 import kotlinx.parcelize.Parcelize
+import androidx.compose.ui.res.integerResource
+import com.app.walletiq.core.designsystem.limitInput
 
 @Parcelize
 data class CategoryEditState(
@@ -133,7 +136,7 @@ internal fun CategoryEditorScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(titleRes), style = MaterialTheme.typography.titleMedium) },
+                title = { TopBarTitle(stringResource(titleRes)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         AppIcon(AppGlyph.Previous, description = stringResource(R.string.desc_back))
@@ -222,11 +225,12 @@ internal fun CategoryEditorScreen(
             )
 
             // Name field
+            val categoryLimit = integerResource(R.integer.limit_input_category)
             OutlinedTextField(
                 value = editedName,
                 onValueChange = {
                     if (canEditName) {
-                        editedName = it
+                        editedName = it.limitInput(categoryLimit)
                         errorMessage = null
                     }
                 },

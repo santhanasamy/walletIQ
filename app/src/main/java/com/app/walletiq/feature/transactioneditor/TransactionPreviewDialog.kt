@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -20,7 +21,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.Entry
@@ -28,6 +33,7 @@ import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.designsystem.ExpensePalette
+import com.app.walletiq.core.designsystem.clip
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.ui.signedMoney
 import com.app.walletiq.dollars
@@ -82,12 +88,16 @@ internal fun TransactionPreviewDialog(
                         Text(
                             amount,
                             style = MaterialTheme.typography.headlineMedium,
-                            color = if (entry.income) colors.secondary else colors.onSurface
+                            color = if (entry.income) colors.secondary else colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             entry.category,
                             style = MaterialTheme.typography.titleMedium,
-                            color = colors.onSurfaceVariant
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -127,28 +137,14 @@ internal fun TransactionPreviewDialog(
                     HorizontalDivider()
                     PreviewField(
                         label = stringResource(R.string.editor_trip_split),
-                        value = tripSplitSummary
+                        value = tripSplitSummary,
+                        maxLines = integerResource(R.integer.limit_lines_summary)
                     )
                 }
 
                 // Trip split breakdown (if present)
                 if (tripSplitDetails != null && tripSplitDetails.isNotEmpty()) {
-                    tripSplitDetails.forEach { (memberName, amount) ->
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                memberName,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurfaceVariant
-                            )
-                            Text(
-                                amount,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
+                    SplitTable(tripSplitDetails)
                 }
             }
         },
@@ -170,17 +166,80 @@ internal fun TransactionPreviewDialog(
 }
 
 @Composable
-private fun PreviewField(label: String, value: String) {
+private fun PreviewField(label: String, value: String, maxLines: Int = integerResource(R.integer.limit_lines_note)) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             value,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** Tabular figures so amounts in a column line up digit for digit. */
+private const val TabularNumbers = "tnum"
+
+/**
+ * Member | Share table for a trip split. The name column takes the free width and is
+ * clipped to R.integer.limit_display_name (phone/tablet) on one line; the share column is right-aligned and never wraps.
+ */
+@Composable
+private fun SplitTable(rows: List<Pair<String, String>>) {
+    val colors = MaterialTheme.colorScheme
+    val nameLimit = integerResource(R.integer.limit_display_name)
+    val header = MaterialTheme.typography.labelMedium
+    val body = MaterialTheme.typography.bodyMedium
+    Column(Modifier.fillMaxWidth().testTag("split-table")) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.preview_split_member),
+                Modifier.weight(1f),
+                style = header,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.preview_split_share),
+                style = header,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1
+            )
+        }
+        HorizontalDivider(color = colors.outlineVariant)
+        rows.forEachIndexed { index, (memberName, amount) ->
+            if (index > 0) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("split-row-$index"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    memberName.clip(nameLimit),
+                    Modifier.weight(1f),
+                    style = body,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    amount,
+                    style = body.copy(fontFeatureSettings = TabularNumbers),
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
     }
 }
 
@@ -203,6 +262,33 @@ private fun TransactionPreviewDialogPreview() {
             onEdit = {},
             onDelete = {},
             onDismiss = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Transaction Preview Dialog · trip split, long names")
+@Composable
+private fun TransactionPreviewDialogTripPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        TransactionPreviewDialog(
+            entry = Entry(
+                "00000000-0000-0000-0000-000000000002",
+                1234567,
+                "Eat Out › Other",
+                "",
+                previewMonth.atDay(26).toString(),
+                false,
+                "Panda Express"
+            ),
+            onEdit = {},
+            onDelete = {},
+            onDismiss = {},
+            tripSplitSummary = "Paid by Alexandria Montgomery-Wellington · Exact · 3 people",
+            tripSplitDetails = listOf(
+                "You" to "$ 4,115.23",
+                "Alexandria Montgomery-Wellington" to "$ 4,115.22",
+                "very.long.email.address@example-company.com" to "$ 4,115.22"
+            )
         )
     }
 }

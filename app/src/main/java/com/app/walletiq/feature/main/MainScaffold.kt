@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.TopBarTitle
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.MonthSwitcher
 import com.app.walletiq.core.designsystem.WalletIQTheme
@@ -61,6 +62,8 @@ internal fun MainScaffold(
     tab: Int,
     onTabChange: (Int) -> Unit,
     onAdd: () -> Unit,
+    /** False hides the add button (a viewer of a shared or trip ledger cannot add). */
+    showAdd: Boolean = true,
     alerts: Int = 0,
     onAlerts: () -> Unit = {},
     onSettings: (() -> Unit)? = null,
@@ -96,7 +99,7 @@ internal fun MainScaffold(
                             onClick = onShowLedgerSwitcher
                         )
                     } else {
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        TopBarTitle(stringResource(R.string.app_name))
                     }
                 },
                 actions = {
@@ -134,7 +137,7 @@ internal fun MainScaffold(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
+            if (showAdd) FloatingActionButton(
                 onClick = onAdd,
                 containerColor = colors.primary,
                 contentColor = colors.onPrimary

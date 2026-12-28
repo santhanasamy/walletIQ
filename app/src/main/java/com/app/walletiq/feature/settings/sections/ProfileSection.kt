@@ -53,19 +53,20 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-
-internal const val NAME_MAX_LENGTH = 40
+import androidx.compose.ui.res.integerResource
+import com.app.walletiq.core.designsystem.limitInput
 
 @Composable
 internal fun ProfileSection() {
     val vm = LocalSettings.current ?: return
     val state by vm.state.collectAsStateWithLifecycle()
     val profile = LocalProfile.current
+    val nameLimit = integerResource(R.integer.limit_input_name)
     ProfileHeader(
         name = state.name,
         profile = profile,
         photo = rememberProfilePhoto(profile?.photoUrl),
-        onSaveName = { value -> vm.update { copy(name = value.trim().take(NAME_MAX_LENGTH)) } }
+        onSaveName = { value -> vm.update { copy(name = value.trim().limitInput(nameLimit)) } }
     )
 }
 
@@ -126,7 +127,9 @@ internal fun ProfileHeader(name: String, profile: GoogleProfile?, photo: ImageBi
                 Text(
                     profile.email ?: stringResource(R.string.settings_profile_google),
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -137,13 +140,14 @@ internal fun ProfileHeader(name: String, profile: GoogleProfile?, photo: ImageBi
 @Composable
 private fun NameDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var value by rememberSaveable { mutableStateOf(initial) }
+    val nameLimit = integerResource(R.integer.limit_input_name)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_your_name)) },
         text = {
             OutlinedTextField(
                 value,
-                { value = it.take(NAME_MAX_LENGTH) },
+                { value = it.limitInput(nameLimit) },
                 label = { Text(stringResource(R.string.settings_your_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("profile_name_field")

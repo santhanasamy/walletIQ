@@ -1309,4 +1309,397 @@ describe('Firestore Security Rules', () => {
       );
     });
   });
+
+  describe('sync payload shapes', () => {
+    // These regression tests verify that sync pushes use shapes the rules accept.
+    // They reproduce the owner "rename member" denial (temp/test1) and other real-world
+    // push patterns that failed or could fail.
+
+    test('owner rename with trimmed member payload is allowed', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00001';
+      const bobMemberId = 'member-bob-sync1';
+
+      // Seed: ledger with Alice as owner and Bob as member.
+      // Member doc shaped like invite() + acceptInvite(): no createdAt.
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'SHARED',
+          name: 'Shared Budget',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid', 'bob-uid'],
+          roles: { 'alice-uid': 'OWNER', 'bob-uid': 'EDITOR' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await context.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set({
+          id: bobMemberId,
+          uid: 'bob-uid',
+          emailLower: 'bob@example.com',
+          displayName: 'bob',
+          role: 'EDITOR',
+          status: 'ACTIVE',
+          updatedAt: 1,
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deleted: false,
+          schema: 12,
+          // no createdAt: this is what invite() + acceptInvite() leave
+        });
+      });
+
+      // Owner renames Bob with a trimmed payload (MemberPushFields: only fields that may change).
+      await assertSucceeds(
+        alice.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set(
+          {
+            displayName: 'Bob',
+            role: 'EDITOR',
+            status: 'ACTIVE',
+            updatedAt: 2,
+            updatedBy: 'alice-uid',
+            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        )
+      );
+    });
+
+    test('owner rename with trimmed payload is allowed when the remote schema stamp differs', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00004';
+      const bobMemberId = 'member-bob-sync4';
+
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'SHARED',
+          name: 'Shared Budget',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid', 'bob-uid'],
+          roles: { 'alice-uid': 'OWNER', 'bob-uid': 'EDITOR' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await context.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set({
+          id: bobMemberId,
+          uid: 'bob-uid',
+          emailLower: 'bob@example.com',
+          displayName: 'bob',
+          role: 'EDITOR',
+          status: 'ACTIVE',
+          updatedAt: 1,
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deleted: false,
+          schema: 11, // written by an older app version
+        });
+      });
+
+      const members = alice.firestore().collection('ledgers').doc(ledgerId).collection('members');
+      // The trimmed payload carries no schema stamp, so the older stamp does not block the rename.
+      await assertSucceeds(
+        members.doc(bobMemberId).set(
+          {
+            displayName: 'Bob',
+            role: 'EDITOR',
+            status: 'ACTIVE',
+            updatedAt: 2,
+            updatedBy: 'alice-uid',
+            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        )
+      );
+      // Carrying a different schema stamp (the old trim) is denied by onlyKeys.
+      await assertFails(
+        members.doc(bobMemberId).set(
+          {
+            displayName: 'Bobby',
+            updatedAt: 3,
+            updatedBy: 'alice-uid',
+            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            schema: 13,
+          },
+          { merge: true }
+        )
+      );
+    });
+
+    test('owner rename with full member payload adding createdAt is denied', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00002';
+      const bobMemberId = 'member-bob-sync2';
+
+      // Same seed as above: member doc without createdAt.
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'SHARED',
+          name: 'Shared Budget',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid', 'bob-uid'],
+          roles: { 'alice-uid': 'OWNER', 'bob-uid': 'EDITOR' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await context.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set({
+          id: bobMemberId,
+          uid: 'bob-uid',
+          emailLower: 'bob@example.com',
+          displayName: 'bob',
+          role: 'EDITOR',
+          status: 'ACTIVE',
+          updatedAt: 1,
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deleted: false,
+          schema: 12,
+        });
+      });
+
+      // Owner renames Bob with a full MembersTable payload, including createdAt.
+      // This documents why trimming is needed: adding createdAt when it doesn't exist is denied.
+      await assertFails(
+        alice.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set(
+          {
+            uid: 'bob-uid',
+            emailLower: 'bob@example.com',
+            displayName: 'Bob',
+            role: 'EDITOR',
+            status: 'ACTIVE',
+            createdAt: 1798342674000, // local value; does not exist remotely
+            updatedAt: 2,
+            updatedBy: 'alice-uid',
+            deleted: false,
+            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            schema: 12,
+          },
+          { merge: true }
+        )
+      );
+    });
+
+    test('owner rename succeeds once invite writes createdAt', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00003';
+      const bobMemberId = 'member-bob-sync3';
+
+      // Seed: member doc WITH createdAt (what invite() should write).
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'SHARED',
+          name: 'Shared Budget',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid', 'bob-uid'],
+          roles: { 'alice-uid': 'OWNER', 'bob-uid': 'EDITOR' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await context.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set({
+          id: bobMemberId,
+          uid: 'bob-uid',
+          emailLower: 'bob@example.com',
+          displayName: 'bob',
+          role: 'EDITOR',
+          status: 'ACTIVE',
+          createdAt: 1000000, // present this time
+          updatedAt: 1,
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deleted: false,
+          schema: 12,
+        });
+      });
+
+      // Owner renames Bob with the full payload, including the same createdAt value.
+      // This succeeds because createdAt isn't in affectedKeys (it doesn't change).
+      await assertSucceeds(
+        alice.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set(
+          {
+            uid: 'bob-uid',
+            emailLower: 'bob@example.com',
+            displayName: 'Bob',
+            role: 'EDITOR',
+            status: 'ACTIVE',
+            createdAt: 1000000, // same value
+            updatedAt: 2,
+            updatedBy: 'alice-uid',
+            deleted: false,
+            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            schema: 12,
+          },
+          { merge: true }
+        )
+      );
+    });
+
+    test('viewer cannot write entries', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const bob = testEnv.authenticatedContext('bob-uid', {
+        email: 'bob@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00004';
+
+      // Seed: Bob is a VIEWER.
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'SHARED',
+          name: 'View-Only Budget',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid', 'bob-uid'],
+          roles: { 'alice-uid': 'OWNER', 'bob-uid': 'VIEWER' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      });
+
+      // Bob tries to write an entry.
+      await assertFails(
+        bob.firestore().collection('ledgers').doc(ledgerId).collection('entries').doc('e1').set({
+          cents: 1000,
+          categoryId: 'cat-food',
+          note: 'Viewer attempt',
+          date: '2026-12-27',
+          income: false,
+          updatedAt: Date.now(),
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        })
+      );
+    });
+
+    test('removed member cannot write entries', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const bob = testEnv.authenticatedContext('bob-uid', {
+        email: 'bob@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00005';
+
+      // Seed: Bob is not in memberUids.
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'SHARED',
+          name: 'Alice Only',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid'], // Bob removed
+          roles: { 'alice-uid': 'OWNER' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+      });
+
+      // Bob tries to write an entry.
+      await assertFails(
+        bob.firestore().collection('ledgers').doc(ledgerId).collection('entries').doc('e1').set({
+          cents: 1000,
+          categoryId: 'cat-food',
+          note: 'Removed member attempt',
+          date: '2026-12-27',
+          income: false,
+          updatedAt: Date.now(),
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        })
+      );
+    });
+
+    test('batch with one denied member write fails as a whole', async () => {
+      const alice = testEnv.authenticatedContext('alice-uid', {
+        email: 'alice@example.com',
+        email_verified: true,
+      });
+
+      const ledgerId = '12345678-1234-1234-1234-synctest00006';
+      const bobMemberId = 'member-bob-sync6';
+
+      // Seed: member doc without createdAt.
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().collection('ledgers').doc(ledgerId).set({
+          type: 'TRIP',
+          name: 'Miami',
+          ownerUid: 'alice-uid',
+          memberUids: ['alice-uid', 'bob-uid'],
+          roles: { 'alice-uid': 'OWNER', 'bob-uid': 'EDITOR' },
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        });
+        await context.firestore().collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId).set({
+          id: bobMemberId,
+          uid: 'bob-uid',
+          emailLower: 'bob@example.com',
+          displayName: 'bob',
+          role: 'EDITOR',
+          status: 'ACTIVE',
+          updatedAt: 1,
+          updatedBy: 'bob-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          deleted: false,
+          schema: 12,
+        });
+      });
+
+      // A batch with the ledger doc (allowed) and the full member payload (denied).
+      const db = alice.firestore();
+      const batch = db.batch();
+      batch.set(
+        db.collection('ledgers').doc(ledgerId),
+        {
+          type: 'TRIP',
+          name: 'Miami',
+          emoji: '🏖️',
+          ownerUid: 'alice-uid',
+          updatedAt: 2,
+          updatedBy: 'alice-uid',
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      batch.set(
+        db.collection('ledgers').doc(ledgerId).collection('members').doc(bobMemberId),
+        {
+          uid: 'bob-uid',
+          emailLower: 'bob@example.com',
+          displayName: 'Bob',
+          role: 'EDITOR',
+          status: 'ACTIVE',
+          createdAt: 1798342674000, // adds createdAt: denied
+          updatedAt: 2,
+          updatedBy: 'alice-uid',
+          deleted: false,
+          serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          schema: 12,
+        },
+        { merge: true }
+      );
+
+      // The whole batch is denied because one write is denied.
+      await assertFails(batch.commit());
+    });
+  });
 });

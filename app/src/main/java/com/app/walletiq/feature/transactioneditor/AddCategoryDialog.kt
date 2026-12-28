@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import com.app.walletiq.core.ui.components.SelectField
 import com.app.walletiq.core.ui.components.SelectionDialog
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.limitInput
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.model.defaultCategories
@@ -44,6 +46,7 @@ import com.app.walletiq.feature.categories.CategoryTarget
  var parentOpen by rememberSaveable { mutableStateOf(false) }
  val problem = value.problem(categories)
  val topLevelLabel = stringResource(R.string.editor_top_level)
+ val categoryCap = integerResource(R.integer.limit_input_category)
  AlertDialog(
   onDismissRequest = onDismiss,
   title = { Text(stringResource(if (original != null) R.string.editor_edit_category else if (requireParent) R.string.editor_add_subcategory else R.string.editor_add_category)) },
@@ -54,7 +57,7 @@ import com.app.walletiq.feature.categories.CategoryTarget
    ) {
     OutlinedTextField(
      value = input,
-     onValueChange = { onEdit(value.copy(input = it)) },
+     onValueChange = { onEdit(value.copy(input = it.limitInput(categoryCap))) },
      label = { Text(stringResource(R.string.editor_category_name)) },
      singleLine = true,
      isError = problem != null,

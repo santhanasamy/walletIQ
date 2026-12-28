@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
@@ -54,7 +55,7 @@ internal fun PlanDialog(
     if (!tripTotal) {
      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
       CategoryBadge(value.category)
-      Text(value.category, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("budget-dialog-category"))
+      Text(value.category, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("budget-dialog-category"))
      }
     }
     AmountInput(value.amount, { onEdit(value.copy(amount = it)) })

@@ -17,6 +17,11 @@ internal interface LedgerRepository {
     val ledgers: Flow<Result<List<LedgerInfo>>>
     val activeLedgerId: StateFlow<String>
     suspend fun selectLedger(ledgerId: String): Result<Unit>
+    /**
+     * True while the active ledger is read-only for this user (a VIEWER member of a shared or trip
+     * ledger). Re-emits when the active ledger or the member rows change. Defaults to never read-only.
+     */
+    val activeLedgerReadOnly: Flow<Boolean> get() = kotlinx.coroutines.flow.flowOf(false)
 
     // Active ledger operations (all scoped to the active ledger)
     val ledger: Flow<Result<LedgerData>>

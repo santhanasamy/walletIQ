@@ -18,6 +18,7 @@ import java.time.YearMonth
 
 import androidx.lifecycle.SavedStateHandle
 import com.app.walletiq.core.data.LedgerDocuments
+import com.app.walletiq.core.data.ReadOnlyLedgerException
 import com.app.walletiq.core.data.backup.BackupService
 import com.app.walletiq.core.data.backup.ExportScope
 import com.app.walletiq.core.data.backup.RescueOutcome
@@ -230,7 +231,11 @@ internal class LedgerViewModel @Inject constructor(
 
     private fun change(operation: suspend () -> Result<Unit>) {
         viewModelScope.launch {
-            operation().onFailure { notices.send(UiText.Res(R.string.ledger_error_save_changes)) }
+            operation().onFailure { error ->
+                notices.send(UiText.Res(
+                    if (error is ReadOnlyLedgerException) R.string.ledger_error_read_only else R.string.ledger_error_save_changes
+                ))
+            }
         }
     }
 
@@ -315,7 +320,12 @@ internal class LedgerViewModel @Inject constructor(
         restore.value = null
         owner.value = null
         if (accept) viewModelScope.launch {
-            notices.send(if (backups.restore(json).isSuccess) UiText.Res(R.string.ledger_restore_complete) else UiText.Res(R.string.ledger_restore_failed))
+            val result = backups.restore(json)
+            notices.send(UiText.Res(when {
+                result.isSuccess -> R.string.ledger_restore_complete
+                result.exceptionOrNull() is ReadOnlyLedgerException -> R.string.ledger_error_read_only
+                else -> R.string.ledger_restore_failed
+            }))
         }
     }
 
@@ -336,6 +346,14 @@ internal class LedgerViewModel @Inject constructor(
 
     /** The active ledger id straight from the repository; unlike [activeLedger] it never resolves to null. */
     val activeLedgerId: StateFlow<String> = repository.activeLedgerId
+
+    /**
+     * False while the active ledger is read-only for this user (a VIEWER of a shared or trip ledger).
+     * Follows ledger switches and role changes pulled by sync. The UI hides add and edit actions with
+     * it; the data layer refuses the write either way.
+     */
+    val canEdit: StateFlow<Boolean> = repository.activeLedgerReadOnly.map { !it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val activeLedger = combine(ledgers, repository.activeLedgerId) { list, activeId ->
         list.find { it.id == activeId }

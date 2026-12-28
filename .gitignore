@@ -42,3 +42,4 @@ firebase-distribution-credentials.json
 /docs/store/src/render-report.json
 
 node_modules/
+/firestore-tests/test_sample/

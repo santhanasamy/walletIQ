@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.app.walletiq.core.data.database.ExpenseDatabase
 import com.app.walletiq.core.sync.SyncEngine
 import com.app.walletiq.core.sync.fake.FakeSyncAdapter
+import com.app.walletiq.core.sync.quarantine.SyncQuarantineStore
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.*
@@ -40,8 +41,8 @@ class TwoDeviceSyncTest {
             .build()
 
         sharedAdapter = FakeSyncAdapter()
-        engine1 = SyncEngine(device1Db, sharedAdapter)
-        engine2 = SyncEngine(device2Db, sharedAdapter)
+        engine1 = SyncEngine(device1Db, sharedAdapter, SyncQuarantineStore(device1Db))
+        engine2 = SyncEngine(device2Db, sharedAdapter, SyncQuarantineStore(device2Db))
 
         // Setup ledger on both devices
         setupLedger(device1Db.openHelper.writableDatabase)

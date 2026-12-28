@@ -73,8 +73,8 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
   - the activity-result launchers for backup, restore and CSV export
 - `MainScaffold` (`feature/main/MainScaffold.kt`) draws the top bar (Alerts, Settings) and the bottom bar (`MainTab`).
 - **Tabs** are plain ints: 0 Home, 1 Transactions, 2 Calendar, 3 Reports, 4 Budget. Each one is a `<Tab>Screen` in `feature/<tab>/`, with its components in `feature/<tab>/components/`. Screens take plain values and callbacks, never the ViewModel.
-- **Settings** is a full-screen page (`feature/settings/SettingsScreen.kt`) that opens from the top-bar icon. `settingsOpen` (key `settings`) and its sub-page int `page` (0 main, 2 categories, 3 recurring, 4 location reminders, 5 connected accounts, 6 privacy policy, 7 terms) sit next to `tab` in the `SavedStateHandle`, with `categoryEditorOpen` (the full-screen category editor) and `tripDetailsOpen` (key `tripDetails`, the full-screen Trip details page shown while a trip is the active ledger), `ledgerDetails` (the ledger id shown on the full-screen Ledger Details page, or null) and the Transactions filter keys `txFilter`/`txFrom`/`txTo`.
-  - The sections live in `feature/settings/sections/`, and the sub-pages in `feature/settings/{categories,recurring,reminders,connectedaccounts}/`.
+- **Settings** is a full-screen page (`feature/settings/SettingsScreen.kt`) that opens from the top-bar icon. `settingsOpen` (key `settings`) and its sub-page int `page` (0 main, 2 categories, 3 recurring, 4 location reminders, 5 connected accounts, 6 privacy policy, 7 terms, 8 couldn't sync) sit next to `tab` in the `SavedStateHandle`, with `categoryEditorOpen` (the full-screen category editor) and `tripDetailsOpen` (key `tripDetails`, the full-screen Trip details page shown while a trip is the active ledger), `ledgerDetails` (the ledger id shown on the full-screen Ledger Details page, or null) and the Transactions filter keys `txFilter`/`txFrom`/`txTo`.
+  - The sections live in `feature/settings/sections/`, and the sub-pages in `feature/settings/{categories,recurring,reminders,connectedaccounts,syncissues}/`.
 - **Navigation:** `navigate(tab)` (which also closes Settings), `openSettings(page)`, `closeSettings()`, `openCategoryEditor()`/`closeCategoryEditor()`, `openTripDetails()`/`closeTripDetails()`, `openLedgerDetails(id)`/`closeLedgerDetails()` and `back()` drive it; there is no Navigation-Compose.
 - **Shared UI:**
   - `core/designsystem/` holds `WalletIQTheme`, `ExpensePalette`, `AppIcon`/`AppGlyph` (hand-drawn canvas icons, no icon library), `ScreenContent`, `PanelCard`, `SectionTitle` and `MonthSwitcher`.
@@ -102,6 +102,7 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
   - [`docs/design/architecture.html`](docs/design/architecture.html): interactive, code-backed architecture diagram (archify).
   - [`docs/design/database.md`](docs/design/database.md): Room v12 tables, sync columns, indexes, migrations, local stores, ledger seeding.
   - [`docs/design/sync.md`](docs/design/sync.md): sync contract, Firestore layout, sync cycle, realtime coordinator, triggers, conflicts, errors, rules summary.
+  - [`docs/design/sync_failures_recovery.md`](docs/design/sync_failures_recovery.md): when sync fails: behaviour per failure, what the user should do, quarantine and the Couldn't sync page, conflict resolution, last resort (planned), developer troubleshooting.
   - [`docs/design/ledgers.md`](docs/design/ledgers.md): ledger types and roles, personal ledger id, Switch Ledger sheet, Ledger Details, invites and membership.
   - [`docs/design/trips.md`](docs/design/trips.md): trip ledgers, split rules, balances, settle-up, trip screens and sync.
   - [`docs/design/auth.md`](docs/design/auth.md): sign-in, binding, unlock state machine, Switch account, wipe, Terms gate.
@@ -120,7 +121,7 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
 - **Backup/restore:** read the `walletiq-backup-restore` skill (`.claude/skills/walletiq-backup-restore/SKILL.md`) before changing backup JSON, restore or export file names.
 
 **Room:**
-- The schema is currently at version 12, with exported schemas in `app/schemas/`. Migrations live in `ExpenseDatabase.kt`.
+- The schema is currently at version 13, with exported schemas in `app/schemas/`. Migrations live in `ExpenseDatabase.kt` and `MigrationV13.kt`.
 - The project is in development. A schema change made without a version bump crashes old installs on launch until the app is uninstalled or its data is cleared.
 
 ## Code conventions
@@ -138,7 +139,7 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
 
 ## Working agreements
 
-- **Design docs** go in `docs/` (topic docs in `docs/design/`). Implementation plans go in `.claude/plan/` as `plan_<feature>_<timestamp>.md`. Approved plans are run task by task.
+- **Docs flow: Spec → Plan → Implement.** `docs/design/` holds the project's design docs only (how the app works). Feature specs, feature designs and implementation plans go in `.claude/plan/` as `plan_<feature>_<timestamp>.md` (a feature design as `plan_<feature>_design_<timestamp>.md`). Approved plans are run task by task; when a feature ships, describe its behaviour in the matching `docs/design/` topic doc.
 - **Backlog:** `docs/backlogs.md`.
 - **Workspaces:** subagent-driven workspaces live under `.superpowers/sdd/`, which is git-ignored scratch.
 - **Git:**

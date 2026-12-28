@@ -29,6 +29,8 @@ import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.integerResource
 
 @Composable
 internal fun SettingsRow(
@@ -49,7 +51,7 @@ internal fun SettingsRow(
     }
 
     ListItem(
-        headlineContent = { Text(title, color = titleColor) },
+        headlineContent = { Text(title, color = titleColor, maxLines = integerResource(R.integer.limit_lines_summary), overflow = TextOverflow.Ellipsis) },
         modifier = Modifier
             .alpha(if (enabled) 1f else 0.38f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
@@ -102,7 +104,7 @@ internal fun SettingsSwitchRow(
     val titleColor = if (enabled) colors.onSurface else colors.onSurface
 
     ListItem(
-        headlineContent = { Text(title, color = titleColor) },
+        headlineContent = { Text(title, color = titleColor, maxLines = integerResource(R.integer.limit_lines_summary), overflow = TextOverflow.Ellipsis) },
         modifier = Modifier
             .alpha(if (enabled) 1f else 0.38f)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),

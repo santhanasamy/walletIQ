@@ -45,10 +45,11 @@ internal fun CategoryActionChips(
     reorderMode: Boolean = false,
     onReorderDone: (() -> Unit)? = null,
     searchExpanded: Boolean = false,
-    onSearchExpandedChange: (Boolean) -> Unit = {}
+    onSearchExpandedChange: (Boolean) -> Unit = {},
+    showSearch: Boolean = true
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (searchExpanded) {
+        if (showSearch && searchExpanded) {
             // Expanded search view with close button
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -157,19 +158,21 @@ internal fun CategoryActionChips(
                     modifier = Modifier.wrapContentWidth().testTag("add-new-subcategory")
                 )
 
-                // Icon-only Search chip
-                FilterChip(
-                    selected = false,
-                    onClick = { onSearchExpandedChange(true) },
-                    label = {
-                        AppIcon(
-                            AppGlyph.Search,
-                            modifier = Modifier.size(16.dp),
-                            description = stringResource(R.string.common_search)
-                        )
-                    },
-                    modifier = Modifier.wrapContentWidth()
-                )
+                // Icon-only Search chip (optional)
+                if (showSearch) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { onSearchExpandedChange(true) },
+                        label = {
+                            AppIcon(
+                                AppGlyph.Search,
+                                modifier = Modifier.size(16.dp),
+                                description = stringResource(R.string.common_search)
+                            )
+                        },
+                        modifier = Modifier.wrapContentWidth()
+                    )
+                }
             }
         }
     }

@@ -37,6 +37,7 @@ import java.math.BigDecimal
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,8 +83,8 @@ internal fun MonthlyForecastPanel(currentMonth: YearMonth, forecasts: List<Month
                 HorizontalDivider(color = colors.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(categoryTitle(category.category), Modifier.weight(1f), style = typography.titleMedium)
-                        Text(money(category.projectedCents), style = typography.titleMedium)
+                        Text(categoryTitle(category.category), Modifier.weight(1f), style = typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(money(category.projectedCents), style = typography.titleMedium, maxLines = 1, softWrap = false)
                     }
                     if (category.projectedCents.signum() != 0) {
                         val recurring = money(category.recurringCents)

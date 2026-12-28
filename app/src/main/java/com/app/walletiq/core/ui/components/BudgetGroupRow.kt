@@ -42,6 +42,7 @@ import com.app.walletiq.core.model.BudgetGroup
 import com.app.walletiq.dollars
 import com.app.walletiq.feature.categories.categoryTitle
 import com.app.walletiq.feature.categories.components.CategoryBadge
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Displays a budget group with parent-level aggregation and expandable children.
@@ -119,7 +120,9 @@ internal fun BudgetGroupRow(
                                 Text(
                                     child.name,
                                     Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
 
                                 if (childTrailing != null) {
@@ -201,7 +204,9 @@ private fun BudgetGroupHeader(
             Text(
                 categoryTitle(parent),
                 Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             if (trailing != null) {
@@ -318,7 +323,9 @@ private fun BudgetChildRow(
                 name,
                 Modifier.weight(1f),
                 color = if (isOver) colors.error else colors.onSurface,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
 
             if (trailing != null) {

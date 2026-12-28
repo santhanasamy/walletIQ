@@ -28,6 +28,7 @@ import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.ui.displaySettings
 import java.time.LocalTime
+import androidx.compose.ui.res.integerResource
 
 @Composable
 internal fun HomeGreeting() {
@@ -38,7 +39,8 @@ internal fun HomeGreeting() {
         else -> R.string.ledger_greeting_evening
     }
     val greeting = stringResource(greetingRes)
-    Text(if (name.isBlank()) greeting else stringResource(R.string.ledger_greeting_with_name, greeting, name), style = MaterialTheme.typography.headlineMedium)
+    Text(if (name.isBlank()) greeting else stringResource(R.string.ledger_greeting_with_name, greeting, name), style = MaterialTheme.typography.headlineMedium,
+        maxLines = integerResource(R.integer.limit_lines_summary), overflow = TextOverflow.Ellipsis)
 }
 
 private val quickActionPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)

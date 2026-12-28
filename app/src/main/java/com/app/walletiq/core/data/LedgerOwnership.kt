@@ -64,6 +64,8 @@ internal class LedgerOwnership @Inject constructor(
                 }
                 // Cursors belonged to the old id; start the new id's sync from scratch.
                 db.execSQL("DELETE FROM sync_state WHERE ledger_id = ?", arrayOf(from))
+                // Every row was bumped above, so no old entry can match again: drop them.
+                db.execSQL("DELETE FROM sync_quarantine WHERE ledger_id = ?", arrayOf(from))
             }
             true
         }

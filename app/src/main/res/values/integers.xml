@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Text limits for user-entered values. Phone defaults here; values-sw600dp/integers.xml
+  overrides the display limits for tablets (>= 600dp smallest width).
+
+  limit_display_*  : max characters shown before "…" (String.clip) in tight table/list cells.
+  limit_input_*    : max characters a field accepts (onValueChange .take(n)).
+  limit_lines_*    : maxLines for multi-line values.
+-->
+<resources>
+    <!-- Display: names in table cells and list rows (split table, balances, members) -->
+    <integer name="limit_display_name">20</integer>
+
+    <!-- Display: line caps -->
+    <integer name="limit_lines_note">6</integer>
+    <integer name="limit_lines_summary">2</integer>
+
+    <!-- Input caps (same on every screen size, so saved data doesn't depend on the device) -->
+    <integer name="limit_input_name">40</integer>
+    <integer name="limit_input_category">30</integer>
+    <integer name="limit_input_description">80</integer>
+    <integer name="limit_input_note">200</integer>
+    <integer name="limit_input_place">60</integer>
+    <integer name="limit_input_email">254</integer>
+    <integer name="limit_input_currency">3</integer>
+</resources>

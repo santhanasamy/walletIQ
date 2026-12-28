@@ -149,14 +149,14 @@ class EntryDialogIncomeTypeTest {
         }
 
         // Quick notes label should be visible
-        compose.onNodeWithText("Quick notes").assertIsDisplayed()
+        compose.onNodeWithText("Quick notes").performScrollTo().assertIsDisplayed()
 
         // Some of the Groceries notes should be visible
         val groceriesNotes = categoryCatalog.notes("Groceries")
         assertTrue("Groceries should have notes", groceriesNotes.isNotEmpty())
 
         // Check that at least the first note is displayed
-        compose.onNodeWithText(groceriesNotes[0]).assertIsDisplayed()
+        compose.onNodeWithText(groceriesNotes[0]).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -222,7 +222,7 @@ class EntryDialogIncomeTypeTest {
         assertTrue("Groceries should have notes", groceriesNotes.isNotEmpty())
 
         // Click on the first note pill using testTag
-        compose.onNodeWithTag("note-pill-${groceriesNotes[0]}").performClick()
+        compose.onNodeWithTag("note-pill-${groceriesNotes[0]}").performScrollTo().performClick()
 
         // Verify that the draft was updated with the note text
         assertNotNull(editedDraft)
@@ -260,7 +260,7 @@ class EntryDialogIncomeTypeTest {
         val groceriesNotes = categoryCatalog.notes("Groceries")
         if (groceriesNotes.contains("Costco")) {
             // Click on the already-selected note pill using testTag
-            compose.onNodeWithTag("note-pill-Costco").performClick()
+            compose.onNodeWithTag("note-pill-Costco").performScrollTo().performClick()
 
             // Verify that the note was cleared
             assertEquals("", currentDraft.note)

@@ -29,6 +29,9 @@ import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.ui.components.SelectField
 import com.app.walletiq.core.ui.components.SelectionDialog
+import androidx.compose.ui.res.integerResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.app.walletiq.core.designsystem.limitInput
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -59,6 +62,8 @@ internal fun PlaceReminderPanel(categories: List<String>) {
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
     }
 
+    val summaryLines = integerResource(R.integer.limit_lines_summary)
+    val placeLimit = integerResource(R.integer.limit_input_place)
     PanelCard {
         SectionTitle(stringResource(R.string.places_title))
         Text(stringResource(R.string.places_description))
@@ -75,11 +80,13 @@ internal fun PlaceReminderPanel(categories: List<String>) {
                 R.string.places_place_reminder,
                 place.name,
                 categoryTitle(place.category)
-            )
+            ),
+                maxLines = summaryLines,
+                overflow = TextOverflow.Ellipsis
             )
             TextButton(onClick = {
                 vm.remove(place)
-            }) { Text(stringResource(R.string.places_remove, place.name)) }
+            }) { Text(stringResource(R.string.places_remove, place.name), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
         OutlinedButton(onClick = { savingHome = false; message = ""; adding = true }) { Text(stringResource(R.string.places_add_button)) }
     }
@@ -90,7 +97,7 @@ internal fun PlaceReminderPanel(categories: List<String>) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (savingHome) Text(stringResource(R.string.places_dialog_home_description))
                 else {
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.places_place_name)) }, singleLine = true)
+                OutlinedTextField(name, { name = it.limitInput(placeLimit) }, label = { Text(stringResource(R.string.places_place_name)) }, singleLine = true)
                 SelectField(
                     label = stringResource(R.string.picker_label_category),
                     value = if (category.isEmpty()) stringResource(R.string.places_select_category) else categoryTitle(category),

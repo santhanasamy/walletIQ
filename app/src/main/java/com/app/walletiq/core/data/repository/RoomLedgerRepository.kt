@@ -79,6 +79,13 @@ internal class RoomLedgerRepository @Inject constructor(
 
     override val activeLedgerId: StateFlow<String> = activeLedgerStore.activeLedgerId
 
+    override val activeLedgerReadOnly: Flow<Boolean> = combine(
+        database.invalidationTracker.createFlow("ledgers", "ledger_members"),
+        activeLedgerStore.activeLedgerId
+    ) { _, _ -> Unit }.map {
+        attempt(errorReporter) { withContext(io) { store.isActiveLedgerReadOnly() } }.getOrDefault(false)
+    }.distinctUntilChanged()
+
     override suspend fun selectLedger(ledgerId: String) = attempt(errorReporter) {
         activeLedgerStore.selectLedger(ledgerId)
     }

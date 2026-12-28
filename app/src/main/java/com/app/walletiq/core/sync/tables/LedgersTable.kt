@@ -26,19 +26,8 @@ internal object LedgersTable : SyncTable {
                 val id = cursor.getString(0)
                 val ownerUid = cursor.getString(5)
                 val updatedBy = cursor.getString(13)
-
-                // Finding 1: Only push ledger record if current user is the owner
-                // Invitees seed with dirty=0, but if dirty=1, skip unless owner
-                // A blank updated_by (seeded or adopted personal ledger) is the owner's own row.
-                if (!updatedBy.isNullOrBlank() && !ownerUid.isNullOrBlank() && updatedBy != ownerUid) {
-                    // Not the owner; mark clean without pushing
-                    db.execSQL("""
-                        UPDATE ledgers
-                        SET dirty = 0
-                        WHERE id = ? AND local_rev = ?
-                    """.trimIndent(), arrayOf(id, cursor.getLong(15)))
-                    continue
-                }
+                // Ownership is decided by the signed-in uid in SyncEngine (spec F6), never by
+                // updated_by: after a rebind updated_by still holds the old uid.
 
                 val payload = buildJsonObject {
                     put("type", cursor.getString(1))

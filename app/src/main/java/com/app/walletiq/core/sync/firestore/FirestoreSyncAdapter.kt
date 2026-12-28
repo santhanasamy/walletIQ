@@ -80,7 +80,9 @@ internal class FirestoreSyncAdapter @Inject constructor(
                     } else if (record.collection == "members") {
                         // Member rows: merge so owner edits (renameMember) don't drop existing fields
                         // like id and createdAt that the invite flow sets but LedgerStore doesn't track.
-                        writeBatch.set(docRef, data, SetOptions.merge())
+                        // Apply MemberPushFields to trim non-editable fields when pushing another member's row.
+                        val trimmedData = MemberPushFields.forPush(data, uid)
+                        writeBatch.set(docRef, trimmedData, SetOptions.merge())
                     } else {
                         writeBatch.set(docRef, data)
                     }
@@ -98,6 +100,8 @@ internal class FirestoreSyncAdapter @Inject constructor(
                 throw SessionExpiredException("Session expired: ${e.message}")
             } else if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) {
                 throw NetworkUnavailableException("Network unavailable: ${e.message}")
+            } else if (e.code == FirebaseFirestoreException.Code.INVALID_ARGUMENT) {
+                throw InvalidArgumentException("Invalid argument: ${e.message}")
             } else {
                 PushResult.Failure(e.message ?: "Push failed")
             }
@@ -329,3 +333,6 @@ internal class SessionExpiredException(message: String) : Exception(message)
 
 /** The backend could not be reached. */
 internal class NetworkUnavailableException(message: String) : Exception(message)
+
+/** The write was rejected due to invalid data or constraint violation. */
+internal class InvalidArgumentException(message: String) : Exception(message)

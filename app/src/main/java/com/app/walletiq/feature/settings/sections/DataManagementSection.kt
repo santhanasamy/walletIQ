@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
@@ -26,7 +27,8 @@ internal fun DataManagementSection(
     onExport: () -> Unit,
     syncStatus: com.app.walletiq.core.sync.SyncStatus,
     onToggleSync: (Boolean) -> Unit,
-    onSyncNow: () -> Unit
+    onSyncNow: () -> Unit,
+    onSyncIssues: () -> Unit = {}
 ) {
     PanelCard {
         SectionTitle(stringResource(R.string.ledger_data_management))
@@ -66,7 +68,12 @@ internal fun DataManagementSection(
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (syncStatus.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    color = when {
+                        syncStatus.error != null -> MaterialTheme.colorScheme.error
+                        // Rejected changes need a look, but sync still works: not an error colour.
+                        syncStatus.state == com.app.walletiq.core.sync.SyncStatus.State.ATTENTION -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
 
@@ -76,6 +83,15 @@ internal fun DataManagementSection(
                     glyph = AppGlyph.Refresh,
                     enabled = syncStatus.state != com.app.walletiq.core.sync.SyncStatus.State.SYNCING,
                     showChevron = false
+                )
+            }
+
+            // Changes the cloud rejected (quarantined): opens the Couldn't sync page.
+            if (syncStatus.quarantinedCount > 0) {
+                SettingsRow(
+                    title = pluralStringResource(R.plurals.sync_issues_count, syncStatus.quarantinedCount, syncStatus.quarantinedCount),
+                    onClick = onSyncIssues,
+                    glyph = AppGlyph.Alerts
                 )
             }
         }

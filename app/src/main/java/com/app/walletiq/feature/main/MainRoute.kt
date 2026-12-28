@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +70,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.rememberCoroutineScope
 import com.app.walletiq.core.designsystem.AppGlyph
 import com.app.walletiq.core.designsystem.AppIcon
+import com.app.walletiq.core.designsystem.clip
 import com.app.walletiq.core.ui.components.TransactionRow
 import com.app.walletiq.feature.home.HomeScreen
 import com.app.walletiq.feature.transactions.TransactionsScreen
@@ -118,6 +120,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val categoryDraft by categoryEditor.state.collectAsStateWithLifecycle()
  val settingsViewModel: com.app.walletiq.feature.settings.SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val syncStatus by settingsViewModel.syncStatus.collectAsStateWithLifecycle()
+ val syncIssuesViewModel: com.app.walletiq.feature.settings.syncissues.SyncIssuesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val mergeChoice by settingsViewModel.mergeChoice.collectAsStateWithLifecycle()
  var showMergeConflictDialog by rememberSaveable { mutableStateOf(false) }
  var showUseCloudConfirmDialog by rememberSaveable { mutableStateOf(false) }
@@ -165,6 +168,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val tripSummary by vm.tripSummary.collectAsStateWithLifecycle()
  val isTrip = activeLedger?.type == com.app.walletiq.core.model.LedgerType.TRIP
  val isTripArchived = activeLedger?.archived == true
+ // Viewers of a shared or trip ledger can only look: add and edit actions are hidden or ignored.
+ val canEdit by vm.canEdit.collectAsStateWithLifecycle()
  var categoryEditorState by rememberSaveable { mutableStateOf<com.app.walletiq.feature.settings.categories.CategoryEditState?>(null) }
  BackHandler(tab != 0 || settingsOpen || categoryEditorOpen || tripDetailsOpen || ledgerDetailsId != null, onBack = vm::back)
  // A ledger deleted or left elsewhere (or by sync) closes its Ledger Details page.
@@ -206,11 +211,12 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  // Current user's member ID in the active trip
  val currentMemberId = if (isTrip) tripMembers.find { it.uid == collaborationViewModel.currentUserUid }?.id.orEmpty() else ""
  fun newTransaction(income: Boolean = false, date: String? = null) {
+  if (!canEdit) return
   editor.open(null, income, date, preferred, isTrip, currentMemberId, tripMembers)
  }
  LaunchedEffect(suggestion) {
   if (suggestion != null) {
-   editor.open(null, false, null, suggestion.takeIf { it in pickable } ?: preferred, isTrip, currentMemberId, tripMembers)
+   if (canEdit) editor.open(null, false, null, suggestion.takeIf { it in pickable } ?: preferred, isTrip, currentMemberId, tripMembers)
    onSuggestionUsed()
   }
  }
@@ -412,7 +418,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
      result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_edit_trip_failed) }
     }
    },
-   onSetBudget = { current -> plans.openBudget(com.app.walletiq.core.model.TRIP_TOTAL_BUDGET, current) },
+   onSetBudget = { current -> if (canEdit) plans.openBudget(com.app.walletiq.core.model.TRIP_TOTAL_BUDGET, current) },
    onAddParticipant = { email, name ->
     collaborationViewModel.inviteMember(tripId, email, com.app.walletiq.core.model.MemberRole.EDITOR, name) { result ->
      result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_invite_failed) }
@@ -428,7 +434,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
      result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_remove_failed) }
     }
    },
-   onSettleUp = { showSettleUpDialog = true },
+   onSettleUp = { if (canEdit) showSettleUpDialog = true },
    onArchive = { archived ->
     collaborationViewModel.setArchived(tripId, archived) { result ->
      result.onSuccess { vm.retry() }.onFailure { showError(R.string.collab_error_archive_failed) }
@@ -446,6 +452,16 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    }
   )
  } else if (settingsOpen) {
+  // The Couldn't sync list (one description query per row) is only built while its page is open.
+  val syncIssuesOpen = settingsPage == com.app.walletiq.feature.settings.PAGE_SYNC_ISSUES
+  val syncIssues = if (syncIssuesOpen) syncIssuesViewModel.state.collectAsStateWithLifecycle().value else emptyList()
+  val syncIssuesMessage by syncIssuesViewModel.message.collectAsStateWithLifecycle()
+  LaunchedEffect(syncIssuesMessage) {
+   syncIssuesMessage?.let {
+    feedback.showSnackbar(it.asString(context))
+    syncIssuesViewModel.messageShown()
+   }
+  }
   SettingsScreen(
    page = settingsPage,
    onPage = { vm.openSettings(it) },
@@ -459,6 +475,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    onExport = { exportLauncher.launch(vm.fileName(BackupKind.Transactions)) },
    categoryEditorState = if (categoryEditorOpen) categoryEditorState else null,
    onOpenCategoryEditor = { state ->
+    if (!canEdit) return@SettingsScreen
     categoryEditorState = state
     vm.openCategoryEditor()
    },
@@ -472,21 +489,22 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
      onComplete(error?.asString(context))
     }
    },
-   onDeleteCategory = { categoryToDelete = it },
+   onDeleteCategory = { if (canEdit) categoryToDelete = it },
    onChangeIcon = { name, iconKey, onComplete ->
     scope.launch {
      val error = categoryEditor.changeIconFromSheet(name, iconKey)
      onComplete(error?.asString(context))
     }
    },
-   onResetIcon = vm::resetIcon,
-   onAddRule = { income -> plans.open(pickable.firstOrNull().orEmpty(), income) },
-   onToggleRule = vm::toggle,
+   onResetIcon = { if (canEdit) vm.resetIcon(it) },
+   onAddRule = { income -> if (canEdit) plans.open(pickable.firstOrNull().orEmpty(), income) },
+   onToggleRule = { id, active -> if (canEdit) vm.toggle(id, active) },
    onEditRule = { rule ->
+    if (!canEdit) return@SettingsScreen
     val posted = screen.schedules[rule.income]?.find { it.rule.id == rule.id }?.postedCount ?: 0
     plans.open(rule.category, rule.income, rule, posted)
    },
-   onDeleteRule = { deletingRuleId = it.id },
+   onDeleteRule = { if (canEdit) deletingRuleId = it.id },
    onBackup = { backupLauncher.launch(vm.fileName(BackupKind.Backup)) },
    onRestore = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
    onBudgets = { vm.navigate(4) },
@@ -571,6 +589,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
      }
     }
    },
+   syncIssues = syncIssues,
+   onRetryIssue = syncIssuesViewModel::retry,
+   onRetryAllIssues = syncIssuesViewModel::retryAll,
+   onDiscardIssue = syncIssuesViewModel::discard,
+   onDiscardAllIssues = syncIssuesViewModel::discardAll,
    // The recurring editor replaces the Settings Scaffold, like the category editor.
    recurringEditor = plan?.takeIf { it.income != null }?.let { value -> {
     com.app.walletiq.feature.settings.recurring.RecurringEditorScreen(
@@ -580,7 +603,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    } }
   )
  } else {
- MainScaffold(tab, onTabChange = { vm.navigate(it) }, onAdd = { newTransaction() },
+ MainScaffold(tab, onTabChange = { vm.navigate(it) }, onAdd = { newTransaction() }, showAdd = canEdit,
   alerts = warnings.size, onAlerts = { alertsVisible = true }, feedback = feedback, onSettings = { vm.openSettings() },
   // Phase 2: Ledger switcher
   ledgers = ledgers,
@@ -647,7 +670,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
       members = tripMembers,
       balances = tripBalances,
       entries = monthly,
-      onSettleUp = { showSettleUpDialog = true },
+      onSettleUp = { if (canEdit) showSettleUpDialog = true },
       onViewAll = { vm.navigate(1) },
       onPreviewTransaction = { previewEntry = it },
       isArchived = isTripArchived,
@@ -673,7 +696,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     filter = txFilter, onFilterChange = vm::setTxFilter, exportEnabled = visibleTx.isNotEmpty(), today = today,
     onExport = { exportConfirmOpen = true },
     onPreview = { previewEntry = it },
-    onEdit = { editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) }, onDelete = { pendingDelete = it },
+    onEdit = { if (canEdit) editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) }, onDelete = { if (canEdit) pendingDelete = it },
     splitSummary = splitSummaryFor)
    2 -> com.app.walletiq.feature.calendar.CalendarScreen(
     insets = insets,
@@ -685,8 +708,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     onSelectDay = vm::selectDay,
     onAddForDay = { date -> newTransaction(date = date) },
     onPreview = { previewEntry = it },
-    onEdit = { editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) },
-    onDelete = { pendingDelete = it }
+    onEdit = { if (canEdit) editor.open(it, it.income, it.date, preferred, isTrip, currentMemberId, tripMembers) },
+    onDelete = { if (canEdit) pendingDelete = it }
    )
    3 -> com.app.walletiq.feature.reports.ReportsScreen(
     insets = insets,
@@ -708,9 +731,9 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     spending = spending,
     threshold = threshold,
     onMonthChange = selectMonth,
-    onEditBudget = plans::openBudget,
-    onAddCategory = { categoryEditor.open(CategoryTarget.Settings) },
-    onAddSubcategory = { categoryEditor.open(CategoryTarget.Settings, child = true) },
+    onEditBudget = { category, current -> if (canEdit) plans.openBudget(category, current) },
+    onAddCategory = { if (canEdit) categoryEditor.open(CategoryTarget.Settings) },
+    onAddSubcategory = { if (canEdit) categoryEditor.open(CategoryTarget.Settings, child = true) },
     onReorder = { siblings, index, offset -> settings?.move(siblings, index, offset) },
     isTrip = isTrip,
     tripBudget = screen.ledger.tripBudget
@@ -731,9 +754,16 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     title = stringResource(R.string.ledger_no_alerts_title),
     message = stringResource(R.string.ledger_no_alerts)
    )
+   val alertNameLimit = integerResource(R.integer.limit_display_name)
+   val alertMaxLines = integerResource(R.integer.limit_lines_summary)
    warnings.forEach { (name, pair) ->
     val (spent, limit) = pair
-    Text(stringResource(R.string.ledger_alert_item, name, dollars(spent), dollars(limit)))
+    // Clip the category so the amounts at the end of the sentence stay visible
+    Text(
+     stringResource(R.string.ledger_alert_item, name.clip(alertNameLimit), dollars(spent), dollars(limit)),
+     maxLines = alertMaxLines,
+     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+    )
    }
   } },
   confirmButton = { TextButton(onClick = { alertsVisible = false; vm.navigate(4) }) { Text(stringResource(R.string.ledger_view_budgets)) } },
@@ -818,7 +848,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     }
    },
    confirmButton = {
-    TextButton(onClick = {
+    if (canEdit) TextButton(onClick = {
      calendarDay = null
      newTransaction(date = day.toString())
     }) { Text(stringResource(R.string.ledger_add_transaction)) }
@@ -828,8 +858,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  }
  pendingDelete?.let { item -> AlertDialog(onDismissRequest={pendingDelete=null},title={Text(stringResource(R.string.ledger_delete_transaction))},text={Text(stringResource(R.string.ledger_cannot_undo))},confirmButton={TextButton(onClick={vm.delete(item.id);pendingDelete=null}) { Text(stringResource(R.string.common_delete)) }},dismissButton={TextButton(onClick={pendingDelete=null}) { Text(stringResource(R.string.common_cancel)) }}) }
  previewEntry?.let { item -> TransactionPreviewDialog(item,
-  onEdit = { editor.open(item, item.income, item.date, preferred, isTrip, currentMemberId, tripMembers) },
-  onDelete = { pendingDelete = item },
+  onEdit = { if (canEdit) editor.open(item, item.income, item.date, preferred, isTrip, currentMemberId, tripMembers) },
+  onDelete = { if (canEdit) pendingDelete = item },
   onDismiss = { previewEntry = null },
   tripSplitSummary = splitSummaryFor(item),
   tripSplitDetails = splitDetailsFor(item)) }

@@ -15,10 +15,15 @@ import com.app.walletiq.core.model.selectionForParent
 import com.app.walletiq.core.model.selectorParents
 import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.WalletIQTheme
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.integerResource
+import com.app.walletiq.core.designsystem.clip
+import com.app.walletiq.R
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CategoryGrid(selected: String, categories: List<String>, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+    val nameLimit = integerResource(R.integer.limit_display_name)
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -28,7 +33,7 @@ internal fun CategoryGrid(selected: String, categories: List<String>, modifier: 
             FilterChip(
                 selected.substringBefore(" › ") == category,
                 { onSelect(selectionForParent(category, categories)) },
-                { Text(category) },
+                { Text(category.clip(nameLimit), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { CategoryMark(category, Modifier.size(26.dp)) })
         }
     }

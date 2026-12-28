@@ -57,6 +57,7 @@ import com.app.walletiq.feature.home.components.SpendingDonut
 import com.app.walletiq.feature.main.Report
 import com.app.walletiq.feature.main.BudgetComparison
 import java.time.YearMonth
+import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -133,7 +134,7 @@ private fun MonthlySeriesChart(series: List<Pair<String, Long>>) {
     }
     val point = series[selected.coerceIn(series.indices)]
     val separator = stringResource(R.string.common_separator)
-    Text(point.first + separator + dollars(point.second), style = MaterialTheme.typography.titleMedium)
+    Text(point.first + separator + dollars(point.second), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     val colors = MaterialTheme.colorScheme
     val animated = remember(series, trend) { mutableStateOf(0f) }
     LaunchedEffect(series, trend) { animated.value = 1f }
