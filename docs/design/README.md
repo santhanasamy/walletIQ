@@ -257,6 +257,7 @@ There is no Navigation-Compose. `LedgerViewModel` keeps the state in `SavedState
 | `categoryEditorOpen` | full-screen category editor | `openCategoryEditor()`, `closeCategoryEditor()` |
 | `tripDetails` | full-screen Trip details (trip ledgers only) | `openTripDetails()`, `closeTripDetails()`. `selectLedger()` closes it, so the switcher selects the trip first and then opens details. |
 | `ledgerDetails` | the **ledger id** (String or null) shown on the full-screen Ledger Details page (personal or shared) | `openLedgerDetails(id)`, `closeLedgerDetails()`. Opening does **not** switch the active ledger. |
+| `settingsFocus` | one-shot Settings row to scroll to and highlight (`SETTINGS_FOCUS_ONLINE_SYNC` = the Online sync switch), or null | `openSettings(page, focus)`; cleared by `settingsFocusShown()` after the scroll and flash, and by `closeSettings()`. Used by the sync note link in the ledger-type guide (Switch Ledger → Learn more). |
 | `txFilter`, `txFrom`, `txTo` | Transactions range: `TxRange` name (`THIS_MONTH`, `PREVIOUS_MONTH`, `ALL_TIME`, `CUSTOM`) and inclusive ISO dates | `setTxFilter(filter)`. `selectLedger()` clears all three so the per-ledger default re-applies (All Time for a trip, This Month otherwise). |
 | `query`, `day`, `month`, `range` | Transactions search, Calendar day, selected month, Reports range | `search`, `selectDay`, `month`, `range` |
 

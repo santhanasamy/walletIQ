@@ -163,8 +163,12 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_start">Start</string>
-    <string name="onboarding_sync_required">Needs sync. Enable it in Settings › Data Management › Online sync.</string>
+    <string name="onboarding_sync_required">Needs online sync, which works only when you sign in with Google or an email and password.</string>
     <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
+    <string name="onboarding_sync_needed">Needs online sync, which works only when you sign in with Google or an email and password. Turn it on here or in Settings.</string>
+    <string name="onboarding_sync_link">Open Settings › Data Management › Online sync</string>
+    <string name="onboarding_sync_enabling">Turning on sync…</string>
+    <string name="onboarding_sync_on">Sync is on. You\'re ready to use this.</string>
     <string name="settings_switch_account">Switch account</string>
     <string name="settings_dialog_set_passcode">Set passcode</string>
     <string name="settings_dialog_change_pin">Change PIN</string>
@@ -708,7 +712,6 @@
     <string name="ledger_v1_add_trip_button">New trip</string>
     <!-- Ledger type info pager -->
     <string name="ledger_info_open">Ledger type information</string>
-    <string name="ledger_info_next">Continue</string>
     <string name="ledger_info_done">Done</string>
     <string name="ledger_info_personal_title">Personal Ledger</string>
     <string name="ledger_info_personal_summary">Your default ledger that only you can access. Perfect for tracking everyday expenses, income, and budgets privately.</string>

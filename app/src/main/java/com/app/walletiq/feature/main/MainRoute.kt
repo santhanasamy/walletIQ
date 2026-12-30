@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -141,6 +142,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val featureTogglesViewModel: com.app.walletiq.feature.settings.apptoggles.FeatureTogglesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val featureToggles by featureTogglesViewModel.toggles.collectAsStateWithLifecycle()
  val useFullScreenSwitcher = featureToggles.firstOrNull { it.key == com.app.walletiq.core.featuretoggle.FeatureToggleKeys.LEDGER_SWITCHER_FULLSCREEN_V1 }?.enabled ?: false
+ val infoStyle = if (featureToggles.firstOrNull { it.key == com.app.walletiq.core.featuretoggle.FeatureToggleKeys.ONBOARDING_FIGMA_STYLE }?.enabled != false)
+  com.app.walletiq.feature.onboarding.OnboardingStyle.Figma else com.app.walletiq.feature.onboarding.OnboardingStyle.AppTheme
  var categoryToDelete by rememberSaveable { mutableStateOf<String?>(null) }
  var showCreateSharedLedgerDialog by rememberSaveable { mutableStateOf(false) }
  var showNewTripDialog by rememberSaveable { mutableStateOf(false) }
@@ -148,6 +151,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  var showSettleUpDialog by rememberSaveable { mutableStateOf(false) }
  val tab by vm.tab.collectAsStateWithLifecycle()
  val settingsPage by vm.page.collectAsStateWithLifecycle()
+ val settingsFocus by vm.settingsFocus.collectAsStateWithLifecycle()
  val settingsOpen by vm.settingsOpen.collectAsStateWithLifecycle()
  val categoryEditorOpen by vm.categoryEditorOpen.collectAsStateWithLifecycle()
  val tripDetailsOpen by vm.tripDetailsOpen.collectAsStateWithLifecycle()
@@ -464,13 +468,24 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    }
   )
  } else if (ledgerSwitcherVisible && useFullScreenSwitcher) {
-  // Full-screen Switch Ledger V1
+  // Full-screen Switch Ledger V1. It has its own snackbar host: MainScaffold's is not shown here, so
+  // sync, delete and leave errors would otherwise be dropped.
+  Box(Modifier.fillMaxSize()) {
   com.app.walletiq.feature.main.ledgerswitcher.LedgerSwitcherScreenV1(
    ledgers = ledgers,
    activeLedgerId = activeLedger?.id.orEmpty(),
    syncEnabled = syncStatus.enabled,
    currentUid = collaborationViewModel.currentUserUid,
    onBack = closeSwitcher,
+   // The ledger-type guide's Enable sync: same path as the sync-required dialog (merge prompt, errors).
+   onEnableSync = { settingsViewModel.toggleSync(true) },
+   syncInProgress = syncOperation is SyncOperation.InProgress,
+   // The guide's "Open Settings › Online sync" link: leave the switcher, scroll Settings to the switch.
+   onOpenSyncSettings = {
+    closeSwitcher()
+    vm.openSettings(focus = com.app.walletiq.feature.settings.SETTINGS_FOCUS_ONLINE_SYNC)
+   },
+   infoStyle = infoStyle,
    onSelect = { id -> vm.selectLedger(id) },
    onCreateSharedLedger = {
     if (syncStatus.enabled) {
@@ -515,6 +530,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     }
    }
   )
+  SnackbarHost(feedback, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+  }
  } else if (settingsOpen) {
   // The Couldn't sync list (one description query per row) is only built while its page is open.
   val syncIssuesOpen = settingsPage == com.app.walletiq.feature.settings.PAGE_SYNC_ISSUES
@@ -529,6 +546,8 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
   SettingsScreen(
    page = settingsPage,
    onPage = { vm.openSettings(it) },
+   focus = settingsFocus,
+   onFocusShown = vm::settingsFocusShown,
    onBack = vm::back,
    categories = categories,
    categoryIcons = categoryIcons,

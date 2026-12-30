@@ -65,6 +65,9 @@ private const val PAGE_PRIVACY = 6
 private const val PAGE_TERMS = 7
 /** Couldn't sync page; MainRoute builds its list only while this page is open. */
 internal const val PAGE_SYNC_ISSUES = 8
+
+/** Settings focus key: scroll the main page to the Online sync switch and highlight it. */
+internal const val SETTINGS_FOCUS_ONLINE_SYNC = "online_sync"
 private const val PAGE_APP_TOGGLES = 9
 private const val PAGE_RESET = 10
 
@@ -117,7 +120,10 @@ internal fun SettingsScreen(
     onDiscardAllIssues: (ledgerId: String) -> Unit = {},
     // Reset page rescue backup
     onRescueBackup: () -> Unit = {},
-    activeLedgerName: String
+    activeLedgerName: String,
+    // One-shot row to scroll to and highlight on the main page (SETTINGS_FOCUS_*), then [onFocusShown].
+    focus: String? = null,
+    onFocusShown: () -> Unit = {}
 ) {
     // 0 = recurring expenses, 1 = recurring income; drives both the tabs and the add button.
     // Declared before the editor early-returns so the tab survives opening and closing an editor.
@@ -330,7 +336,9 @@ internal fun SettingsScreen(
                     onRetryIssue = onRetryIssue,
                     onDiscardIssue = onDiscardIssue,
                     onDiscardAllIssues = onDiscardAllIssues,
-                    feedback = feedback
+                    feedback = feedback,
+                    focus = focus,
+                    onFocusShown = onFocusShown
                 )
             }
         }
@@ -378,7 +386,9 @@ private fun SettingsContent(
     onRetryIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit,
     onDiscardIssue: (com.app.walletiq.core.sync.quarantine.QuarantineItem) -> Unit,
     onDiscardAllIssues: (ledgerId: String) -> Unit,
-    feedback: SnackbarHostState
+    feedback: SnackbarHostState,
+    focus: String?,
+    onFocusShown: () -> Unit
 ) {
     // PAGE_APP_TOGGLES has fillMaxSize LazyColumn, render it outside ScreenContent like PAGE_RESET
     if (page == PAGE_APP_TOGGLES) {
@@ -444,7 +454,13 @@ private fun SettingsContent(
                         onConnectedAccounts = { onPage(PAGE_CONNECTED_ACCOUNTS) }
                     )
                 }
-                DataManagementSection(onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow, onSyncIssues = { onPage(PAGE_SYNC_ISSUES) }, onReset = { onPage(PAGE_RESET) })
+                DataManagementSection(
+                    onBackup, onRestore, onExport, syncStatus, onToggleSync, onSyncNow,
+                    onSyncIssues = { onPage(PAGE_SYNC_ISSUES) },
+                    onReset = { onPage(PAGE_RESET) },
+                    highlightSync = focus == SETTINGS_FOCUS_ONLINE_SYNC,
+                    onHighlightShown = onFocusShown
+                )
                 SecuritySection()
                 LegalSection(onPrivacy = { onPage(PAGE_PRIVACY) }, onTerms = { onPage(PAGE_TERMS) })
                 DeveloperSettingsSection(

@@ -151,6 +151,8 @@ internal class LedgerViewModel @Inject constructor(
     val tab = saved.getStateFlow("tab", 0)
     val page = saved.getStateFlow("page", 0)
     val settingsOpen = saved.getStateFlow("settings", false)
+    /** One-shot Settings row to scroll to and highlight (a SETTINGS_FOCUS_* key), cleared once shown. */
+    val settingsFocus: StateFlow<String?> = saved.getStateFlow<String?>("settingsFocus", null)
     val categoryEditorOpen = saved.getStateFlow("categoryEditorOpen", false)
     /** The full-screen Trip details page, shown over the tabs while the active ledger is a trip. */
     val tripDetailsOpen = saved.getStateFlow("tripDetails", false)
@@ -181,15 +183,22 @@ internal class LedgerViewModel @Inject constructor(
     fun closeTripDetails() {
         saved["tripDetails"] = false
     }
-    fun openSettings(page: Int = 0) {
+    /** Opens Settings at [page]; [focus] (a SETTINGS_FOCUS_* key) scrolls to and highlights that row. */
+    fun openSettings(page: Int = 0, focus: String? = null) {
         saved["settings"] = true
         saved["page"] = page
         saved["categoryEditorOpen"] = false
+        saved["settingsFocus"] = focus
     }
     fun closeSettings() {
         saved["settings"] = false
         saved["page"] = 0
         saved["categoryEditorOpen"] = false
+        saved["settingsFocus"] = null
+    }
+    /** The focused Settings row has been scrolled to and highlighted. */
+    fun settingsFocusShown() {
+        saved["settingsFocus"] = null
     }
     fun openCategoryEditor() {
         saved["categoryEditorOpen"] = true

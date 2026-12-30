@@ -96,7 +96,7 @@ flowchart LR
 ### Screens
 
 - **Switch Ledger sheet** (`LedgerSwitcherSheet`): header, three sections, education cards, row menus. When the `ledger_switcher_fullscreen_v1` toggle is off, this sheet shows.
-- **Switch Ledger V1** (`LedgerSwitcherScreenV1`): full-screen page with Personal section (explanation, Learn more), tabbed Shared/Trips sections with empty states and Learn more links, and a pinned bottom action bar for creating new ledgers. The info pager is a bottom sheet with 3 pages (Personal, Shared, Trip), opened from Learn more links with the correct initial page. When the toggle is on, the ledger pill opens V1 instead of the sheet.
+- **Switch Ledger V1** (`LedgerSwitcherScreenV1`): full-screen page with Personal section (explanation, Learn more), tabbed Shared/Trips sections with empty states and Learn more links, and a pinned bottom action bar for creating new ledgers. The ledger-type guide is a full-screen pager with 3 pages (Personal, Shared, Trip), opened from Learn more links with the correct initial page; the Shared and Trip pages offer Enable sync (same path as the sync-required dialog) while sync is off. When the toggle is on, the ledger pill opens V1 instead of the sheet.
 - **Ledger Details** (full screen, personal or shared): details card, members, manage section.
 - **Connected accounts** (Settings page 5): unchanged; lists ledgers and invites.
 
@@ -115,9 +115,9 @@ flowchart LR
 | Class or function | File | Role |
 |---|---|---|
 | `LedgerSwitcherPill`, `LedgerSwitcherSheet`, `LedgerSwitcherContent`, `LedgerRow`, `EducationCard`, `CreateSharedLedgerDialog` | `feature/main/LedgerSwitcher.kt` | the sheet; `LedgerActionDialogs` and `LedgerMenuItem` made `internal` for V1 reuse |
-| `LedgerSwitcherScreenV1`, `LedgerTypeInfoSheet` | `feature/main/ledgerswitcher/LedgerSwitcherScreenV1.kt`, `LedgerTypeInfoPager.kt` | full-screen V1 switcher, pager with 3 pages (Personal, Shared, Trip) |
+| `LedgerSwitcherScreenV1`, `LedgerTypeInfoScreen` | `feature/main/ledgerswitcher/LedgerSwitcherScreenV1.kt`, `LedgerTypeInfoPager.kt` | full-screen V1 switcher; full-screen ledger-type guide (Personal, Shared, Trip) built on the onboarding `IllustratedPager` (same illustrations and per-page colours), with Enable sync on the Shared and Trip pages while sync is off |
 | `tripMetaLine`, `activeMemberCount`, `memberInitials` | `feature/main/ledgerswitcher/LedgerMeta.kt` | pure formatting helpers for V1 cards |
-| `LedgerBadgeArt`, `SharedLedgerArt`, `TripLedgerArt` | `feature/main/components/LedgerIllustrations.kt` | Canvas illustrations drawn with palette colours (follow dark mode, no image assets) |
+| `LedgerBadgeArt`, `SharedLedgerArt`, `TripLedgerArt` | `feature/main/components/LedgerIllustrations.kt` | Canvas badges for the switcher sheet and V1 cards, drawn with palette colours (follow dark mode, no image assets) |
 | `LedgerDetailsScreen` | `feature/ledgers/LedgerDetailsScreen.kt` | full-screen details for personal and shared ledgers (values and callbacks only) |
 | `isLedgerOwner`, `resolveDetailsLedger`, `shouldCloseDetails` | `feature/ledgers/LedgerDetailsRouting.kt` | pure routing rules |
 | `LedgerViewModel.openLedgerDetails`, `closeLedgerDetails`, `selectLedger` | `feature/main/LedgerViewModel.kt` | SavedStateHandle key `ledgerDetails` |

@@ -1,12 +1,21 @@
 ﻿package com.app.walletiq.feature.settings.sections
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,7 +29,9 @@ import com.app.walletiq.core.ui.components.SettingsSwitchRow
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DataManagementSection(
     onBackup: () -> Unit,
@@ -30,19 +41,48 @@ internal fun DataManagementSection(
     onToggleSync: (Boolean) -> Unit,
     onSyncNow: () -> Unit,
     onSyncIssues: () -> Unit = {},
-    onReset: () -> Unit = {}
+    onReset: () -> Unit = {},
+    // Set when another screen links here ("Open Settings › Online sync"): scroll to the switch and flash it.
+    highlightSync: Boolean = false,
+    onHighlightShown: () -> Unit = {}
 ) {
+    val syncRow = remember { BringIntoViewRequester() }
+    val flash = remember { Animatable(0f) }
+    val flashColor = MaterialTheme.colorScheme.primary
+    LaunchedEffect(highlightSync) {
+        if (!highlightSync) return@LaunchedEffect
+        try {
+            // Let Settings lay out first, so the scroll lands on the row's real position.
+            delay(250)
+            syncRow.bringIntoView()
+            repeat(2) {
+                flash.animateTo(1f, tween(250))
+                flash.animateTo(0f, tween(450))
+            }
+        } finally {
+            onHighlightShown()
+        }
+    }
     PanelCard {
         SectionTitle(stringResource(R.string.ledger_data_management))
 
         // Sync section
         Column {
-            SettingsSwitchRow(
-                title = stringResource(R.string.ledger_sync),
-                checked = syncStatus.enabled,
-                onCheckedChange = onToggleSync,
-                glyph = AppGlyph.Cloud
-            )
+            Box(
+                Modifier
+                    .bringIntoViewRequester(syncRow)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(flashColor.copy(alpha = 0.18f * flash.value))
+                    }
+            ) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.ledger_sync),
+                    checked = syncStatus.enabled,
+                    onCheckedChange = onToggleSync,
+                    glyph = AppGlyph.Cloud
+                )
+            }
 
             if (syncStatus.enabled) {
                 Text(

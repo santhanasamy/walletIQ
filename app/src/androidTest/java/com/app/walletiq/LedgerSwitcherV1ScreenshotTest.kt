@@ -19,7 +19,7 @@ import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.model.MemberRole
 import com.app.walletiq.core.model.MemberStatus
 import com.app.walletiq.feature.main.ledgerswitcher.LedgerSwitcherScreenV1
-import com.app.walletiq.feature.main.ledgerswitcher.LedgerTypeInfoSheet
+import com.app.walletiq.feature.main.ledgerswitcher.LedgerTypeInfoScreen
 import com.app.walletiq.feature.settings.apptoggles.AppTogglesScreen
 import org.junit.Rule
 import org.junit.Test
@@ -302,11 +302,11 @@ class LedgerSwitcherV1ScreenshotTest {
         composeTestRule.setContent {
             WalletIQTheme(dark = false, palette = ExpensePalette.Emerald) {
                 Surface {
-                    LedgerTypeInfoSheet(onDismiss = {}, initialPage = 0)
+                    LedgerTypeInfoScreen(onClose = {}, syncEnabled = false, onEnableSync = {}, initialPage = 0)
                 }
             }
         }
-        Thread.sleep(400) // Wait for bottom sheet animation
+        Thread.sleep(400) // Wait for the pager to settle
         captureScreenshot("info_p1.png")
     }
 
@@ -315,7 +315,7 @@ class LedgerSwitcherV1ScreenshotTest {
         composeTestRule.setContent {
             WalletIQTheme(dark = false, palette = ExpensePalette.Emerald) {
                 Surface {
-                    LedgerTypeInfoSheet(onDismiss = {}, initialPage = 1)
+                    LedgerTypeInfoScreen(onClose = {}, syncEnabled = false, onEnableSync = {}, initialPage = 1)
                 }
             }
         }
@@ -328,7 +328,7 @@ class LedgerSwitcherV1ScreenshotTest {
         composeTestRule.setContent {
             WalletIQTheme(dark = false, palette = ExpensePalette.Emerald) {
                 Surface {
-                    LedgerTypeInfoSheet(onDismiss = {}, initialPage = 2)
+                    LedgerTypeInfoScreen(onClose = {}, syncEnabled = false, onEnableSync = {}, initialPage = 2)
                 }
             }
         }

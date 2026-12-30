@@ -74,6 +74,7 @@ import com.app.walletiq.core.model.MemberStatus
 import com.app.walletiq.feature.ledgers.isLedgerOwner
 import com.app.walletiq.feature.main.LedgerActionDialogs
 import com.app.walletiq.feature.main.LedgerMenuItem
+import com.app.walletiq.feature.onboarding.OnboardingStyle
 import com.app.walletiq.feature.main.components.SharedLedgerArt
 import com.app.walletiq.feature.main.components.TripLedgerArt
 
@@ -96,12 +97,16 @@ internal fun LedgerSwitcherScreenV1(
     onOpenDetails: (LedgerInfo) -> Unit,
     onDeleteLedger: (String) -> Unit,
     onLeaveLedger: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEnableSync: () -> Unit = {},
+    syncInProgress: Boolean = false,
+    onOpenSyncSettings: () -> Unit = {},
+    infoStyle: OnboardingStyle = OnboardingStyle.Figma
 ) {
     var deleting by remember { mutableStateOf<LedgerInfo?>(null) }
     var leaving by remember { mutableStateOf<LedgerInfo?>(null) }
-    var infoOpen by remember { mutableStateOf(false) }
-    var infoPage by remember { mutableIntStateOf(0) }
+    var infoOpen by rememberSaveable { mutableStateOf(false) }
+    var infoPage by rememberSaveable { mutableIntStateOf(0) }
     val colors = MaterialTheme.colorScheme
 
     val activeLedger = ledgers.firstOrNull { it.id == activeLedgerId }
@@ -116,6 +121,23 @@ internal fun LedgerSwitcherScreenV1(
         else -> 0
     }
     var selectedTab by rememberSaveable { mutableIntStateOf(defaultTab) }
+
+    // "Learn more" opens the full-screen ledger-type guide in place of the switcher.
+    if (infoOpen) {
+        LedgerTypeInfoScreen(
+            onClose = { infoOpen = false },
+            syncEnabled = syncEnabled,
+            onEnableSync = onEnableSync,
+            syncInProgress = syncInProgress,
+            onOpenSyncSettings = {
+                infoOpen = false
+                onOpenSyncSettings()
+            },
+            initialPage = infoPage,
+            style = infoStyle
+        )
+        return
+    }
 
     Scaffold(
         containerColor = colors.background,
@@ -214,10 +236,6 @@ internal fun LedgerSwitcherScreenV1(
         onDeleteLedger = onDeleteLedger,
         onLeaveLedger = onLeaveLedger
     )
-
-    if (infoOpen) {
-        LedgerTypeInfoSheet(onDismiss = { infoOpen = false }, initialPage = infoPage)
-    }
 }
 
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
@@ -47,11 +50,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,27 +80,73 @@ internal enum class OnboardingStyle {
 
 /**
  * One-time onboarding shown after sign-in: Welcome, then the Personal, Shared and Trip ledger
- * types (text shared with LedgerTypeInfoSheet). Skip and Start both call [onFinish].
- * The status bar keeps the system's own icon style.
+ * types. Skip and Start both call [onFinish]. The sync note is text only (no Settings link or
+ * Enable sync here). The status bar keeps the system's own icon style.
  */
 @Composable
 internal fun OnboardingScreen(onFinish: () -> Unit, style: OnboardingStyle = OnboardingStyle.Figma) {
-    val pages = OnboardingPage.entries
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    IllustratedPager(
+        pages = OnboardingPage.entries,
+        style = style,
+        finishLabel = stringResource(R.string.onboarding_start),
+        onFinish = onFinish,
+        topAction = { colors ->
+            TextButton(onClick = onFinish) {
+                Text(
+                    stringResource(R.string.onboarding_skip),
+                    color = colors.skip,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+    )
+}
+
+/**
+ * Sync state for pages that need sync: an Enable sync button while off (disabled while
+ * [inProgress], so a double tap cannot start sync twice), "Sync is on" after.
+ */
+internal class SyncAction(val enabled: Boolean, val onEnable: () -> Unit, val inProgress: Boolean = false)
+
+/**
+ * Full-screen illustrated pager in the Figma onboarding layout, shared by onboarding and the
+ * ledger-type info screen: per-page background, rings and dots, illustration, title, summary,
+ * bullets, and round Back / Next / finish buttons.
+ *
+ * [onBackAtStart] handles system back on the first page; null leaves it to the caller (the app
+ * closes, as onboarding wants). [sync] adds the Enable sync button to pages that need sync, and
+ * [onOpenSyncSettings] adds an "Open Settings › Online sync" link to their note.
+ */
+@Composable
+internal fun IllustratedPager(
+    pages: List<OnboardingPage>,
+    style: OnboardingStyle,
+    finishLabel: String,
+    onFinish: () -> Unit,
+    topAction: @Composable (OnboardingColors) -> Unit,
+    initialPage: Int = 0,
+    onBackAtStart: (() -> Unit)? = null,
+    sync: SyncAction? = null,
+    onOpenSyncSettings: (() -> Unit)? = null
+) {
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val index = pagerState.currentPage
     val last = index == pages.lastIndex
     val colors = onboardingColors(pages[index], style)
 
-    // System back walks the pages back; on the first page it leaves the app as usual.
-    BackHandler(enabled = index > 0) { scope.launch { pagerState.animateScrollToPage(index - 1) } }
+    // System back walks the pages back; on the first page it is [onBackAtStart], if any.
+    BackHandler(enabled = index > 0 || onBackAtStart != null) {
+        if (index > 0) scope.launch { pagerState.animateScrollToPage(index - 1) } else onBackAtStart?.invoke()
+    }
 
-    val background by animateColorAsState(colors.background, label = "onboardingBackground")
+    val background by animateColorAsState(colors.background, label = "pagerBackground")
 
     CompositionLocalProvider(LocalContentColor provides colors.body) {
         Box(Modifier.fillMaxSize().background(background)) {
             // Rings and dots sit on the whole screen, at the Figma frame's positions.
-            Crossfade(targetState = index, label = "onboardingDecor") { page ->
+            Crossfade(targetState = index, label = "pagerDecor") { page ->
                 PageDecor(Modifier.fillMaxSize(), pages[page].decor, onboardingColors(pages[page], style))
             }
             Column(
@@ -104,27 +155,21 @@ internal fun OnboardingScreen(onFinish: () -> Unit, style: OnboardingStyle = Onb
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = onFinish) {
-                        Text(
-                            stringResource(R.string.onboarding_skip),
-                            color = colors.skip,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
+                    topAction(colors)
                 }
 
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().weight(1f),
                     verticalAlignment = Alignment.Top
-                ) { page -> PageContent(pages[page], onboardingColors(pages[page], style)) }
+                ) { page -> PageContent(pages[page], onboardingColors(pages[page], style), sync, onOpenSyncSettings) }
 
                 Controls(
                     index = index,
                     count = pages.size,
                     last = last,
                     colors = colors,
+                    finishLabel = finishLabel,
                     onBack = { scope.launch { pagerState.animateScrollToPage(index - 1) } },
                     onNext = { scope.launch { pagerState.animateScrollToPage(index + 1) } },
                     onFinish = onFinish
@@ -135,16 +180,16 @@ internal fun OnboardingScreen(onFinish: () -> Unit, style: OnboardingStyle = Onb
 }
 
 /** A dot from the Figma frame: top-left corner and diameter in frame units (428 wide). */
-private class Dot(val x: Float, val y: Float, val size: Float)
+internal class Dot(val x: Float, val y: Float, val size: Float)
 
 /**
  * The Figma "big_circular_lines" group: 24 concentric rings (stroke 1.5) around [center] in frame
  * units, each with a linear gradient from white to the ring colour, rotated by [angle] degrees.
  */
-private class Decor(val center: Offset, val radius: Float, val angle: Float, val dots: List<Dot>)
+internal class Decor(val center: Offset, val radius: Float, val angle: Float, val dots: List<Dot>)
 
 /** Figma prototype colours for one page (fills read from the Figma file). */
-private class FigmaColors(
+internal class FigmaColors(
     val background: Long,
     val title: Long,
     val skip: Long,
@@ -153,7 +198,7 @@ private class FigmaColors(
     val dots: List<Long>
 )
 
-private enum class OnboardingPage(
+internal enum class OnboardingPage(
     @DrawableRes val art: Int,
     @StringRes val title: Int,
     @StringRes val summary: Int,
@@ -192,7 +237,8 @@ private enum class OnboardingPage(
         figma = FigmaColors(0xFFE6F4FF, 0xFF120068, 0xFF004C6D, 0xFF6B8CFF, 0.75f, listOf(0xFFFC825A, 0xFFFFC966, 0xFF3FD7D1))
     ),
 
-    // Figma frame "iPhone 13 Pro Max - 7".
+    // Figma frame "iPhone 13 Pro Max - 7". Background changed from Figma's near-white FFF7FF to a
+    // soft orchid, so every page has a clearly different background.
     Shared(
         art = R.drawable.onboarding_shared,
         title = R.string.ledger_info_shared_title,
@@ -204,7 +250,7 @@ private enum class OnboardingPage(
         ),
         needsSync = true,
         decor = Decor(Offset(214f, 314f), 210f, 180f, listOf(Dot(47f, 355f, 32f), Dot(355f, 541f, 35f), Dot(306f, 109f, 41f))),
-        figma = FigmaColors(0xFFFFF7FF, 0xFF660027, 0xFFEE316D, 0xFFFF6BF9, 0.46f, listOf(0xFFFC825A, 0xFFFFC966, 0xFF3FD7D1))
+        figma = FigmaColors(0xFFFBE8F6, 0xFF660027, 0xFFEE316D, 0xFFFF6BF9, 0.46f, listOf(0xFFFC825A, 0xFFFFC966, 0xFF3FD7D1))
     ),
 
     // Figma frame "iPhone 13 Pro Max - 5". Background changed from Figma's FFF4F6 (too close to Shared)
@@ -234,7 +280,7 @@ private const val FRAME_WIDTH = 428f
 private val FigmaAccent = Color(0xFF167F7C)
 private val FigmaBody = Color(0xFF3C3C3C)
 
-private class OnboardingColors(
+internal class OnboardingColors(
     val background: Color,
     val title: Color,
     val body: Color,
@@ -311,7 +357,12 @@ private fun PageDecor(modifier: Modifier, decor: Decor, colors: OnboardingColors
 }
 
 @Composable
-private fun PageContent(page: OnboardingPage, colors: OnboardingColors) {
+private fun PageContent(
+    page: OnboardingPage,
+    colors: OnboardingColors,
+    sync: SyncAction?,
+    onOpenSyncSettings: (() -> Unit)?
+) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -358,34 +409,75 @@ private fun PageContent(page: OnboardingPage, colors: OnboardingColors) {
         }
         if (page.needsSync) {
             Spacer(Modifier.height(14.dp))
-            SyncNote(colors)
+            SyncNote(colors, sync, onOpenSyncSettings)
         }
         Spacer(Modifier.height(8.dp))
     }
 }
 
-/** Shared ledgers and trips only work with sync on; says where to turn it on (sync-arrows icon). */
+/**
+ * Shared ledgers and trips only work with online sync, which needs an account sign-in (sync-arrows
+ * icon). Without [sync] it explains that; with it, it offers an Enable sync button while off and
+ * confirms once it is on. While sync is off, [onOpenSyncSettings] adds a link to the Settings switch.
+ */
 @Composable
-private fun SyncNote(colors: OnboardingColors) {
-    Row(
+private fun SyncNote(colors: OnboardingColors, sync: SyncAction?, onOpenSyncSettings: (() -> Unit)?) {
+    val on = sync?.enabled == true
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(colors.accent.copy(alpha = 0.10f))
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CompositionLocalProvider(LocalContentColor provides colors.accent) {
-            AppIcon(AppGlyph.Refresh, modifier = Modifier.size(20.dp), description = null)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CompositionLocalProvider(LocalContentColor provides colors.accent) {
+                AppIcon(if (on) AppGlyph.Check else AppGlyph.Refresh, modifier = Modifier.size(20.dp), description = null)
+            }
+            Text(
+                text = stringResource(
+                    when {
+                        on -> R.string.onboarding_sync_on
+                        sync != null -> R.string.onboarding_sync_needed
+                        else -> R.string.onboarding_sync_required
+                    }
+                ),
+                color = colors.title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
         }
-        Text(
-            text = stringResource(R.string.onboarding_sync_required),
-            color = colors.title,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
+        // The Settings link sits right under the note text (aligned with it), above Enable sync.
+        if (!on && onOpenSyncSettings != null) {
+            Text(
+                text = stringResource(R.string.onboarding_sync_link),
+                color = colors.accent,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier
+                    .padding(start = 32.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(role = Role.Button, onClick = onOpenSyncSettings)
+                    .padding(vertical = 6.dp)
+            )
+        }
+        if (sync != null && !on) {
+            Button(
+                onClick = sync.onEnable,
+                enabled = !sync.inProgress,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    stringResource(if (sync.inProgress) R.string.onboarding_sync_enabling else R.string.ledger_sync_enable),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 
@@ -395,6 +487,7 @@ private fun Controls(
     count: Int,
     last: Boolean,
     colors: OnboardingColors,
+    finishLabel: String,
     onBack: () -> Unit,
     onNext: () -> Unit,
     onFinish: () -> Unit
@@ -418,7 +511,7 @@ private fun Controls(
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (last) {
                 FilledIconButton(onClick = onFinish, modifier = Modifier.size(64.dp), colors = buttonColors) {
-                    Text(stringResource(R.string.onboarding_start), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(finishLabel, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 }
             } else {
                 FilledIconButton(onClick = onNext, modifier = Modifier.size(64.dp), colors = buttonColors) {

@@ -17,7 +17,8 @@ class OnboardingScreenTest {
     @get:Rule val composeRule = createComposeRule()
 
     private var finished = 0
-    private val syncNote = "Needs sync. Enable it in Settings › Data Management › Online sync."
+    private val syncNote = "Needs online sync, which works only when you sign in with Google or an email and password."
+    private val syncLink = "Open Settings › Data Management › Online sync"
 
     private fun show(style: OnboardingStyle = OnboardingStyle.Figma) {
         composeRule.setContent {
@@ -81,6 +82,16 @@ class OnboardingScreenTest {
         composeRule.onNodeWithText(syncNote).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Next").performClick()
         composeRule.onNodeWithText(syncNote).assertIsDisplayed()
+    }
+
+    @Test
+    fun syncNoteIsTextOnly() {
+        show()
+        composeRule.onNodeWithContentDescription("Next").performClick()
+        composeRule.onNodeWithContentDescription("Next").performClick()
+        composeRule.onNodeWithText(syncNote).assertIsDisplayed()
+        composeRule.onNodeWithText(syncLink).assertDoesNotExist()
+        composeRule.onNodeWithText("Enable sync").assertDoesNotExist()
     }
 
     @Test
