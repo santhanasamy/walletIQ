@@ -103,6 +103,8 @@ import com.app.walletiq.core.legal.LegalDocuments
 import com.app.walletiq.feature.legal.LegalDocumentScreen
 import com.app.walletiq.feature.legal.TermsAcceptanceScreen
 import com.app.walletiq.feature.legal.TermsViewModel
+import com.app.walletiq.feature.onboarding.OnboardingScreen
+import com.app.walletiq.feature.onboarding.OnboardingViewModel
 import com.app.walletiq.feature.main.LedgerViewModel
 import com.app.walletiq.feature.main.MainRoute
 import com.app.walletiq.feature.transactioneditor.*
@@ -170,6 +172,16 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
      onSignOut = lock::signOut
     )
    }
+   return
+  }
+  // One-time onboarding after the Terms gate. Skip and Start both open Home.
+  val onboarding: OnboardingViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+  val needsOnboarding by onboarding.needsOnboarding.collectAsStateWithLifecycle()
+  if (needsOnboarding) {
+   OnboardingScreen(style = onboarding.style, onFinish = {
+    onboarding.complete()
+    ledger.navigate(0)
+   })
    return
   }
   val profile = remember(state.unlocked) { lock.profile() }

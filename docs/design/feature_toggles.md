@@ -79,7 +79,7 @@ flowchart LR
 }
 ```
 
-- **Keys** (use `FeatureToggleKeys` constants): `ledger_switcher_fullscreen_v1`
+- **Keys** (use `FeatureToggleKeys` constants): `ledger_switcher_fullscreen_v1`, `onboarding_figma_style` (default on: onboarding uses the Figma prototype colours; off: the app theme)
 - **default**: the out-of-box value
 - **title** and **description**: English only, displayed in App Toggles page
 - Parsing uses `kotlinx-serialization` with `ignoreUnknownKeys`

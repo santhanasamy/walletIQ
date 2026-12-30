@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 internal object FeatureToggleKeys {
     const val LEDGER_SWITCHER_FULLSCREEN_V1 = "ledger_switcher_fullscreen_v1"
+    const val ONBOARDING_FIGMA_STYLE = "onboarding_figma_style"
 }
 
 /**

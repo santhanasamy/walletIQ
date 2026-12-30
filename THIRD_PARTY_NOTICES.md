@@ -68,3 +68,12 @@ The Settings profile header shows one of these photos, resized and drawn at low 
 - `profile_bg_travel_map.jpg`: https://images.unsplash.com/photo-1488646953014-85cb44e25828 (map, camera and notebook)
 - `profile_bg_savings.jpg`: https://images.unsplash.com/photo-1579621970563-ebec7560ff3e (coins with a sprout)
 - `profile_bg_ledger.jpg`: https://images.unsplash.com/photo-1554224155-6726b3ff858f (tax forms and calculator)
+
+## Onboarding Illustrations
+
+The one-time onboarding pages show four illustrations from `app/src/main/res/drawable-nodpi/`, taken from the Figma Community file "App Onboarding Prototype" (https://www.figma.com/community, by https://dribbble.com/gandom_gk). Figma Community files are shared under CC BY 4.0. The artwork appears to come from Storyset (https://storyset.com) by Freepik, whose free license requires visible attribution: "Illustrations by Storyset".
+
+- `onboarding_welcome.png`: person reading a checklist, with a receipt and a coin
+- `onboarding_personal.png`: person at a desk with receipts, a notebook and a calculator
+- `onboarding_shared.png`: two people reviewing a notebook together
+- `onboarding_trip.png`: traveller with a suitcase and a trip checklist

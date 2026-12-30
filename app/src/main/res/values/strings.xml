@@ -154,6 +154,17 @@
     <string name="terms_gate_summary">WalletIQ keeps your finances on this device unless you turn on cloud sync or share a ledger. Please read and accept our terms to continue.</string>
     <string name="terms_gate_agree">I agree to the Terms &amp; Conditions and Privacy Policy</string>
     <string name="terms_gate_continue">Continue</string>
+    <string name="onboarding_welcome_title">Welcome to WalletIQ</string>
+    <string name="onboarding_welcome_summary">Track spending, plan budgets, and see where your money goes. Your data stays on this device unless you turn on cloud sync or share a ledger.</string>
+    <string name="onboarding_welcome_bullet_1">Log expenses and income in seconds</string>
+    <string name="onboarding_welcome_bullet_2">Set monthly budgets by category</string>
+    <string name="onboarding_welcome_bullet_3">See reports and a calendar of your spending</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_start">Start</string>
+    <string name="onboarding_sync_required">Needs sync. Enable it in Settings › Data Management › Online sync.</string>
+    <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
     <string name="settings_switch_account">Switch account</string>
     <string name="settings_dialog_set_passcode">Set passcode</string>
     <string name="settings_dialog_change_pin">Change PIN</string>
