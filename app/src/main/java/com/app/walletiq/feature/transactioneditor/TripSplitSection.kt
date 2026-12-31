@@ -36,6 +36,7 @@ import com.app.walletiq.core.designsystem.clip
 import com.app.walletiq.core.model.Member
 import com.app.walletiq.core.model.trip.SplitMode
 import com.app.walletiq.core.ui.UiText
+import com.app.walletiq.core.ui.asString
 import com.app.walletiq.core.ui.activeCurrency
 import com.app.walletiq.core.ui.amountPrefix
 
@@ -263,4 +264,5 @@ private fun UiText.resolve(): String = when (this) {
         stringResource(id, *args.toTypedArray())
     }
     is UiText.Raw -> text
+    is UiText.Plural -> asString()
 }

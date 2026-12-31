@@ -34,6 +34,7 @@ internal fun LedgerTypeInfoScreen(
     initialPage: Int = 0,
     syncInProgress: Boolean = false,
     onOpenSyncSettings: () -> Unit = {},
+    signedIn: Boolean = false,
     style: OnboardingStyle = OnboardingStyle.Figma
 ) {
     IllustratedPager(
@@ -43,7 +44,7 @@ internal fun LedgerTypeInfoScreen(
         onFinish = onClose,
         initialPage = initialPage.coerceIn(0, LedgerTypePages.lastIndex),
         onBackAtStart = onClose,
-        sync = SyncAction(enabled = syncEnabled, inProgress = syncInProgress, onEnable = onEnableSync),
+        sync = SyncAction(enabled = syncEnabled, inProgress = syncInProgress, onEnable = onEnableSync, signedIn = signedIn),
         onOpenSyncSettings = onOpenSyncSettings,
         topAction = { colors ->
             IconButton(onClick = onClose) {

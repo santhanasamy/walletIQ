@@ -134,6 +134,7 @@ internal fun LedgerSwitcherScreenV1(
                 onOpenSyncSettings()
             },
             initialPage = infoPage,
+            signedIn = currentUid.isNotEmpty(),
             style = infoStyle
         )
         return
@@ -185,6 +186,10 @@ internal fun LedgerSwitcherScreenV1(
                             onLeave = { leaving = it },
                             onLearnMore = { infoPage = 0; infoOpen = true }
                         )
+                    }
+                    // Divider between Personal and the Shared/Trips tabs
+                    item(key = "personal_divider") {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     }
                     // Tabs for Shared and Trips
                     item(key = "tabs") {

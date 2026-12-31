@@ -43,6 +43,7 @@ internal fun SettingsRow(
     showChevron: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
     supporting: String? = null,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val titleColor = when {
@@ -53,7 +54,7 @@ internal fun SettingsRow(
 
     // The supporting note sits under the row, aligned with the leading icon (ListItem's 16dp inset).
     Column(
-        Modifier
+        modifier
             .alpha(if (enabled) 1f else 0.38f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     ) {

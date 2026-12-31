@@ -2,7 +2,7 @@
   "toggles": [
     {
       "key": "ledger_switcher_fullscreen_v1",
-      "default": false,
+      "default": true,
       "title": "Full-screen ledger switcher (V1)",
       "description": "Open Switch Ledger as a full-screen page with ledger details and a ledger-type guide."
     },
@@ -11,6 +11,12 @@
       "default": true,
       "title": "Onboarding: Figma style",
       "description": "Show the one-time onboarding in the Figma prototype colours. Turn off to use the app theme (palette and dark mode)."
+    },
+    {
+      "key": "account_link_notice",
+      "default": true,
+      "title": "Account-link notice",
+      "description": "Tell the user once which account the Personal ledger is linked to, and confirm its first sync. Turn off to hide both; the Online sync line and Ledger Details still show the account."
     }
   ]
 }

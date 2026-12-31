@@ -102,7 +102,9 @@ class SyncAccountGuardTest {
     fun signedOutNeverSyncs() = runTest {
         every { authenticator.currentUid() } returns null
 
-        assertTrue(controller.syncNow().exceptionOrNull() is AccountMismatchException)
+        val result = controller.syncNow()
+        assertTrue(result.isFailure)
+        assertEquals("Not signed in", result.exceptionOrNull()?.message)
         coVerify(exactly = 0) { engine.syncLedger(any(), any()) }
     }
 

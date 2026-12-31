@@ -124,6 +124,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  val syncStatus by settingsViewModel.syncStatus.collectAsStateWithLifecycle()
  val syncIssuesViewModel: com.app.walletiq.feature.settings.syncissues.SyncIssuesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val mergeChoice by settingsViewModel.mergeChoice.collectAsStateWithLifecycle()
+ // Account notices: the first-sync confirmation (S4) here, the linked account for Ledger Details (S3).
+ val accountNotice: com.app.walletiq.feature.accountlink.AccountNoticeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+ val accountNoticeState by accountNotice.state.collectAsStateWithLifecycle()
+ val linkedAccount = com.app.walletiq.feature.accountlink.LocalLinkedAccount.current
+ val signedIn = com.app.walletiq.feature.authentication.LocalProfile.current != null
  var showMergeConflictDialog by rememberSaveable { mutableStateOf(false) }
  var showUseCloudConfirmDialog by rememberSaveable { mutableStateOf(false) }
  var mergeInProgress by rememberSaveable { mutableStateOf(false) }
@@ -141,7 +146,7 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
  // Feature toggles
  val featureTogglesViewModel: com.app.walletiq.feature.settings.apptoggles.FeatureTogglesViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
  val featureToggles by featureTogglesViewModel.toggles.collectAsStateWithLifecycle()
- val useFullScreenSwitcher = featureToggles.firstOrNull { it.key == com.app.walletiq.core.featuretoggle.FeatureToggleKeys.LEDGER_SWITCHER_FULLSCREEN_V1 }?.enabled ?: false
+ val useFullScreenSwitcher = featureToggles.firstOrNull { it.key == com.app.walletiq.core.featuretoggle.FeatureToggleKeys.LEDGER_SWITCHER_FULLSCREEN_V1 }?.enabled != false
  val infoStyle = if (featureToggles.firstOrNull { it.key == com.app.walletiq.core.featuretoggle.FeatureToggleKeys.ONBOARDING_FIGMA_STYLE }?.enabled != false)
   com.app.walletiq.feature.onboarding.OnboardingStyle.Figma else com.app.walletiq.feature.onboarding.OnboardingStyle.AppTheme
  var categoryToDelete by rememberSaveable { mutableStateOf<String?>(null) }
@@ -377,9 +382,12 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
    vm.retry()
    vm.closeLedgerDetails()
   }
+  val accountNow = com.app.walletiq.feature.accountlink.rememberMinuteNow()
   com.app.walletiq.feature.ledgers.LedgerDetailsScreen(
    ledger = detailsLedger,
    currentUserUid = collaborationViewModel.currentUserUid,
+   linkedAccount = linkedAccount,
+   linkedAccountSync = com.app.walletiq.feature.accountlink.ledgerDetailsSyncLine(syncStatus, signedIn, accountNow).asString(),
    feedback = feedback,
    onBack = vm::back,
    onSave = { name, emoji, onSaved ->
@@ -1156,6 +1164,11 @@ internal fun MainRoute(vm: LedgerViewModel, editor: EditorViewModel, prefs: Pref
     }
    }
   )
+ }
+ // One-time first-sync confirmation (S4): a level check, so a background first sync shows it on
+ // the next open. Held back while the merge question is pending.
+ if (accountNoticeState.firstSyncDue && linkedAccount != null && mergeChoice == null) {
+  com.app.walletiq.feature.accountlink.FirstSyncDialog(account = linkedAccount, onOk = accountNotice::acknowledgeFirstSync)
  }
  }
 }

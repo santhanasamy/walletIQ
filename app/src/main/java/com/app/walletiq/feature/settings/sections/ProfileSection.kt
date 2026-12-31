@@ -171,6 +171,15 @@ internal fun ProfileHeader(name: String, profile: GoogleProfile?, photo: ImageBi
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            } else {
+                Text(
+                    stringResource(R.string.settings_profile_signed_out),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("profile_signed_out")
+                )
             }
         }
       }
@@ -239,5 +248,13 @@ private fun ProfileHeaderEmptyPreview() {
 private fun ProfileHeaderGooglePreview() {
     WalletIQTheme(palette = ExpensePalette.Rose) {
         ProfileHeader(name = "", profile = GoogleProfile("Alex Morgan", "alex@example.com", null), photo = null, onSaveName = {})
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Profile, signed out")
+@Composable
+private fun ProfileHeaderSignedOutPreview() {
+    WalletIQTheme(palette = ExpensePalette.Orchid) {
+        ProfileHeader(name = "Sam", profile = null, photo = null, onSaveName = {})
     }
 }

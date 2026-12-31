@@ -86,5 +86,12 @@ internal abstract class DataModule {
             val prefs = context.getSharedPreferences("feature_toggles", Context.MODE_PRIVATE)
             return com.app.walletiq.core.featuretoggle.LocalFeatureToggles(json, prefs)
         }
+
+        // Account-link notice and first-sync confirmation flags: own file, outside app_lock.
+        @Provides @Singleton
+        fun accountNotices(@ApplicationContext context: Context): com.app.walletiq.core.data.account.AccountNoticeStore =
+            com.app.walletiq.core.data.account.SharedPrefsAccountNoticeStore(
+                context.getSharedPreferences(com.app.walletiq.core.data.account.SharedPrefsAccountNoticeStore.FILE, Context.MODE_PRIVATE)
+            )
     }
 }

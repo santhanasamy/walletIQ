@@ -9,7 +9,10 @@ internal data class SyncStatus(
     val lastSyncAt: Long?,            // epoch ms, null if never synced
     val dirtyCount: Int,              // number of unsynced changes
     val error: String?,
-    val quarantinedCount: Int = 0     // changes the cloud rejected (sync_quarantine rows)
+    val quarantinedCount: Int = 0,    // changes the cloud rejected (sync_quarantine rows)
+    // The Personal ledger's last successful sync (epoch ms), whatever ledger is active; null if never.
+    // The account line and Ledger Details read this, so an active trip doesn't show the trip's time.
+    val personalLastSyncAt: Long? = null
 ) {
     enum class State {
         IDLE,                          // sync is on, no pending work

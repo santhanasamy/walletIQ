@@ -115,7 +115,7 @@ internal class SettingsViewModel @Inject constructor(
     private fun syncFailure(error: Throwable, fallback: Int): SyncOperation.Error {
         android.util.Log.e("WalletIQ", "Sync action failed", error)
         return SyncOperation.Error(UiText.Res(when (error.message) {
-            "Not signed in" -> R.string.ledger_sync_error_signed_out
+            "Not signed in" -> if (fallback == R.string.ledger_sync_error_now) R.string.ledger_sync_error_signed_out_now else R.string.ledger_sync_error_signed_out
             "Personal ledger not found" -> R.string.ledger_sync_error_no_personal
             else -> fallback
         }))

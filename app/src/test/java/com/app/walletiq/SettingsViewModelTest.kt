@@ -28,15 +28,31 @@ class SettingsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        mockkStatic(android.util.Log::class)
+        every { android.util.Log.w(any(), any<String>()) } returns 0
+        every { android.util.Log.e(any(), any(), any()) } returns 0
         settings = mockk<SettingsRepository>(relaxed = true)
         charts = mockk<ChartPreferences>(relaxed = true)
         pins = mockk(relaxed = false)
-        syncController = mockk(relaxed = true)
+        syncController = mockk(relaxed = false)
+        every { syncController.status } returns kotlinx.coroutines.flow.flowOf(
+            com.app.walletiq.core.sync.SyncStatus(
+                enabled = false,
+                state = com.app.walletiq.core.sync.SyncStatus.State.IDLE,
+                lastSyncAt = null,
+                dirtyCount = 0,
+                error = null,
+                quarantinedCount = 0
+            )
+        )
+        every { syncController.mergeChoice } returns kotlinx.coroutines.flow.MutableStateFlow(null)
+        every { syncController.scheduleExpeditedSync() } just Runs
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        unmockkStatic(android.util.Log::class)
     }
 
     @Test
@@ -60,5 +76,37 @@ class SettingsViewModelTest {
         verify(exactly = 1) { pins.set("1234") }
         verify(exactly = 0) { pins.verify(any()) }
         assertEquals(UiText.Res(R.string.settings_passcode_set), vm.pin.value.message)
+    }
+
+    @Test
+    fun syncNowFailingWithNotSignedInMapsToSignedOutNowError() = runTest {
+        every { pins.configured() } returns false
+        coEvery { syncController.syncNow() } returns Result.failure(Exception("Not signed in"))
+
+        vm = SettingsViewModel(settings, charts, pins, syncController)
+        vm.syncNow()
+        advanceUntilIdle()
+        repeat(20) { yield() }
+
+        val operation = vm.syncOperation.value
+        assertTrue(operation is com.app.walletiq.feature.settings.SyncOperation.Error)
+        val error = operation as com.app.walletiq.feature.settings.SyncOperation.Error
+        assertEquals(UiText.Res(R.string.ledger_sync_error_signed_out_now), error.message)
+    }
+
+    @Test
+    fun toggleSyncFailingWithNotSignedInMapsToSignedOutError() = runTest {
+        every { pins.configured() } returns false
+        coEvery { syncController.enable() } returns Result.failure(Exception("Not signed in"))
+
+        vm = SettingsViewModel(settings, charts, pins, syncController)
+        vm.toggleSync(true)
+        advanceUntilIdle()
+        repeat(20) { yield() }
+
+        val operation = vm.syncOperation.value
+        assertTrue(operation is com.app.walletiq.feature.settings.SyncOperation.Error)
+        val error = operation as com.app.walletiq.feature.settings.SyncOperation.Error
+        assertEquals(UiText.Res(R.string.ledger_sync_error_signed_out), error.message)
     }
 }

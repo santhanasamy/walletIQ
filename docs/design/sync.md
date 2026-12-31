@@ -86,7 +86,7 @@ flowchart LR
 
 ### Screens
 
-- **Settings, Data management:** sync toggle, status (state, last sync, "N changes waiting", raw error text; tertiary colour, not error, in the ATTENTION state), **Sync now**, the first-sync merge question, and, while `quarantinedCount > 0`, an "N changes couldn't sync" row that opens the Couldn't sync page.
+- **Settings, Data management:** sync toggle, the account-link status line (S2: "Linked to [email] · [state]"; see [auth.md](auth.md#which-account-is-my-personal-ledger-linked-to)), raw error text (when signed in + enabled + error state), **Sync now**, the first-sync merge question, and, while `quarantinedCount > 0`, an "N changes couldn't sync" row that opens the Couldn't sync page.
 - **Couldn't sync** (Settings page 8, `SyncIssuesScreen` + `SyncIssuesViewModel` in `feature/settings/syncissues/`): the quarantined rows grouped by ledger, each with a title "<type> · <detail>" (type from `sync_issues_type_*`: Entry, Budget, Recurring, Category, Member, Settlement, Ledger; detail from `SyncQuarantineStore.describe`: an entry is "category · amount", a member its name, a category, budget or recurring rule its category, a settlement its amount, a ledger its name; "Removed item" when the row is gone) and its reason. **Retry** calls `retryQuarantined` for the row, **Retry all** (bottom bar) retries everything, **Discard** and the per-ledger **Discard all** ask for confirmation, then call `discardQuarantined` (the confirm survives rotation). If the local step throws, the controller returns a failure instead of crashing and no sync runs; only that failed local step shows the snackbar "Couldn't finish. Try again." (a failed follow-up sync shows in the status line instead), and the list reloads either way. The list is built only while page 8 is open, and follows the `sync_quarantine` table and reloads after each action; when it is empty it shows "Everything is synced."
 
 <img src="../images/backup.png" alt="Backup" width="30%">
@@ -130,7 +130,7 @@ flowchart LR
 | `SyncTable` | `dirty(db, ledgerId)` returns (record, `local_rev`) pairs; `apply(db, record)` applies LWW; `markClean(db, ledgerId, id, rev)` |
 | Tables, in push and pull order | `LedgersTable`, `MembersTable`, `CategoriesTable`, `EntriesTable`, `RecurringTable`, `BudgetsTable`, `SettlementsTable` |
 | `SyncResult` | `Success(pushed, pulled, quarantined)`, `Error(message, quarantined)`, `RemovedFromLedger(id)`, `RemovedWithUnsyncedChanges(id, unsynced)`, `SessionExpired(quarantined)`, `NetworkUnavailable(quarantined)`. `quarantined` = rows this run put in the quarantine. |
-| `SyncStatus` | `enabled`, `state` (IDLE, SYNCING, OFFLINE, ERROR, ATTENTION), `lastSyncAt`, `dirtyCount` (active ledger), `error` (raw string), `quarantinedCount` (all ledgers) |
+| `SyncStatus` | `enabled`, `state` (IDLE, SYNCING, OFFLINE, ERROR, ATTENTION), `lastSyncAt`, `dirtyCount` (active ledger), `error` (raw string), `quarantinedCount` (all ledgers), `personalLastSyncAt` (Personal ledger only, epoch ms, null if never synced) |
 | `MergeChoice` / `MergeDecision` | first-sync conflict: `USE_CLOUD` or `MERGE_BOTH` |
 
 ### Firestore data layout
@@ -327,7 +327,7 @@ Every `SyncTable.apply` uses the same rule:
 | "Session expired" | `failure` | this one-time job stops; the periodic job tries again next period |
 | "Network unavailable" | `retry` | WorkManager default backoff: exponential, 30 s initial, capped at 5 h |
 | "Removed from ledger" | `failure` | |
-| anything else, including `AccountMismatchException` and "Permission denied for personal ledger" | `retry` | retries forever with backoff (R5) |
+| anything else, including "Not signed in", `AccountMismatchException` and "Permission denied for personal ledger" | `retry` | retries forever with backoff (R5) |
 
 No `setBackoffCriteria` is set, so WorkManager defaults apply.
 
@@ -430,6 +430,7 @@ sequenceDiagram
 
 | Situation | Detected in | Behaviour |
 |---|---|---|
+| **No Firebase user** (signed out, or a passcode unlock without a session) | `SyncController.syncNow` (`currentUid() == null`, checked before the account match) | Sync refuses to run and returns `"Not signed in"` before any push, pull, delete or seed. Settings → **Sync now** reports "You're signed out. Sign in to sync." (`ledger_sync_error_signed_out_now`); turning sync on reports "Sign in with your account to turn on online sync." (`ledger_sync_error_signed_out`). The worker retries (R5). See [auth.md](auth.md#sign-out-and-the-offline-session). |
 | **Signed in as a different account, or wipe pending** | `SyncController.syncNow` (`signedInAsBoundAccount`) | Returns `AccountMismatchException` before any push, pull, delete or seed. Protects the old account's data during Switch account. |
 | **Single row rejected** (`PERMISSION_DENIED`, `INVALID_ARGUMENT`) | `SyncEngine` push fallback | Row quarantined, the rest of the ledger syncs. Still a member: `Success(quarantined = n)`. |
 | **Permission denied, own personal ledger** (`id == uid`, `owner_uid == uid`) | `SyncEngine.syncLedger` (self-heal) | Only when the ledger doc itself looks missing: a denied pull, or a `PERMISSION_DENIED` push of the ledger's own `ledgers` row. A denied sub-collection row while the pull succeeds never triggers it (a readable ledger proves the doc exists), nor does an `INVALID` row. Once per ledger per app process (a pass cut short by the network or an expired session doesn't count): `markLedgerForReupload` marks the ledger row and every row of the ledger dirty (`local_rev + 1`, values and `updated_at` untouched), releases its quarantine entries and resets its cursors to 0; the cycle then runs again, ledger doc first, which recreates a deleted document. If it is still denied, the row below applies. |
@@ -444,6 +445,7 @@ sequenceDiagram
 | **Any other error** | per ledger | Recorded; the next ledger still syncs; the last error is reported at the end. |
 
 - **ATTENTION:** when no ledger errored and the quarantine is not empty, `syncNow()` ends in `ATTENTION` with `error = null`. `status` combines `SyncQuarantineStore.observeCount()`, so `quarantinedCount` is live, IDLE shows as ATTENTION while rows are quarantined, and ATTENTION falls back to IDLE once the quarantine is emptied.
+- **`personalLastSyncAt`:** the Personal ledger's `last_success_at` (read via `readPersonalLastSuccessAt()`: `MAX(last_success_at)` of `sync_state` joined to `ledgers` with `type='PERSONAL' AND deleted=0`), not the active ledger's time. The account-link status line (S2) and Ledger Details (S3) use this, so an active trip doesn't show the trip's time. `lastSyncAt` and `dirtyCount` are still per active ledger.
 - **Retry** (`SyncController.retryQuarantined(ledgerId?, collection?, rowId?)`): deletes the matching quarantine entries (one row, one ledger, or all) under `syncMutex`, then runs `syncNow()`, which pushes the still-dirty rows again. Retrying the `ledgers` row releases every entry of that ledger, because its child rows were most likely denied for the missing ledger doc, which is pushed first.
 - **Discard** (`SyncController.discardQuarantined(ledgerId, collection?, rowId?)`; both null is "Discard all" for the ledger): under `syncMutex`, `SyncEngine.discard` runs for each matching entry, then `syncNow()`. Each discard is one transaction that makes the device match the cloud again:
   - a sub-collection row (entries, categories, members, recurring, budgets, settlements) is hard-deleted, with its `entry_splits` for an entry, so trip balances drop it at once;
@@ -466,7 +468,7 @@ What happens in each situation, from the user's side and from the app's side. Th
 | **Offline or network error** (`UNAVAILABLE`) | Sync status "Network unavailable"; the app keeps working on local data | Stops the cycle, every row stays dirty, the worker and the next trigger retry. Nothing is quarantined. A timeout (`DEADLINE_EXCEEDED`) is not mapped to offline: it fails that ledger with the raw error text (state ERROR) and the next ledger still syncs. |
 | **Session expired** (`UNAUTHENTICATED`) | "Sign in again to sync"; passcode and fingerprint still unlock local data | Stops all syncing; rows stay dirty until the user signs in again. |
 | **Same row edited on two devices** | Only the newer edit remains on both devices | Last writer wins per row: the later `updated_at` wins; equal timestamps are broken by `updated_by` (string compare). Whole row, no field merge. |
-| **One row denied** (`PERMISSION_DENIED`) | State ATTENTION (status text in the tertiary colour), with an "N changes couldn't sync" row that opens "Couldn't sync" (Retry or Discard) | The batch is retried one row at a time; the denied row is quarantined at its `local_rev` and skipped, the rest of the ledger syncs. Editing the row again, Retry, or an app update gives it a fresh try. |
+| **One row denied** (`PERMISSION_DENIED`) | State ATTENTION (account line in the tertiary colour), with an "N changes couldn't sync" row that opens "Couldn't sync" (Retry or Discard) | The batch is retried one row at a time; the denied row is quarantined at its `local_rev` and skipped, the rest of the ledger syncs. Editing the row again, Retry, or an app update gives it a fresh try. |
 | **One row invalid** (`INVALID_ARGUMENT`) | Same as above, reason "invalid" | Quarantined with reason `INVALID`; same Retry and Discard rules. |
 | **Viewer edits a shared ledger** | Editing is hidden or refused ("You can only view this ledger.") | `LedgerViewModel.canEdit` hides the add and edit actions, and `LedgerStore` throws `ReadOnlyLedgerException` on any user write ([ledgers.md](ledgers.md)). If a row still ends up dirty (for example, written before the role changed to VIEWER), it is quarantined as `VIEWER` and never pushed. |
 | **Removed from a shared ledger, with unsynced changes** | The ledger stays; its unsynced rows show in "Couldn't sync" as "removed" | Membership query confirms the removal; dirty rows are quarantined as `REMOVED` and the ledger is kept (`RemovedWithUnsyncedChanges`). Once they are discarded, the next sync deletes the local copy. With nothing unsynced, the local copy is deleted at once and the personal ledger becomes active. |
@@ -551,7 +553,7 @@ A last-resort rescue, not built yet: keep a verified copy of the device's data, 
 | # | Severity | Risk | Where | Suggested fix |
 |---|---|---|---|---|
 | **R1** | High | A new device's first sync resets the cloud's built-in category customisations and merges a USD personal ledger row over the cloud one. | `SyncController.enableOnIo` / `checkDeviceHasData`, `ensureLedgerSeeded` | Seed built-ins clean with `updated_at = 0` (as `USE_CLOUD` and discovery do), or pull before the first push. |
-| **R5** | Medium | Endless retries for a personal `PERMISSION_DENIED` and for `AccountMismatchException`. | `SyncWorker` message matching | Typed results; map to `failure`; log ledger id, local owner and `auth.uid`. |
+| **R5** | Medium | Endless retries for a personal `PERMISSION_DENIED`, for `AccountMismatchException` and for "Not signed in" (signed out with sync on). | `SyncWorker` message matching | Typed results; map to `failure`; log ledger id, local owner and `auth.uid`. |
 | **R6** | Medium | Real time only in the foreground; listeners read whole collections on every attach. | coordinator | Cursor-scope the listeners (`serverUpdatedAt > cursor`); consider FCM for background. |
 | **R13** | Low | `CategoriesTable.apply` re-points budgets without checking the winner's budget, which can hit the (`ledger_id`, `category_id`) primary key and fail the sync. `createCustomIndexes` handles this case; the sync path doesn't. | `CategoriesTable.apply` | Delete the loser's budget first when the winner has one. |
 | **R14** | Low | Raw sync error strings in the UI (`SyncStatus.error`). | `DataManagementSection` | Map to `UiText`. |

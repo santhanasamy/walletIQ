@@ -105,9 +105,15 @@ internal fun OnboardingScreen(onFinish: () -> Unit, style: OnboardingStyle = Onb
 
 /**
  * Sync state for pages that need sync: an Enable sync button while off (disabled while
- * [inProgress], so a double tap cannot start sync twice), "Sync is on" after.
+ * [inProgress], so a double tap cannot start sync twice), a confirmation once [enabled].
+ * [signedIn] marks the "sign in with an account" step done.
  */
-internal class SyncAction(val enabled: Boolean, val onEnable: () -> Unit, val inProgress: Boolean = false)
+internal class SyncAction(
+    val enabled: Boolean,
+    val onEnable: () -> Unit,
+    val inProgress: Boolean = false,
+    val signedIn: Boolean = false
+)
 
 /**
  * Full-screen illustrated pager in the Figma onboarding layout, shared by onboarding and the
@@ -409,63 +415,90 @@ private fun PageContent(
         }
         if (page.needsSync) {
             Spacer(Modifier.height(14.dp))
-            SyncNote(colors, sync, onOpenSyncSettings)
+            SyncNote(
+                colors,
+                title = if (page == OnboardingPage.Trip) R.string.sync_note_title_trip else R.string.sync_note_title_shared,
+                sync = sync,
+                onOpenSyncSettings = onOpenSyncSettings
+            )
         }
         Spacer(Modifier.height(8.dp))
     }
 }
 
 /**
- * Shared ledgers and trips only work with online sync, which needs an account sign-in (sync-arrows
- * icon). Without [sync] it explains that; with it, it offers an Enable sync button while off and
- * confirms once it is on. While sync is off, [onOpenSyncSettings] adds a link to the Settings switch.
+ * Shared ledgers and trips only work with online sync. The note is a two-step guide:
+ * 1. an account sign-in (Google, or an email and password), shown done when [SyncAction.signedIn];
+ * 2. Online sync turned on, with the Settings link ([onOpenSyncSettings]) and Enable sync ([sync]).
+ * Without [sync] (onboarding) it is text only. Once sync is on it collapses to a confirmation.
+ * Icons and step badges are top-aligned with the first line of their text.
  */
 @Composable
-private fun SyncNote(colors: OnboardingColors, sync: SyncAction?, onOpenSyncSettings: (() -> Unit)?) {
+private fun SyncNote(
+    colors: OnboardingColors,
+    @StringRes title: Int,
+    sync: SyncAction?,
+    onOpenSyncSettings: (() -> Unit)?
+) {
     val on = sync?.enabled == true
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.accent.copy(alpha = 0.10f))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.accent.copy(alpha = 0.08f))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CompositionLocalProvider(LocalContentColor provides colors.accent) {
-                AppIcon(if (on) AppGlyph.Check else AppGlyph.Refresh, modifier = Modifier.size(20.dp), description = null)
-            }
+        NoteLine(colors, glyph = if (on) AppGlyph.Check else AppGlyph.Refresh) {
             Text(
-                text = stringResource(
-                    when {
-                        on -> R.string.onboarding_sync_on
-                        sync != null -> R.string.onboarding_sync_needed
-                        else -> R.string.onboarding_sync_required
-                    }
-                ),
+                text = stringResource(if (on) R.string.sync_note_on_title else title),
                 color = colors.title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Bold
             )
-        }
-        // The Settings link sits right under the note text (aligned with it), above Enable sync.
-        if (!on && onOpenSyncSettings != null) {
             Text(
-                text = stringResource(R.string.onboarding_sync_link),
-                color = colors.accent,
+                text = stringResource(if (on) R.string.sync_note_on_body else R.string.sync_note_body),
+                color = colors.body,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier
-                    .padding(start = 32.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable(role = Role.Button, onClick = onOpenSyncSettings)
-                    .padding(vertical = 6.dp)
+                lineHeight = 20.sp
             )
         }
-        if (sync != null && !on) {
+        if (on) return@Column
+
+        SyncStep(colors, number = 1, done = sync?.signedIn == true) {
+            StepText(
+                stringResource(if (sync?.signedIn == true) R.string.sync_note_step_account_done else R.string.sync_note_step_account),
+                colors
+            )
+        }
+        SyncStep(colors, number = 2, done = false) {
+            StepText(stringResource(R.string.sync_note_step_enable), colors)
+            if (onOpenSyncSettings != null) {
+                Row(
+                    Modifier
+                        .padding(top = 2.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(role = Role.Button, onClick = onOpenSyncSettings)
+                        .padding(vertical = 6.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_sync_link),
+                        color = colors.accent,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline
+                    )
+                    CompositionLocalProvider(LocalContentColor provides colors.accent) {
+                        AppIcon(AppGlyph.Next, modifier = Modifier.size(16.dp), description = null)
+                    }
+                }
+            }
+        }
+        if (sync != null) {
             Button(
                 onClick = sync.onEnable,
                 enabled = !sync.inProgress,
@@ -479,6 +512,51 @@ private fun SyncNote(colors: OnboardingColors, sync: SyncAction?, onOpenSyncSett
             }
         }
     }
+}
+
+/** A 20 dp icon top-aligned with the first line (20 sp line height) of the text beside it. */
+@Composable
+private fun NoteLine(colors: OnboardingColors, glyph: AppGlyph, content: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CompositionLocalProvider(LocalContentColor provides colors.accent) {
+            AppIcon(glyph, modifier = Modifier.size(20.dp), description = null)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    }
+}
+
+/** A numbered step; the badge turns into a check once the step is [done]. */
+@Composable
+private fun SyncStep(colors: OnboardingColors, number: Int, done: Boolean, content: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            Modifier
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(if (done) colors.accent else colors.accent.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (done) {
+                CompositionLocalProvider(LocalContentColor provides colors.onAccent) {
+                    AppIcon(AppGlyph.Check, modifier = Modifier.size(14.dp), description = null)
+                }
+            } else {
+                Text(
+                    text = number.toString(),
+                    color = colors.accent,
+                    fontSize = 12.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        Column(Modifier.weight(1f)) { content() }
+    }
+}
+
+@Composable
+private fun StepText(text: String, colors: OnboardingColors) {
+    Text(text = text, color = colors.body, fontSize = 14.sp, lineHeight = 20.sp)
 }
 
 @Composable

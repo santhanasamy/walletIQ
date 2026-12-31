@@ -12,24 +12,37 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.app.walletiq.R
 import com.app.walletiq.core.designsystem.AppGlyph
+import com.app.walletiq.core.designsystem.ExpensePalette
 import com.app.walletiq.core.designsystem.PanelCard
 import com.app.walletiq.core.designsystem.SectionTitle
+import com.app.walletiq.core.designsystem.WalletIQTheme
+import com.app.walletiq.core.sync.SyncStatus
 import com.app.walletiq.core.ui.components.SettingsRow
 import com.app.walletiq.core.ui.components.SettingsRowGroup
 import com.app.walletiq.core.ui.components.SettingsSwitchRow
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.app.walletiq.core.ui.asString
+import com.app.walletiq.feature.accountlink.LocalLinkedAccount
+import com.app.walletiq.feature.accountlink.accountSyncLine
+import com.app.walletiq.feature.accountlink.rememberMinuteNow
+import com.app.walletiq.feature.authentication.GoogleProfile
+import com.app.walletiq.feature.authentication.LocalProfile
+import com.app.walletiq.feature.authentication.LocalSignOut
 import kotlinx.coroutines.delay
+
+internal const val ACCOUNT_SYNC_LINE_TAG = "account_sync_line"
+internal const val SYNC_ERROR_TEXT_TAG = "sync_error_text"
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -84,7 +97,45 @@ internal fun DataManagementSection(
                 )
             }
 
-            if (syncStatus.enabled) {
+            val profile = LocalProfile.current
+            val signOut = LocalSignOut.current
+            val signedOut = profile == null
+
+            // Which account the Personal ledger syncs to, and how (S2). Hidden while not bound.
+            val now = rememberMinuteNow()
+            accountSyncLine(syncStatus, LocalLinkedAccount.current, signedIn = !signedOut, now = now)?.let { line ->
+                Text(
+                    text = line.asString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        signedOut || !syncStatus.enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                        syncStatus.state == com.app.walletiq.core.sync.SyncStatus.State.ERROR -> MaterialTheme.colorScheme.error
+                        // Rejected changes need a look, but sync still works: not an error colour.
+                        syncStatus.state == com.app.walletiq.core.sync.SyncStatus.State.ATTENTION -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag(ACCOUNT_SYNC_LINE_TAG)
+                )
+            }
+
+            if (signedOut) {
+                // Signed-out state: sync is paused, offer to sign in
+                if (syncStatus.enabled) {
+                    Text(
+                        text = stringResource(R.string.settings_sync_signed_out_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("sync_signed_out_hint")
+                    )
+                }
+                SettingsRow(
+                    title = stringResource(R.string.settings_sync_sign_in),
+                    onClick = { signOut?.invoke() },
+                    glyph = AppGlyph.Person,
+                    modifier = Modifier.testTag("sync_sign_in")
+                )
+            } else if (syncStatus.enabled) {
+                // Normal signed-in sync UI
                 Text(
                     text = stringResource(R.string.ledger_sync_description),
                     style = MaterialTheme.typography.bodySmall,
@@ -92,32 +143,15 @@ internal fun DataManagementSection(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
 
-                // Status line
-                val statusText = when {
-                    syncStatus.state == com.app.walletiq.core.sync.SyncStatus.State.SYNCING -> stringResource(R.string.ledger_sync_status_syncing)
-                    syncStatus.error != null -> syncStatus.error
-                    syncStatus.dirtyCount > 0 -> stringResource(R.string.ledger_sync_status_waiting, syncStatus.dirtyCount)
-                    syncStatus.lastSyncAt != null -> {
-                        val formatter = DateTimeFormatter.ofPattern("h:mm a")
-                        val time = Instant.ofEpochMilli(syncStatus.lastSyncAt)
-                            .atZone(ZoneId.systemDefault())
-                            .format(formatter)
-                        stringResource(R.string.ledger_sync_status_synced, time)
-                    }
-                    else -> stringResource(R.string.ledger_sync_status_offline)
+                // The raw error text stays (R14); the account line above only uses UiText.
+                syncStatus.error?.let { error ->
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag(SYNC_ERROR_TEXT_TAG)
+                    )
                 }
-
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = when {
-                        syncStatus.error != null -> MaterialTheme.colorScheme.error
-                        // Rejected changes need a look, but sync still works: not an error colour.
-                        syncStatus.state == com.app.walletiq.core.sync.SyncStatus.State.ATTENTION -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
 
                 SettingsRow(
                     title = stringResource(R.string.ledger_sync_now),
@@ -175,4 +209,38 @@ internal fun DataManagementSection(
             )
         )
     }
+}
+
+@Composable
+private fun DataManagementPreview(status: SyncStatus, signedIn: Boolean) {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        CompositionLocalProvider(
+            LocalLinkedAccount provides "sa•••@gmail.com",
+            LocalProfile provides if (signedIn) GoogleProfile("Sam", "sam@gmail.com", null) else null
+        ) {
+            DataManagementSection(onBackup = {}, onRestore = {}, onExport = {}, syncStatus = status, onToggleSync = {}, onSyncNow = {})
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Data management, synced")
+@Composable
+private fun DataManagementSyncedPreview() {
+    val now = System.currentTimeMillis()
+    DataManagementPreview(
+        SyncStatus(true, SyncStatus.State.IDLE, now - 120_000, 0, null, personalLastSyncAt = now - 120_000),
+        signedIn = true
+    )
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Data management, sync off")
+@Composable
+private fun DataManagementSyncOffPreview() {
+    DataManagementPreview(SyncStatus(false, SyncStatus.State.IDLE, null, 0, null), signedIn = true)
+}
+
+@Preview(showBackground = true, widthDp = 390, name = "Data management, signed out")
+@Composable
+private fun DataManagementSignedOutPreview() {
+    DataManagementPreview(SyncStatus(true, SyncStatus.State.IDLE, null, 0, null), signedIn = false)
 }

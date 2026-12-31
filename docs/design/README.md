@@ -167,7 +167,7 @@ The per-area screens are listed in each topic doc.
 | Area | Location |
 |---|---|
 | App entry | `MainActivity.kt`, `WalletIQApplication.kt`, `TypeAliases.kt` (root package holds only these) |
-| Sign-in and Terms gates | `feature/authentication/SignInScreen.kt` (`SecureApp`), `feature/legal/*`, `core/legal/*` |
+| Sign-in and Terms gates | `feature/authentication/SignInScreen.kt` (`SecureApp`), `feature/legal/*`, `core/legal/*`, `feature/accountlink/*` |
 | Room schema v12 | `core/data/database/V12Entities.kt`, `ExpenseDatabase.kt`, `MigrationV12.kt`, `UuidUtils.kt` |
 | Ledger SQL (about 2,000 lines) | `core/data/database/LedgerStore.kt` |
 | Repository | `core/domain/repository/LedgerRepository.kt`, `core/data/repository/RoomLedgerRepository.kt` |

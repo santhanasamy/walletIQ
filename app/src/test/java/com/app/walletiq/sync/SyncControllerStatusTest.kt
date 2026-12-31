@@ -138,4 +138,58 @@ class SyncControllerStatusTest {
 
         io.mockk.coVerify(exactly = 1) { engine.syncLedger("shared-1", "alice") }
     }
+
+    @Test
+    fun `syncNow fails with Not signed in when currentUid is null`() = runTest {
+        every { authenticator.currentUid() } returns null
+
+        val result = controller.syncNow()
+
+        assertTrue(result.isFailure)
+        assertEquals("Not signed in", result.exceptionOrNull()?.message)
+        io.mockk.coVerify(exactly = 0) { engine.syncLedger(any(), any()) }
+    }
+
+    @Test
+    fun `syncNow fails with AccountMismatchException when different uid`() = runTest {
+        every { authenticator.currentUid() } returns "bob"
+        every { binding.matches("bob") } returns false
+        coEvery { engine.syncLedger(any(), any()) } returns SyncResult.Success(0, 0)
+
+        val result = controller.syncNow()
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is com.app.walletiq.core.sync.AccountMismatchException)
+        io.mockk.coVerify(exactly = 0) { engine.syncLedger(any(), any()) }
+    }
+
+    @Test
+    fun `personalLastSyncAt is the Personal ledger's time even while another ledger is active`() = runTest {
+        val db = database.openHelper.writableDatabase
+        db.execSQL(
+            "INSERT INTO ledgers (id, type, name, owner_uid, currency, created_at, updated_at, updated_by, dirty) " +
+                "VALUES ('alice', 'PERSONAL', 'Personal', 'alice', 'USD', 1000, 1000, 'alice', 0)"
+        )
+        db.execSQL("INSERT INTO sync_state (ledger_id, collection, cursor_ms, last_success_at) VALUES ('alice', 'entries', 0, 5000)")
+        db.execSQL("INSERT INTO sync_state (ledger_id, collection, cursor_ms, last_success_at) VALUES ('alice', 'budgets', 0, 7000)")
+        db.execSQL("INSERT INTO sync_state (ledger_id, collection, cursor_ms, last_success_at) VALUES ('shared-1', 'entries', 0, 9000)")
+
+        val status = controller.status.first()
+
+        assertEquals(9000L, status.lastSyncAt)          // active ledger (shared-1)
+        assertEquals(7000L, status.personalLastSyncAt)  // Personal ledger, latest collection
+    }
+
+    @Test
+    fun `personalLastSyncAt is null until the Personal ledger has synced`() = runTest {
+        val db = database.openHelper.writableDatabase
+        db.execSQL(
+            "INSERT INTO ledgers (id, type, name, owner_uid, currency, created_at, updated_at, updated_by, dirty) " +
+                "VALUES ('alice', 'PERSONAL', 'Personal', 'alice', 'USD', 1000, 1000, 'alice', 0)"
+        )
+        db.execSQL("INSERT INTO sync_state (ledger_id, collection, cursor_ms, last_success_at) VALUES ('alice', 'entries', 0, 0)")
+        db.execSQL("INSERT INTO sync_state (ledger_id, collection, cursor_ms, last_success_at) VALUES ('shared-1', 'entries', 0, 9000)")
+
+        assertNull(controller.status.first().personalLastSyncAt)
+    }
 }

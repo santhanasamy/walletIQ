@@ -105,6 +105,9 @@ import com.app.walletiq.feature.legal.TermsAcceptanceScreen
 import com.app.walletiq.feature.legal.TermsViewModel
 import com.app.walletiq.feature.onboarding.OnboardingScreen
 import com.app.walletiq.feature.onboarding.OnboardingViewModel
+import com.app.walletiq.feature.accountlink.AccountLinkNoticeScreen
+import com.app.walletiq.feature.accountlink.AccountNoticeViewModel
+import com.app.walletiq.feature.accountlink.LocalLinkedAccount
 import com.app.walletiq.feature.main.LedgerViewModel
 import com.app.walletiq.feature.main.MainRoute
 import com.app.walletiq.feature.transactioneditor.*
@@ -148,6 +151,11 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
   if (uri == null) lock.rescueCancelled() else lock.saveRescue(uri.toString())
  }
  if (state.unlocked) {
+  // Account-link notice state. Re-read on every unlock, while Terms or onboarding may still be up:
+  // a rebind, switch or sign-out changes the bound account and the session.
+  val notice: AccountNoticeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+  remember { notice.refresh() }
+  val noticeState by notice.state.collectAsStateWithLifecycle()
   // One-time legal acceptance. It sits after unlock and never changes the SignInViewModel state.
   val terms: TermsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
   // Re-read on every unlock: an erase or account switch clears the accepted version.
@@ -184,16 +192,37 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
    })
    return
   }
+  val account = noticeState.label?.asString()
+  // One-time account-link notice after onboarding (once per bound account, toggle ACCOUNT_LINK_NOTICE).
+  if (noticeState.linkNoticeDue && account != null) {
+   val settingsVm: com.app.walletiq.feature.settings.SettingsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+   AccountLinkNoticeScreen(
+    account = account,
+    kind = noticeState.kind,
+    syncEnabled = noticeState.syncEnabled,
+    signedIn = noticeState.signedIn,
+    onGotIt = notice::acknowledgeLinkNotice,
+    // Same enable path as Settings (merge question, errors); MainRoute shows its outcome.
+    onTurnOnSync = {
+     settingsVm.toggleSync(true)
+     notice.acknowledgeLinkNotice()
+    }
+   )
+   return
+  }
   val profile = remember(state.unlocked) { lock.profile() }
   CompositionLocalProvider(
    LocalSignOut provides lock::signOut,
    LocalProfile provides profile,
-   LocalSwitchAccount provides lock::beginSwitch
+   LocalSwitchAccount provides lock::beginSwitch,
+   LocalLinkedAccount provides account
   ) {
    MainRoute(ledger, editor, prefs, suggestion, onSuggestionUsed)
   }
   return
  }
+ // Locked: the next unlock always lands on Home, not the tab or Settings page open at sign-out.
+ LaunchedEffect(Unit) { ledger.navigate(0) }
  val switch = state.switch
  if (state.mode == SignInMode.SwitchAccount && switch != null) {
   SwitchAccountScreen(

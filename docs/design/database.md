@@ -318,6 +318,7 @@ stateDiagram-v2
 | `appearance` | SharedPreferences | `dark`, `follow_system`, `palette` | `SettingsRepository` | No (device setting) |
 | `finance_preferences` | SharedPreferences | `currency`, `greeting_name`, `default_category`, `budget_threshold`, `biometrics` (default true), `category_order`, category colours | `SettingsRepository` | Yes, `resetFinance()` |
 | `app_lock` | SharedPreferences | PIN: `hash`, `salt` (`PinStore`, PBKDF2). Binding: `google_uid_salt`, `google_uid_hash`, `email_hash`, `email_hint`, `account_provider`, `uid_hash6`, `file_tag`, `passcode_tip_shown`, `switch_clearance`, `wipe_pending`. Legal: `terms_accepted_version` (`TermsAcceptanceStore`) | `PinStore`, `AccountBindingStore`, `TermsAcceptanceStore` | PIN cleared, binding and `terms_accepted_version` removed by `unbind()`, `wipe_pending` cleared last |
+| `account_notices` | SharedPreferences | `link_notice_uid6`, `first_sync_uid6`, `link_notice_kind` | `SharedPrefsAccountNoticeStore` | No (by design, keyed by `uid_hash6`) |
 | `expense_places` | SharedPreferences | saved places and geofences | `feature/reminders/PlaceReminders.kt` | Yes, `removeAll()` |
 | `active_ledger` | SharedPreferences | `active_ledger_id` (default `local-personal`) | `ActiveLedgerStore` | Reset to `local-personal` by `clearAll` |
 | `sync_prefs` | SharedPreferences | `sync_enabled` (default false) | `SyncController` | **No** (R3, [auth.md](auth.md#known-limitations)) |

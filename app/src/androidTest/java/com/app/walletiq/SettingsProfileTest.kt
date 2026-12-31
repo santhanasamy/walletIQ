@@ -82,4 +82,18 @@ class SettingsProfileTest {
         compose.onNodeWithText("INR").performClick()
         assertEquals("INR", picked)
     }
+
+    @Test fun signedOutStateShowsWhenProfileIsNull() {
+        header("Sam", profile = null)
+        compose.onNodeWithText("Sam").assertIsDisplayed()
+        compose.onNodeWithTag("profile_signed_out").assertIsDisplayed()
+        compose.onNodeWithText("Signed out · Working offline").assertIsDisplayed()
+    }
+
+    @Test fun signedOutStateDoesNotShowWhenProfileIsPresent() {
+        header("Sam", GoogleProfile("Alex Morgan", "alex@example.com", null))
+        compose.onNodeWithText("Sam").assertIsDisplayed()
+        compose.onNodeWithText("alex@example.com").assertIsDisplayed()
+        compose.onNodeWithTag("profile_signed_out").assertDoesNotExist()
+    }
 }

@@ -22,6 +22,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,8 @@ import com.app.walletiq.core.designsystem.WalletIQTheme
 import com.app.walletiq.core.designsystem.ScreenContent
 import com.app.walletiq.core.designsystem.SectionTitle
 import com.app.walletiq.core.legal.LegalDocuments
+import com.app.walletiq.feature.authentication.GoogleProfile
+import com.app.walletiq.feature.authentication.LocalProfile
 import com.app.walletiq.feature.legal.LegalDocumentScreen
 import com.app.walletiq.feature.main.Schedule
 import com.app.walletiq.feature.settings.categories.ManageCategoriesScreen
@@ -478,45 +481,47 @@ private fun SettingsContent(
 @Composable
 private fun SettingsScreenPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
-        SettingsScreen(
-            page = 0,
-            onPage = {},
-            onBack = {},
-            categories = listOf("Groceries", "Eat Out", "Transport"),
-            categoryIcons = emptyMap(),
-            iconOverrides = emptySet(),
-            rules = emptyMap(),
-            threshold = 80,
-            onThreshold = {},
-            onExport = {},
-            onSaveCategory = { _, _, _, _, callback -> callback(null) },
-            onDeleteCategory = {},
-            onChangeIcon = { _, _, callback -> callback(null) },
-            onResetIcon = {},
-            onAddRule = {},
-            onToggleRule = { _, _ -> },
-            onEditRule = {},
-            onDeleteRule = {},
-            onBackup = {},
-            onRestore = {},
-            onBudgets = {},
-            categoryEditorState = null,
-            onOpenCategoryEditor = {},
-            onCloseCategoryEditor = {},
-            onReorder = { _, _, _ -> },
-            feedback = SnackbarHostState(),
-            syncStatus = com.app.walletiq.core.sync.SyncStatus(false, com.app.walletiq.core.sync.SyncStatus.State.IDLE, null, 0, null),
-            onToggleSync = {},
-            onSyncNow = {},
-            ledgers = emptyList(),
-            currentUserUid = "",
-            onInviteMember = { _, _, _ -> },
-            onRemoveMember = { _, _ -> },
-            onLeaveLedger = {},
-            onRenameLedger = { _, _ -> },
-            onDeleteLedger = {},
-            onRescueBackup = {},
-            activeLedgerName = "Personal"
-        )
+        CompositionLocalProvider(LocalProfile provides GoogleProfile("Sam", "sam@example.com", null)) {
+            SettingsScreen(
+                page = 0,
+                onPage = {},
+                onBack = {},
+                categories = listOf("Groceries", "Eat Out", "Transport"),
+                categoryIcons = emptyMap(),
+                iconOverrides = emptySet(),
+                rules = emptyMap(),
+                threshold = 80,
+                onThreshold = {},
+                onExport = {},
+                onSaveCategory = { _, _, _, _, callback -> callback(null) },
+                onDeleteCategory = {},
+                onChangeIcon = { _, _, callback -> callback(null) },
+                onResetIcon = {},
+                onAddRule = {},
+                onToggleRule = { _, _ -> },
+                onEditRule = {},
+                onDeleteRule = {},
+                onBackup = {},
+                onRestore = {},
+                onBudgets = {},
+                categoryEditorState = null,
+                onOpenCategoryEditor = {},
+                onCloseCategoryEditor = {},
+                onReorder = { _, _, _ -> },
+                feedback = SnackbarHostState(),
+                syncStatus = com.app.walletiq.core.sync.SyncStatus(false, com.app.walletiq.core.sync.SyncStatus.State.IDLE, null, 0, null),
+                onToggleSync = {},
+                onSyncNow = {},
+                ledgers = emptyList(),
+                currentUserUid = "",
+                onInviteMember = { _, _, _ -> },
+                onRemoveMember = { _, _ -> },
+                onLeaveLedger = {},
+                onRenameLedger = { _, _ -> },
+                onDeleteLedger = {},
+                onRescueBackup = {},
+                activeLedgerName = "Personal"
+            )
+        }
     }
 }

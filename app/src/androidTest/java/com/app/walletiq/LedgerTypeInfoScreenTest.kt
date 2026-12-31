@@ -19,9 +19,14 @@ class LedgerTypeInfoScreenTest {
     private var closed = 0
     private var enableSyncClicks = 0
     private var syncSettingsOpened = 0
-    private val syncLink = "Open Settings › Data Management › Online sync"
+    private val syncLink = "Settings › Data Management › Online sync"
 
-    private fun show(initialPage: Int, syncEnabled: Boolean = false, syncInProgress: Boolean = false) {
+    private fun show(
+        initialPage: Int,
+        syncEnabled: Boolean = false,
+        syncInProgress: Boolean = false,
+        signedIn: Boolean = false
+    ) {
         composeRule.setContent {
             WalletIQTheme(palette = ExpensePalette.Emerald) {
                 LedgerTypeInfoScreen(
@@ -30,7 +35,8 @@ class LedgerTypeInfoScreenTest {
                     onEnableSync = { enableSyncClicks++ },
                     initialPage = initialPage,
                     syncInProgress = syncInProgress,
-                    onOpenSyncSettings = { syncSettingsOpened++ }
+                    onOpenSyncSettings = { syncSettingsOpened++ },
+                    signedIn = signedIn
                 )
             }
         }
@@ -62,7 +68,9 @@ class LedgerTypeInfoScreenTest {
     @Test
     fun sharedPageLinksToSyncSettingsAndSaysSignInIsNeeded() {
         show(initialPage = 1)
-        composeRule.onNodeWithText("sign in with Google or an email and password", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Shared ledgers need online sync").assertIsDisplayed()
+        composeRule.onNodeWithText("Sign in with Google, or sign up with an email and password.").assertIsDisplayed()
+        composeRule.onNodeWithText("Turn on Online sync in Settings.").assertIsDisplayed()
         composeRule.onNodeWithText(syncLink).performClick()
         assertEquals(1, syncSettingsOpened)
     }
@@ -84,7 +92,20 @@ class LedgerTypeInfoScreenTest {
     fun syncOnShowsConfirmationInsteadOfButton() {
         show(initialPage = 2, syncEnabled = true)
         composeRule.onNodeWithText("Enable sync").assertDoesNotExist()
-        composeRule.onNodeWithText("Sync is on. You're ready to use this.").assertIsDisplayed()
+        composeRule.onNodeWithText("Online sync is on").assertIsDisplayed()
+    }
+
+    @Test
+    fun tripPageHasItsOwnTitle() {
+        show(initialPage = 2)
+        composeRule.onNodeWithText("Trips need online sync").assertIsDisplayed()
+    }
+
+    @Test
+    fun signedInMarksTheAccountStepDone() {
+        show(initialPage = 1, signedIn = true)
+        composeRule.onNodeWithText("You're signed in with an account.").assertIsDisplayed()
+        composeRule.onNodeWithText("Sign in with Google, or sign up with an email and password.").assertDoesNotExist()
     }
 
     @Test

@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,7 +87,10 @@ internal fun LedgerDetailsScreen(
     onInvite: (email: String, name: String) -> Unit,
     onRemoveMember: (memberId: String) -> Unit,
     onDelete: () -> Unit,
-    onLeave: () -> Unit
+    onLeave: () -> Unit,
+    // Personal only: the bound account's label (masked email) and its sync state; null hides the row.
+    linkedAccount: String? = null,
+    linkedAccountSync: String? = null
 ) {
     val isOwner = isLedgerOwner(ledger, currentUserUid)
     val isShared = ledger.type == LedgerType.SHARED
@@ -126,6 +130,8 @@ internal fun LedgerDetailsScreen(
                 ScreenContent(padding, bottomSpacing = 32.dp) {
                     LedgerDetailsCard(
                         ledger = ledger,
+                        linkedAccount = linkedAccount,
+                        linkedAccountSync = linkedAccountSync,
                         editing = editing && isOwner,
                         onCancelEdit = { editing = false },
                         // Edit mode (and the typed values) stays open until the save succeeds.
@@ -185,6 +191,8 @@ private fun ownerName(ledger: LedgerInfo): String? {
 @Composable
 private fun LedgerDetailsCard(
     ledger: LedgerInfo,
+    linkedAccount: String?,
+    linkedAccountSync: String?,
     editing: Boolean,
     onCancelEdit: () -> Unit,
     onSave: (name: String, emoji: String) -> Unit
@@ -239,6 +247,9 @@ private fun LedgerDetailsCard(
             stringResource(if (ledger.type == LedgerType.PERSONAL) R.string.ledger_details_type_personal else R.string.ledger_details_type_shared)
         )
         ownerName(ledger)?.let { DetailLine(stringResource(R.string.ledger_details_owner_label), it) }
+        if (ledger.type == LedgerType.PERSONAL && linkedAccount != null) {
+            LinkedAccountLine(linkedAccount, linkedAccountSync)
+        }
         if (ledger.type == LedgerType.PERSONAL) {
             Text(
                 stringResource(R.string.ledger_personal_note),
@@ -310,6 +321,25 @@ private fun LedgerManageCard(isOwner: Boolean, onConfirm: (LedgerConfirm) -> Uni
         }
     }
 }
+
+/** "Linked account" with the masked email, and the Online sync state below it (S3). */
+@Composable
+private fun LinkedAccountLine(account: String, sync: String?) {
+    Column(Modifier.fillMaxWidth().testTag(LEDGER_DETAILS_ACCOUNT_TAG)) {
+        DetailLine(stringResource(R.string.ledger_details_account), account)
+        if (sync != null) {
+            Text(
+                sync,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+internal const val LEDGER_DETAILS_ACCOUNT_TAG = "ledger_details_account"
 
 @Composable
 private fun DetailLine(label: String, value: String) {
@@ -387,7 +417,35 @@ private fun LedgerDetailsPersonalPreview() {
     WalletIQTheme(palette = ExpensePalette.Emerald) {
         LedgerDetailsScreen(
             LedgerInfo("p", LedgerType.PERSONAL, "Personal", "👤", "", "u", emptyList()),
-            "u", remember { SnackbarHostState() }, {}, { _, _, _ -> }, { _, _ -> }, {}, {}, {}
+            "u", remember { SnackbarHostState() }, {}, { _, _, _ -> }, { _, _ -> }, {}, {}, {},
+            linkedAccount = "sa•••@gmail.com",
+            linkedAccountSync = "Synced 2 minutes ago"
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Ledger details, personal, sync off")
+@Composable
+private fun LedgerDetailsPersonalSyncOffPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        LedgerDetailsScreen(
+            LedgerInfo("p", LedgerType.PERSONAL, "Personal", "👤", "", "u", emptyList()),
+            "u", remember { SnackbarHostState() }, {}, { _, _, _ -> }, { _, _ -> }, {}, {}, {},
+            linkedAccount = "sa•••@gmail.com",
+            linkedAccountSync = "Online sync is off"
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Ledger details, personal, signed out")
+@Composable
+private fun LedgerDetailsPersonalSignedOutPreview() {
+    WalletIQTheme(palette = ExpensePalette.Emerald) {
+        LedgerDetailsScreen(
+            LedgerInfo("p", LedgerType.PERSONAL, "Personal", "👤", "", "u", emptyList()),
+            "u", remember { SnackbarHostState() }, {}, { _, _, _ -> }, { _, _ -> }, {}, {}, {},
+            linkedAccount = "your Google account",
+            linkedAccountSync = "Sign in to sync"
         )
     }
 }

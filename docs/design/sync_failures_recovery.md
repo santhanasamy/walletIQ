@@ -117,13 +117,13 @@ Read it left to right. Column 5 branches: the answer is either "still a member" 
 
 | State | Meaning | What the user sees |
 |---|---|---|
-| `SYNCING` | A cycle is running. | Status line "Syncing…"; **Sync now** is disabled. |
-| `IDLE` | Sync is on and nothing failed. | "Synced 4:05 PM" (`ledger_sync_status_synced`), or "%1$d changes waiting" while the active ledger still has dirty rows. |
-| `ATTENTION` | Sync works, but the cloud refused some rows (the quarantine is not empty, on any ledger). | The same status text as IDLE, in the theme's accent colour (tertiary), **not** in red. Below it, a row "%1$d change couldn't sync" / "%1$d changes couldn't sync" (`sync_issues_count`) that opens the **Couldn't sync** page. |
-| `OFFLINE` | The network was unavailable. | Status line "Network unavailable" in red. |
-| `ERROR` | The last cycle failed for another reason. | The error text in red, for example "Sign in again to sync", "You were removed from a ledger", or an English error message (see the table below). |
+| `SYNCING` | A cycle is running. | Account line "Syncing to %1$s…" (masked email); **Sync now** is disabled. |
+| `IDLE` | Sync is on and nothing failed. | Account line "Synced to %1$s · 2 minutes ago" (masked email, relative time), or "N changes waiting to sync to %1$s" (plurals) while the active ledger still has dirty rows. |
+| `ATTENTION` | Sync works, but the cloud refused some rows (the quarantine is not empty, on any ledger). | The account line uses the Personal ledger's time (see IDLE), shown in the theme's tertiary colour, **not** in red. Below it, a row "%1$d change couldn't sync" / "%1$d changes couldn't sync" (`sync_issues_count`) that opens the **Couldn't sync** page. |
+| `OFFLINE` | The network was unavailable. | Account line "Offline · syncs to %1$s when online" (masked email) in red. |
+| `ERROR` | The last cycle failed for another reason. | Account line "Couldn't sync to %1$s" (masked email) in red. Below it, a separate line (`sync_error_text`) with the raw error text, for example "Sign in again to sync", "You were removed from a ledger", or an English error message (see the table below). |
 
-- **The status line picks one text,** in this order: "Syncing…", then the error text, then "%1$d changes waiting", then "Synced %1$s", then "Offline" (`ledger_sync_status_offline`, shown only when there is no error, nothing waiting and no last sync time).
+- **The account line** shows under the Online sync switch in Settings → Data Management (see [auth.md § "Which account is my Personal ledger linked to?"](auth.md#which-account-is-my-personal-ledger-linked-to) for the full S2 table). First match wins: signed out, sync off, SYNCING, OFFLINE, ERROR, dirty > 0, synced, never synced.
 - **ATTENTION is live.** It follows the quarantine table, so it appears as soon as a row is parked and goes back to IDLE as soon as the list is emptied by Retry or Discard, without waiting for a sync.
 - **The "couldn't sync" row stays visible even when sync is turned off,** as long as rows are parked.
 - **Snackbars:** a manual **Sync now** that fails shows "Sync failed. Try again later." A Retry or Discard whose **local step** fails (a database error) shows "Couldn't finish. Try again." The sync that follows a Retry or Discard reports through the status line only, so a successful **Discard all** on a ledger you were removed from shows "You were removed from a ledger", not a failure.

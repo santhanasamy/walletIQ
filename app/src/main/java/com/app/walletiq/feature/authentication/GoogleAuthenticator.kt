@@ -3,6 +3,7 @@ package com.app.walletiq.feature.authentication
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -24,8 +25,12 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import javax.inject.Inject
@@ -110,6 +115,8 @@ internal interface GoogleAuthenticator {
 internal class FirebaseGoogleAuthenticator @Inject constructor(
     @ApplicationContext private val context: Context
 ) : GoogleAuthenticator {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val webClientId: String? by lazy {
         @Suppress("DiscouragedApi")
@@ -225,6 +232,15 @@ internal class FirebaseGoogleAuthenticator @Inject constructor(
     override fun signOut() {
         if (firebaseReady) {
             auth.signOut()
+            // Clear Credential Manager state so the next Google sign-in shows the account picker
+            appScope.launch {
+                try {
+                    val credentialManager = CredentialManager.create(context)
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to clear credential state: ${e.message}")
+                }
+            }
         }
     }
 

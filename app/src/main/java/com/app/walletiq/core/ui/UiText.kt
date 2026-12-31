@@ -1,8 +1,10 @@
 ﻿package com.app.walletiq.core.ui
 
 import android.content.Context
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -22,6 +24,15 @@ sealed interface UiText {
      * A raw string value (for dynamic content like system errors).
      */
     data class Raw(val text: String) : UiText
+
+    /**
+     * A plurals resource: [count] picks the quantity, [args] are the format arguments.
+     */
+    data class Plural(
+        @PluralsRes val id: Int,
+        val count: Int,
+        val args: List<Any> = emptyList()
+    ) : UiText
 }
 
 /**
@@ -35,6 +46,7 @@ fun UiText.asString(): String = when (this) {
         stringResource(id, *args.toTypedArray())
     }
     is UiText.Raw -> text
+    is UiText.Plural -> pluralStringResource(id, count, *args.toTypedArray())
 }
 
 /**
@@ -47,4 +59,5 @@ fun UiText.asString(context: Context): String = when (this) {
         context.getString(id, *args.toTypedArray())
     }
     is UiText.Raw -> text
+    is UiText.Plural -> context.resources.getQuantityString(id, count, *args.toTypedArray())
 }

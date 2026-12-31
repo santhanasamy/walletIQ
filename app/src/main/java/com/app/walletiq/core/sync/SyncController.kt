@@ -107,9 +107,26 @@ internal class SyncController @Inject constructor(
             lastSyncAt = lastSyncAt,
             dirtyCount = dirtyCount,
             error = error,
-            quarantinedCount = quarantinedCount
+            quarantinedCount = quarantinedCount,
+            personalLastSyncAt = readPersonalLastSuccessAt()
         )
     }.flowOn(Dispatchers.IO)
+
+    /** The Personal ledger's last successful sync, found by type: its id is not known in a passcode session. */
+    private fun readPersonalLastSuccessAt(): Long? {
+        val db = database.openHelper.readableDatabase
+        return db.query(
+            "SELECT MAX(s.last_success_at) FROM sync_state s JOIN ledgers l ON l.id = s.ledger_id " +
+                "WHERE l.type = 'PERSONAL' AND l.deleted = 0",
+            emptyArray()
+        ).use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                cursor.getLong(0).takeIf { it > 0 }
+            } else {
+                null
+            }
+        }
+    }
 
     private fun readLastSuccessAt(ledgerId: String): Long? {
         val db = database.openHelper.readableDatabase
@@ -272,6 +289,11 @@ internal class SyncController @Inject constructor(
         syncMutex.withLock {
             if (!isEnabled) {
                 return@withContext Result.failure(Exception("Sync is disabled"))
+            }
+
+            // Check that user is signed in
+            if (authenticator.currentUid() == null) {
+                return@withContext Result.failure(Exception("Not signed in"))
             }
 
             // The local data belongs to the bound account. While a different account is signed in

@@ -34,6 +34,7 @@ class SignInViewModelTest {
     private lateinit var ledgerOwnership: com.app.walletiq.core.data.LedgerOwnership
     private lateinit var errorReporter: com.app.walletiq.core.domain.account.ErrorReporter
     private lateinit var vm: SignInViewModel
+    private val notices = mockk<com.app.walletiq.core.data.account.AccountNoticeStore>(relaxed = true)
 
     @Before
     fun setUp() {
@@ -56,7 +57,7 @@ class SignInViewModelTest {
     }
 
     private fun newVm(auth: GoogleAuthenticator = authenticator) =
-        SignInViewModel(pins, google, auth, gate, eraser, backups, ledgerOwnership, errorReporter, dispatcher)
+        SignInViewModel(pins, google, auth, gate, eraser, backups, ledgerOwnership, errorReporter, dispatcher, notices)
 
     @After
     fun tearDown() {
@@ -1134,6 +1135,45 @@ class SignInViewModelTest {
         vm.acknowledgeRebind()
         advanceUntilIdle() // unlock waits for the ledger re-key to finish
         assertTrue(vm.state.value.unlocked)
+    }
+
+    @Test
+    fun rebindWritesRebindNoticeKindBeforeRebound() = runTest {
+        createVm(pinConfigured = true, googleLinked = true)
+        every { google.matchesEmail("sam@example.com") } returns true
+        val order = mutableListOf<String>()
+        every { notices.setLinkNoticeKind(any()) } answers { order += "kind:${firstArg<com.app.walletiq.core.data.account.LinkNoticeKind>().key}" }
+        every { google.rebind(any(), any(), any()) } answers { order += "rebind" }
+        authenticator.next = GoogleSignInResult.Success("u9", "Sam", "sam@example.com", true)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        assertEquals(SignInMode.Rebound, vm.state.value.mode)
+        assertEquals(listOf("kind:rebind", "rebind"), order)
+    }
+
+    @Test
+    fun linkConfirmWritesBindNoticeKind() = runTest {
+        createVm(pinConfigured = true, googleLinked = false)
+        vm.signInWithGoogle(activity)
+        advanceUntilIdle()
+        vm.enter("1234")
+        advanceUntilIdle()
+        verify(exactly = 1) { notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Bind) }
+        verify(exactly = 0) { notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Rebind) }
+        assertTrue(vm.state.value.unlocked)
+    }
+
+    @Test
+    fun switchEraseWritesBindNoticeKind() = runTest {
+        coEvery { backups.saveVerified(any(), any()) } returns RescueOutcome.Verified(BackupCounts(3, 0, 0, 0))
+        switchToOtherAccount()
+        vm.saveRescue("content://r")
+        advanceUntilIdle()
+        every { pins.configured() } returns false
+        vm.setSwitchConfirm("ERASE")
+        vm.confirmErase()
+        advanceUntilIdle()
+        verify(exactly = 1) { notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Bind) }
     }
 
     @Test

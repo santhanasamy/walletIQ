@@ -58,9 +58,15 @@ flowchart LR
         direction TB
         G1["`**Terms gate**
         accepted version below current`"]
-        G2["`**MainRoute**
+        G2["`**Onboarding**
+        one-time intro screens`"]
+        G3["`**Account-link notice**
+        S1, once per bound account`"]
+        G4["`**MainRoute**
         the app shell`"]
         G1 --> G2
+        G2 --> G3
+        G3 --> G4
     end
     LAUNCH --> SIGNIN
     SIGNIN --> SWITCH
@@ -72,7 +78,7 @@ flowchart LR
     class L1,L2 inp
     class S1,S2,S3 calc
     class W1,W2,W3 sec
-    class G1,G2 out
+    class G1,G2,G3,G4 out
     style LAUNCH stroke:#1565c0
     style SIGNIN stroke:#616161
     style SWITCH stroke:#ad1457
@@ -107,12 +113,14 @@ A sign-in that unlocks the same account (Unlock, Bind, Rebind) goes straight to 
 | `SwitchAccountScreen`, `SwitchState`, `SwitchOrigin` | `feature/authentication/SwitchAccountScreen.kt` |
 | `GoogleAuthenticator`, `FirebaseGoogleAuthenticator` | `feature/authentication/GoogleAuthenticator.kt` |
 | `AccountBindingStore` | `core/data/AccountBindingStore.kt` |
+| `AccountNoticeStore`, `SharedPrefsAccountNoticeStore` | `core/data/account/AccountNoticeStore.kt` |
 | `PinStore` | `core/data/SettingsRepository.kt` |
 | `AccountDataEraser` | `core/data/account/AccountDataEraser.kt` |
 | `BackupDataSafetyGate`, `SyncDataSafetyGate` | `core/data/account/` |
 | `TermsAcceptanceStore` | `core/legal/TermsAcceptanceStore.kt` |
 | `LegalDocuments`, `needsTermsAcceptance` | `core/legal/LegalDocuments.kt` |
 | `TermsViewModel`, `TermsAcceptanceScreen`, `LegalDocumentScreen` | `feature/legal/` |
+| `AccountNoticeViewModel`, `AccountLinkNoticeScreen`, `FirstSyncDialog` | `feature/accountlink/` |
 | Switch account entry from Settings | `feature/settings/sections/SecuritySection.kt` |
 
 ### Binding: one device, one account
@@ -184,7 +192,253 @@ stateDiagram-v2
 - **Availability:** only when the device is bound and a PIN is configured. Setting up a PIN requires a successful account sign-in first.
 - **Never remembered.** WalletIQ itself never stores the Firebase session; Firebase keeps its own. That remembered Firebase session is the only thing that can unlock at launch, and only when its uid matches the bound uid (`checkRememberedSession`). A Firebase user that doesn't match is signed out. Otherwise the user sees the sign-in screen, and passcode/fingerprint is offered.
 - **Create account** is never blocked. A new account on a bound device goes to SwitchAccount.
-- **Sign out** (Settings, through `LocalSignOut`) only locks the app. The binding and the data stay.
+- **Sign out** (Settings, through `LocalSignOut`) only locks the app. The binding and the data stay. While the app is locked, `SecureApp` resets navigation (`LedgerViewModel.navigate(0)`), so the next unlock always opens Home. What a passcode unlock after sign-out can and can't do is in [Sign out and the offline session](#sign-out-and-the-offline-session).
+
+### Sign out and the offline session
+
+**Two separate things.** WalletIQ keeps two kinds of "signed in" apart:
+
+| | **Local unlock** | **Online session** |
+|---|---|---|
+| What it is | The app is open on this device's data (`SignInState.unlocked`) | A Firebase user exists (`GoogleAuthenticator.currentUid() != null`) |
+| Opened by | Passcode, fingerprint, a remembered Firebase session, or an account sign-in | An account sign-in (Google or email), or a remembered Firebase session at launch |
+| Needed for | Reading and changing local data | Sync, invites, creating shared ledgers and trips, and the other online collaboration actions |
+
+A passcode or fingerprint unlock never creates an online session: `checkPin` calls `unlock()` directly and never touches Firebase. So after a sign-out, a passcode unlock opens an **offline session**: the data is all there, but nothing can reach the cloud until the user signs in with an account again. Without a PIN (the passcode tip was skipped) there is no offline session; the user must sign in with the account.
+
+**What Sign out clears** (`SignInViewModel.signOut()` → `GoogleAuthenticator.signOut()`):
+
+- the Firebase session (`FirebaseAuth.signOut()`);
+- Credential Manager's saved account choice (`clearCredentialState`, fire-and-forget on an IO scope; a failure is only logged), so the next Google sign-in shows the account picker instead of signing straight back in;
+- in-flight sign-in, switch and passcode jobs;
+- the realtime listeners: `RealtimeSyncCoordinator` sees `authStateFlow()` emit null and stops (it is active only while a user is signed in).
+
+**What Sign out keeps:** the binding (`app_lock`), the PIN, all local data (Room, preferences, places), `sync_enabled`, the active ledger (`active_ledger` file) and the Terms acceptance. Navigation resets to Home while the app is locked.
+
+**What works in the offline session** (passcode unlock after a sign-out, or any unlock while no Firebase user exists):
+
+| Feature | Behaviour while signed out |
+|---|---|
+| Add, edit, delete transactions; budgets, categories, recurring rules | Work. Rows are written locally with `dirty = 1` and wait for the next sync. `updated_by` is stored empty (`LedgerStore.currentUid()` falls back to `""`). |
+| Home, Transactions, Calendar, Reports, Budget | Work (local reads). |
+| Backup, Restore, Export CSV | Work. They are local; the backup's `meta.account` and file name come from the binding, not from Firebase. |
+| Settings → Online sync | The switch still shows its saved state. While sync is on, the hint "Sync is paused while you're signed out. Your changes stay on this device and sync when you sign in again." shows. Signed out, the **Sync now** row and status line are hidden and a **Sign in to sync** row is shown instead (with sync on or off). Turning sync on fails "Not signed in" → "Sign in with your account to turn on online sync." |
+| Sync now | `SyncController.syncNow()` fails `"Not signed in"` before the account-match check, and Settings maps it to "You're signed out. Sign in to sync." (`ledger_sync_error_signed_out_now`). With the row hidden, this shows only when the session is lost after the Settings profile was read. |
+| Background sync (`SyncWorker`) | Each run fails "Not signed in" and is retried with backoff (falls in the "anything else" row, [sync.md](sync.md) R5). Nothing is pushed or pulled. |
+| Realtime sync | Off: the coordinator needs a signed-in user. |
+| Profile header | Shows "Signed out · Working offline" instead of the email (`LocalProfile` is null). |
+| Shared ledgers and trips | Viewable and editable locally; edits sync later. The viewer guard (`isActiveLedgerReadOnly`) is off while no uid exists, so a viewer can edit locally; the server rejects those rows on the next sync and they are quarantined ([sync_failures_recovery.md](sync_failures_recovery.md)). |
+| Invites (Home banner, accept, decline, send) | Not available. `CollaborationViewModel` shows no pending invites without a uid, and `FirestoreCollaborationService` returns "Not signed in" for invite, decline and the other online actions. |
+| Create a shared ledger or trip | Fails "Not signed in" (`createLedger`). How the dialog shows it: not verified. With sync off the create actions are disabled anyway. |
+| Connected accounts (Settings page 5): rename, edit, archive, remove member, leave, delete | Fail "Not signed in" (each `FirestoreCollaborationService` call checks the uid first). |
+| Reset Data: soft reset, Empty Personal | Work (local writes). Signed out, only Personal is listed for soft reset (`ResetPlanner.softTargets`). |
+| Reset Data: Delete and Leave | Do not work. Signed out, ownership can't be matched, so shared ledgers and trips are listed as **Leave**; Leave needs a signed-in user and ends as a generic failure (offline ends as "Try again when online"). |
+| Switch account | Starts. With sync on, the safety step's `syncNow` fails "Not signed in", so the gate asks for a rescue backup (`BackupRequired(AccountUnavailable)`); with sync off it uses the backup gate as usual. |
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
+stateDiagram-v2
+    [*] --> UnlockedOnline: remembered session matches bound uid
+    UnlockedOnline --> Locked: Sign out
+    Locked --> UnlockedOffline: passcode or fingerprint
+    UnlockedOffline --> Locked: Sign in to sync, or Sign out
+    Locked --> UnlockedOnline: sign in with the bound account
+    Locked --> SwitchAccount: sign in with a different account
+    UnlockedOnline: Unlocked, online
+    UnlockedOffline: Unlocked, offline
+    Locked: Locked, sign-in screen
+    SwitchAccount: Switch account
+```
+
+**How to get back online.** Settings → Data Management → **Sign in to sync** (or Settings → Sign out; both call `LocalSignOut`, which locks the app) → sign in with the **bound** account (Google or email) → `decideAccount` returns Unlock → `postUnlock` → unlocked online. The realtime coordinator starts again (it requests one sync at once while the app is in the foreground), and the waiting dirty rows are pushed.
+
+#### Is my Personal ledger still tied to my account?
+
+Yes. Signing out doesn't change who the Personal ledger belongs to.
+
+- **The binding ties the device to one account.** `AccountBindingStore` (`app_lock`) keeps a salted hash of the uid, a salted hash of the lowercased email, the provider, `email_hint`, `uid_hash6` and `file_tag`. It survives sign-out.
+- **The Personal ledger id becomes the Firebase uid.** Before the first account sign-in (a fresh install, or right after a wipe) the row is `local-personal`. `LedgerOwnership.adopt(uid)` re-keys it to the uid at the first account sign-in (`SignInViewModel.postUnlock`) and when sync is turned on (`SyncController.enable`). It also sets `owner_uid` to the uid. A passcode or fingerprint unlock never adopts. The app can't be unlocked before a first account sign-in (passcode needs a binding), so in practice the id is the uid from the first sign-in on.
+- **The cloud copy belongs to that Firebase account.** It lives at `ledgers/{uid}`. The rules allow creating a PERSONAL ledger only when the document id equals `request.auth.uid` and `memberUids == [request.auth.uid]`, and keep it single-member. The email is only how the user signs in to that uid.
+- **Offline edits catch up.** Edits made in the offline session are stored with `dirty = 1` and pushed on the next sync after signing in with the **same** account.
+- **A different account never gets the data.** Signing in with a different email goes to Switch account (warn, sync or rescue backup, type `ERASE`, wipe), never to a silent merge. **Rebind** is the one exception: same verified email, new uid (account deleted and recreated) keeps the data and re-keys the ledger to the new uid.
+
+**What syncs and what stays on the device:**
+
+| Synced to the account (Firestore, per ledger) | Device only |
+|---|---|
+| The ledger row, entries (with their splits), categories, budgets, recurring rules, members, settlements (the `core/sync/tables/` adapters) | `finance_preferences`: currency, greeting name, default category, budget threshold, category colours and order, biometrics flag (`SettingsRepository`) |
+| | `appearance`: theme and palette (`SettingsRepository`) |
+| | Place reminders, `expense_places` (`PlaceReminders.kt`) |
+| | The PIN and binding (`app_lock`), `sync_prefs`, `active_ledger`, feature toggle overrides (`feature_toggles`), onboarding state |
+| | Chart preferences (DataStore) |
+
+Preferences and places travel only in JSON backups (format 10 and later, [backup_restore.md](backup_restore.md)). A second device that signs in to the same account gets the ledgers, but not the currency, greeting name or reminders.
+
+#### Moving the Personal ledger to a different account
+
+There is no "change email" or "transfer ledger" feature: the Personal ledger's cloud id is the uid, and a new email means a new Firebase account with a new uid. The supported manual flow:
+
+1. **Back up, signed in to the old account.** Make the Personal ledger active (a manual backup covers only the active ledger), then Settings → Data Management → **Save JSON backup**. The file includes preferences and places.
+2. **Switch account.** Settings → **Switch account**. With sync on, the safety step syncs; otherwise it asks for a rescue backup. Continue signs out. Sign in with the new account, read the warning and type `ERASE`. The device is wiped and bound to the new account, and `postUnlock` adopts the fresh `local-personal` to the new uid. The Terms gate shows again (`unbind()` cleared the acceptance).
+3. **Restore.** With Personal active (the wipe selects it), Settings → Data Management → **Restore JSON backup**. The dialog warns "This backup belongs to sa•••@gmail.com. Import it into your account?" (`BackupService.foreignOwner`). Import it.
+4. **Sync.** Online sync is usually still on, because the wipe keeps `sync_enabled` (R3); otherwise turn it on (the first-sync merge question can appear if the new account already has cloud data, [sync.md](sync.md)). The restored rows are dirty, so the next sync pushes them into `ledgers/{newUid}`.
+
+```mermaid
+%%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
+flowchart LR
+    subgraph OLD["1 : OLD ACCOUNT"]
+        direction TB
+        O1["`**Personal active**
+backup covers the active ledger`"]
+        O2["`**Save JSON backup**
+with preferences and places`"]
+        O1 --> O2
+    end
+    subgraph SW["2 : SWITCH ACCOUNT"]
+        direction TB
+        W1["`**Safety step**
+sync, or rescue backup`"]
+        W2["`**Sign in**
+with the new account`"]
+        W3["`**Type ERASE**
+wipe, bind new uid`"]
+        W1 --> W2
+        W2 --> W3
+    end
+    subgraph RES["3 : RESTORE"]
+        direction TB
+        R1["`**Restore JSON backup**
+Personal is active`"]
+        R2["`**Foreign-owner warning**
+This backup belongs to ...`"]
+        R3["`**Import**
+rows marked dirty`"]
+        R1 --> R2
+        R2 --> R3
+    end
+    subgraph SYNC["4 : SYNC"]
+        direction TB
+        S1["`**Online sync on**
+kept across the wipe, or turn on`"]
+        S2["`**Push**
+into ledgers/newUid`"]
+        S1 --> S2
+    end
+    OLD --> SW
+    SW --> RES
+    RES --> SYNC
+    classDef inp fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef sec fill:#fce4ec,stroke:#ad1457,color:#880e4f
+    classDef calc fill:#f5f5f5,stroke:#616161,color:#212121
+    classDef out fill:#fff3e0,stroke:#e65100,color:#bf360c
+    class O1,O2 inp
+    class W1,W2,W3 sec
+    class R1,R2,R3 calc
+    class S1,S2 out
+    style OLD stroke:#1565c0
+    style SW stroke:#ad1457
+    style RES stroke:#616161
+    style SYNC stroke:#e65100
+```
+
+**Effects and limits of the move:**
+
+- **The old cloud copy stays.** `ledgers/{oldUid}` is not deleted and not linked to the new account. To clear it, sign in to the old account (for example on another device) and run Reset Data → Empty on its Personal ledger.
+- **Shared ledgers and trips don't move.** Membership is per uid (`memberUids`), so the new account must be invited again. Their local copies are wiped in step 2.
+- **Restore replaces by id, into the active ledger** (backup_restore R7). Restore while Personal is active, or the rows land in another ledger.
+- **Restore replaces what is there.** Existing rows of the active ledger are soft-deleted (tombstones, dirty) before the backup's rows are written, so anything already in the new account's Personal ledger on this device is deleted on the next sync.
+- **Budgets, recurring rules and categories** come from the backup, together with preferences and places (format 10 and later).
+
+#### Limitations of the offline session
+
+- **Remote deletes still arrive.** Data deleted on another device, or by Reset Data, syncs down on the next sign-in. Signing out doesn't undo or block that.
+- **Background retries.** While signed out with sync on, every `SyncWorker` run fails "Not signed in" and retries with backoff ([sync.md](sync.md) R5).
+- **Google access isn't revoked.** Sign out ends the Firebase session and clears Credential Manager's saved choice; it doesn't revoke WalletIQ's access in the user's Google account.
+- **The passcode protects only local data.** It never proves identity to Firebase and can't open an online session.
+- **Shared-ledger edits made offline can conflict.** They are pushed later and resolved by last writer wins per row ([sync.md](sync.md#conflict-resolution-last-writer-wins-per-row)).
+- **Viewer edits offline.** The viewer guard needs a uid, so a viewer's offline edits are rejected on the next sync and quarantined.
+
+#### Which account is my Personal ledger linked to?
+
+The app shows this in four places (Phase 1, shipped):
+
+| # | Surface | Where | When |
+|---|---|---|---|
+| **S1** | **Account-link notice** (full-screen card, same pattern as Terms) | `SecureApp`, a gate after Onboarding and before `MainRoute` | The bound account's `uid_hash6` differs from the stored "notice acknowledged" value |
+| **S2** | **Status line under Online sync** | Settings → Data Management, replacing the old status text | Always, while the device is bound |
+| **S3** | **Linked account row** | Ledger Details page for the Personal ledger, below Owner | Always |
+| **S4** | **First-sync confirmation** (dialog) | `MainRoute` level, over any tab | Sync is on, the Personal ledger has `last_success_at > 0`, and the stored "first sync confirmed" value differs from `uid_hash6` |
+
+**S1: Account-link notice**
+
+- **Gate order:** Terms → Onboarding → S1 → MainRoute. The notice shows after a successful sign-in that unlocks the device (Bind, Unlock, Rebind or the ERASE step of Switch account) and once per binding: when the bound `uid_hash6` differs from the stored `link_notice_uid6` acknowledgement.
+- **Wording:** three title variants (`account_link_title` for bind, `account_link_title_rebind` for rebind, `account_link_title_move` for move), all with the masked email hint (e.g. `sa•••@gmail.com`). Rebind also shows `account_link_rebind_note` ("Shared ledgers and trips from the old account need a new invite.").
+- **Sync off:** shows `account_link_sync_off` ("Online sync is off, so your data is only on this phone for now.") plus a "Turn on sync" button that enables sync and acknowledges the notice. With sync on: `account_link_sync_on`, no button.
+- **No Firebase user** (passcode unlock after sign-out, or an expired session): the notice still shows (it reads only the binding), but the button is hidden and `account_sync_signed_out` shows instead.
+- **Old links without `email_hint`:** the account label falls back to the provider string resource: `account_link_fallback_google` ("your Google account") or `account_link_fallback_email` ("your email account").
+- **Existing installs:** a device that already has a binding but no `link_notice_uid6` sees S1 once after the update (Q2).
+
+**S2: Status line under Online sync**
+
+A status line "Linked to [email] · [state]" replaces the old status text. It recomposes every minute so the relative time stays current. The conditions are first-match-wins:
+
+| Condition | Text (masked email `%1$s`, relative time `%2$s`, dirty count `%1$d`) |
+|---|---|
+| Not bound | (hidden) |
+| Bound, no Firebase user | Linked to %1$s · Sign in to sync |
+| `enabled == false` | Linked to %1$s · Online sync is off |
+| `SYNCING` | Syncing to %1$s… |
+| `OFFLINE` | Offline · syncs to %1$s when online |
+| `ERROR` | Couldn't sync to %1$s |
+| `dirtyCount > 0` | %1$d changes waiting to sync to %2$s (plurals) |
+| `personalLastSyncAt != null` | Synced to %1$s · %2$s (e.g. "2 minutes ago") |
+| enabled, never synced | Linked to %1$s · Not synced yet |
+
+- **ATTENTION** (quarantined rows): keeps its own "N changes couldn't sync" row that opens the Couldn't sync page. The status line itself uses the `personalLastSyncAt` row.
+- **Raw error** (`sync_error_text`) stays in the signed-in + enabled branch.
+- **`personalLastSyncAt`** is per **Personal** ledger, not per active ledger (`SyncStatus`), so an active trip doesn't show the trip's time. See [sync.md](sync.md#classes-and-files).
+- **Limitation:** "N changes waiting" counts the **active** ledger, not the Personal ledger. With a trip active, it shows the trip's unsynced count.
+
+**S3: Linked account row in Ledger Details**
+
+The Personal Ledger Details page shows a "Linked account" row in the Details card, below Owner, with:
+
+- **Value:** the masked email (`%1$s`)
+- **Second line:** the S2 status without the email (e.g. "Synced 2 minutes ago", "Online sync is off", "Sign in to sync")
+
+The existing "can't be shared" note stays.
+
+**S4: First-sync confirmation**
+
+After the Personal ledger's first successful sync, a dialog shows once per binding: "Your Personal ledger is in the cloud · It's synced to [email]. Sign in with this account on another phone to get it back. Preferences and place reminders stay on this phone; use a JSON backup to move them."
+
+- **Trigger:** sync is on, `personalLastSyncAt > 0`, and `first_sync_uid6 != uid_hash6`. It's a level check, not an event, so a background sync still triggers the dialog the next time the app is in the foreground.
+- **Ordering:** suppressed until S1 is acknowledged (`link_notice_uid6 == uid_hash6`) and while the first-sync merge question (`mergeChoice`) is pending.
+- **Rebind or move:** `rekey` deletes the old `sync_state`, so `last_success_at` is empty until the new uid's first push. The new `uid_hash6` makes S4 due again.
+
+**Flags: `account_notices` file**
+
+A new SharedPreferences file `account_notices` (outside `app_lock`) keeps three keys:
+
+| Key | Value | Meaning |
+|---|---|---|
+| `link_notice_uid6` | `uid_hash6` of the account last shown S1 | S1 is due when `binding.uidHash6() != link_notice_uid6` |
+| `first_sync_uid6` | `uid_hash6` of the account last shown S4 | S4 is due when the condition above holds and `binding.uidHash6() != first_sync_uid6` |
+| `link_notice_kind` | `bind`, `rebind` or `move` (written before unlock by `SignInViewModel`) | Chooses the S1 wording. If it is missing, `bind` is used |
+
+- **Why a separate file:** the `app_lock` key schema and `unbind()` clear list stay as they are (walletiq-auth hard rules). A switch, rebind or move gives a new uid and a new `uid_hash6`, so the notice comes back by itself; no clear calls are needed. It works offline and in a passcode session, because `uid_hash6` is in the binding. `AccountDataEraser` doesn't need to know about it.
+
+**Edge cases**
+
+| Case | S1 | S2 / S3 | S4 |
+|---|---|---|---|
+| Sync off forever | Once, with "Turn on sync" | "Online sync is off" | Never |
+| Rebind | Once, rebind wording | New hint, "Not synced yet" until the push | Once, after the first push to the new uid |
+| Switch account (ERASE, then bind) | Once for the new account | New hint | Once, if the new account syncs |
+| Passcode unlock, no Firebase session | If due, without the button | "Sign in to sync" | Not due (no new sync) |
+| Old link with no `email_hint` | Provider fallback text | Provider fallback | Provider fallback |
+| Process death on S1 | Shows again (flag not written) | n/a | n/a |
+| Toggle `ACCOUNT_LINK_NOTICE` off | Hidden | S2 and S3 still shown | Hidden |
 
 ### The `decideAccount` decision table
 
@@ -234,9 +488,9 @@ sequenceDiagram
 |---|---|
 | **Account sign-in (Bind or Unlock)** | `adopt(uid)` re-keys `local-personal` to the uid; every row becomes dirty. Nothing is uploaded until sync is on. |
 | **Rebind** (account deleted and recreated, same verified email) | `rebind(oldUid, newUid)` re-keys the personal ledger and marks it dirty. The next sync uploads it as a new `ledgers/<newUid>`. **Lost:** the old server copy (orphaned) and every shared or trip membership held by the old uid; the old uid stays in those ledgers' `memberUids`, and the user must be re-invited (which then hits L13 if an old invite exists). |
-| **Passcode unlock with an expired session** | Local use works. If the remembered Firebase session is gone, `currentUid()` is null and `syncNow` fails `AccountMismatchException` (worker retries); with an expired token it fails "Sign in again to sync". |
+| **Passcode unlock with an expired session** | Local use works. If the remembered Firebase session is gone, `currentUid()` is null and `syncNow` fails "Not signed in" (worker retries); with an expired token it fails "Sign in again to sync". |
 | **Wrong account signed in** (during SwitchAccount) | `syncNow` refuses (`AccountMismatchException`) so the new account's discovery and membership checks never touch the old data. |
-| **Sign out (Settings)** | Locks the app only. Binding, data and `sync_enabled` stay. With no Firebase user, sync refuses to run. |
+| **Sign out (Settings)** | Locks the app only. Binding, data and `sync_enabled` stay. With no Firebase user, sync refuses to run ("Not signed in"); see [Sign out and the offline session](#sign-out-and-the-offline-session). |
 | **Wipe** | See below. `sync_enabled` stays on (R3). |
 
 ### SwitchAccount: two entry paths
@@ -283,7 +537,7 @@ sequenceDiagram
 | Sync off | delegate to `BackupDataSafetyGate` |
 | `syncNow` fails with `AccountMismatchException` | `BackupRequired(AccountUnavailable)` |
 | fails with "Network unavailable" or "offline" | `BackupRequired(Offline)` |
-| fails with "Session expired" or "Sign in" | `BackupRequired(AccountUnavailable)` |
+| fails with "Session expired", "Sign in", or exactly "Not signed in" | `BackupRequired(AccountUnavailable)` |
 | any other failure (for example one shared ledger errored) | `BackupRequired(SyncUnavailable)` |
 | success, dirty count across all ledgers is 0 | `Safe` |
 | success, dirty rows left | `SyncRequired(count)` |
@@ -373,6 +627,10 @@ This ensures that a device is never left in a half-wiped state where anyone coul
 | Launch with matching session starts unlocked | `SignInViewModelTest` | `launchWithMatchingSessionStartsUnlocked` |
 | Passcode unlocks offline | `SignInViewModelTest` | `existingPinStillUnlocks`, `correctPinUnlockCompletesWithoutSelfCancel` |
 | Wrong PIN keeps passcode mode | `SignInViewModelTest` | `wrongPinKeepsPasscodeMode` |
+| Signed out: `syncNow` fails "Not signed in" and never syncs | `SyncAccountGuardTest` | `signedOutNeverSyncs` |
+| Signed out: "Not signed in" comes before the account-match check; a different uid still fails `AccountMismatchException` | `SyncControllerStatusTest` | `syncNow fails with Not signed in when currentUid is null`, `syncNow fails with AccountMismatchException when different uid` |
+| Signed out: Sync now shows "You're signed out. Sign in to sync.", the toggle keeps its own message | `SettingsViewModelTest` | `syncNowFailingWithNotSignedInMapsToSignedOutNowError`, `toggleSyncFailingWithNotSignedInMapsToSignedOutError` |
+| Signed out: profile header shows "Signed out · Working offline" only without a profile | `SettingsProfileTest` (androidTest) | `signedOutStateShowsWhenProfileIsNull`, `signedOutStateDoesNotShowWhenProfileIsPresent` |
 | Sign-in path rescue needs the device passcode | `SignInViewModelTest` | `loginPathRescueRequiresDevicePin` |
 | No passcode on device: rescue allowed without proof (user decision) | `SignInViewModelTest` | `loginPathWithoutPinAllowsRescueWithoutProof` |
 | `ownerVerified` gates rescue and Erase (Erase allowed for NothingToLose) | `SwitchStateTest` | `rescueNeedsOwnerVerified`, `eraseNeedsOwnerVerifiedUnlessNothingToLose` |
@@ -381,6 +639,7 @@ This ensures that a device is never left in a half-wiped state where anyone coul
 | Retry finishes the pending wipe | `SignInViewModelTest` | `retryPendingWipeSucceedsThenShowsChoice` |
 | Gate: NothingToLose only for an untouched device | `BackupDataSafetyGateTest` | `hiddenCategoryNeedsBackup`, `iconOverrideNeedsBackup`, `changedPreferencesNeedBackup`, `placesAloneNeedBackup` |
 | Gate with sync: Safe only when nothing is dirty | `SyncDataSafetyGateTest` | |
+| Gate with sync: "Not signed in" → `BackupRequired(AccountUnavailable)` | `SyncDataSafetyGateTest` | `notSignedInMapsToAccountUnavailable` |
 | SwitchAccount: ERASE disabled until backup verified | `SwitchAccountScreenTest` (androidTest) | `eraseDisabledUntilBackupVerified` |
 | SwitchAccount: wrong word keeps ERASE disabled | `SwitchAccountScreenTest` (androidTest) | `wrongWordKeepsEraseDisabled` |
 | SwitchAccount: Cancel hidden after wipe started | `SwitchAccountScreenTest` (androidTest) | `cancelHiddenAfterWipeStarted` |
@@ -391,6 +650,12 @@ This ensures that a device is never left in a half-wiped state where anyone coul
 | Terms store default 0, accept persists | `TermsAcceptanceStoreTest` | |
 | Terms ViewModel refresh and accept | `TermsViewModelTest` | |
 | Terms screen: Continue disabled until the box is checked | `TermsAcceptanceScreenTest` (androidTest) | |
+| Account notice: bind/rebind/move wording, acknowledgement per `uid_hash6` | `AccountNoticeStoreTest` | `emptyStoreHasNoAcknowledgementsAndBindKind`, `acknowledgementsAreStoredPerUidHash6WithCommit`, `kindRoundTripsAndUnknownValuesFallBackToBind`, `usesItsOwnFileNotAppLock` |
+| Account notice: link notice due, got it acknowledges, rebind kind, old link uses provider fallback, toggle hides S1/S4 only, first sync suppressed until link acknowledged | `AccountNoticeViewModelTest` | `boundAccountNotYetShownIsDueWithBindWording`, `gotItAcknowledgesForThisUidHash6Only`, `rebindKindPicksTheRebindWording`, `syncStateFollowsTheController`, `noFirebaseUserStillShowsTheNoticeButSignedOut`, `notBoundShowsNothing`, `oldLinkWithoutHintUsesTheProviderFallback`, `toggleOffHidesBothNoticesButKeepsTheLabel`, `toggleChangeIsPickedUpWithoutRefresh`, `firstSyncIsSuppressedWhileTheLinkNoticeIsDue`, `firstSyncNeedsSyncOnAndAPersonalSync`, `okAcknowledgesTheFirstSyncForThisAccount` |
+| Account sync line: not bound is hidden, signed out wins, sync states, plurals, Personal time not active | `AccountSyncLineTest` | `notBoundIsHidden`, `noFirebaseUserWinsOverEverything`, `syncOff`, `syncing`, `offline`, `error`, `waitingUsesPlurals`, `syncedUsesThePersonalLedgerTimeNotTheActiveOne`, `attentionFallsThroughToTheSyncedRow`, `enabledNeverSynced`, `ledgerDetailsLineDropsTheEmail`, `accountLabelUsesTheHintElseTheProviderFallback` |
+| Account notice screen: sync off offers Turn on, sync on shows no button, no Firebase user hides button, rebind title and note | `AccountLinkNoticeScreenTest` (androidTest) | `syncOffSignedInOffersTurnOnSync`, `syncOnShowsNoTurnOnButton`, `noFirebaseUserHidesTurnOnAndShowsSignedOutHint`, `rebindUsesRebindTitleAndInviteNote` |
+| SignInViewModel writes bind/rebind notice kinds | `SignInViewModelTest` | `rebindWritesRebindNoticeKindBeforeRebound`, `linkConfirmWritesBindNoticeKind`, `switchEraseWritesBindNoticeKind` |
+| `personalLastSyncAt` is the Personal ledger's time | `SyncControllerStatusTest` | `personalLastSyncAt is the Personal ledger's time even while another ledger is active`, `personalLastSyncAt is null until the Personal ledger has synced` |
 
 ### Known limitations
 

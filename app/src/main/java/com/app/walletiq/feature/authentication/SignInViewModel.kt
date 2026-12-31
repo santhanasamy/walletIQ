@@ -111,7 +111,9 @@ internal class SignInViewModel @Inject constructor(
     private val backups: BackupService,
     private val ledgerOwnership: com.app.walletiq.core.data.LedgerOwnership,
     private val errorReporter: com.app.walletiq.core.domain.account.ErrorReporter,
-    private val io: CoroutineDispatcher
+    private val io: CoroutineDispatcher,
+    // Picks the account-link notice wording; its own file, never the app_lock keys.
+    private val notices: com.app.walletiq.core.data.account.AccountNoticeStore
 ) : ViewModel() {
     private val _state = MutableStateFlow(run {
         val configured = store.configured()
@@ -321,7 +323,10 @@ internal class SignInViewModel @Inject constructor(
                 if (!_state.value.unlocked && _state.value.pin == input.pin) {
                     if (ok) {
                         if (linking) {
-                            pendingUid?.let { binding.link(it, pendingProvider, pendingEmail) }
+                            pendingUid?.let {
+                                notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Bind)
+                                binding.link(it, pendingProvider, pendingEmail)
+                            }
                             pendingUid = null
                             pendingEmail = null
                         }
@@ -449,6 +454,7 @@ internal class SignInViewModel @Inject constructor(
         val check = BindingCheck(binding.linked(), binding.matches(uid), binding.matchesEmail(email), store.configured())
         when (decideAccount(check, result)) {
             AccountDecision.Bind -> {
+                notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Bind)
                 binding.link(uid, provider, email)
                 postUnlock()
             }
@@ -522,6 +528,8 @@ internal class SignInViewModel @Inject constructor(
 
             // After rebind completes, update binding and show Rebound screen
             withContext(Dispatchers.Main) {
+                // Written before Rebound: the account-link notice after unlock uses the rebind wording.
+                notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Rebind)
                 binding.rebind(uid, provider, email)
                 pendingSwitch = null
                 _state.update { it.copy(
@@ -731,6 +739,7 @@ internal class SignInViewModel @Inject constructor(
         _state.update { it.copy(message = null) }
         viewModelScope.launch {
             if (runErase().isSuccess) {
+                notices.setLinkNoticeKind(com.app.walletiq.core.data.account.LinkNoticeKind.Bind)
                 binding.link(account.uid, account.provider, account.email)
                 pendingSwitch = null
                 _state.update { it.copy(

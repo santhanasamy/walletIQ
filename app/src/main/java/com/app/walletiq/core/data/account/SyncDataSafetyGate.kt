@@ -41,7 +41,8 @@ internal class SyncDataSafetyGate @Inject constructor(
                     SafetyAssessment.BackupRequired(SafetyAssessment.BackupRequired.Reason.Offline)
                 }
                 error?.message?.contains("Session expired") == true ||
-                error?.message?.contains("Sign in") == true -> {
+                error?.message?.contains("Sign in") == true ||
+                error?.message == "Not signed in" -> {
                     SafetyAssessment.BackupRequired(SafetyAssessment.BackupRequired.Reason.AccountUnavailable)
                 }
                 else -> {

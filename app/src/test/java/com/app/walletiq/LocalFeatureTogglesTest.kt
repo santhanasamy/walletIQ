@@ -2,6 +2,7 @@
 
 import android.content.SharedPreferences
 import com.app.walletiq.core.featuretoggle.FeatureToggle
+import com.app.walletiq.core.featuretoggle.FeatureToggleKeys
 import com.app.walletiq.core.featuretoggle.LocalFeatureToggles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -239,8 +240,12 @@ class LocalFeatureTogglesTest {
 
         val ledgerSwitcherToggle = list.firstOrNull { it.key == "ledger_switcher_fullscreen_v1" }
         assertTrue("Expected ledger_switcher_fullscreen_v1 toggle", ledgerSwitcherToggle != null)
-        assertEquals(false, ledgerSwitcherToggle?.default)
-        assertEquals(false, ledgerSwitcherToggle?.enabled)
+        assertEquals(true, ledgerSwitcherToggle?.default)
+        assertEquals(true, ledgerSwitcherToggle?.enabled)
+
+        val accountLinkToggle = list.firstOrNull { it.key == FeatureToggleKeys.ACCOUNT_LINK_NOTICE }
+        assertTrue("Expected account_link_notice toggle", accountLinkToggle != null)
+        assertEquals(true, accountLinkToggle?.default)
     }
 
     /**

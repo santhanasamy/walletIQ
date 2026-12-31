@@ -114,6 +114,7 @@
     <string name="settings_profile_edit_name">Edit name</string>
     <string name="settings_profile_photo">Profile picture</string>
     <string name="settings_profile_google">Signed in with Google</string>
+    <string name="settings_profile_signed_out">Signed out · Working offline</string>
     <string name="settings_select_currency">Select currency</string>
     <string name="settings_select_category">Select default category</string>
     <string name="settings_display_currency_label">Display currency</string>
@@ -163,12 +164,17 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_start">Start</string>
-    <string name="onboarding_sync_required">Needs online sync, which works only when you sign in with Google or an email and password.</string>
     <string name="onboarding_page_indicator">Page %1$d of %2$d</string>
-    <string name="onboarding_sync_needed">Needs online sync, which works only when you sign in with Google or an email and password. Turn it on here or in Settings.</string>
-    <string name="onboarding_sync_link">Open Settings › Data Management › Online sync</string>
+    <string name="sync_note_title_shared">Shared ledgers need online sync</string>
+    <string name="sync_note_title_trip">Trips need online sync</string>
+    <string name="sync_note_body">Online sync keeps everyone\'s changes up to date. Set it up in two steps:</string>
+    <string name="sync_note_step_account">Sign in with Google, or sign up with an email and password.</string>
+    <string name="sync_note_step_account_done">You\'re signed in with an account.</string>
+    <string name="sync_note_step_enable">Turn on Online sync in Settings.</string>
+    <string name="sync_note_on_title">Online sync is on</string>
+    <string name="sync_note_on_body">You\'re ready to share and track together.</string>
+    <string name="onboarding_sync_link">Settings › Data Management › Online sync</string>
     <string name="onboarding_sync_enabling">Turning on sync…</string>
-    <string name="onboarding_sync_on">Sync is on. You\'re ready to use this.</string>
     <string name="settings_switch_account">Switch account</string>
     <string name="settings_dialog_set_passcode">Set passcode</string>
     <string name="settings_dialog_change_pin">Change PIN</string>
@@ -388,11 +394,8 @@
     <string name="ledger_sync_description">Store data in the cloud and sync across devices. Data is readable by the WalletIQ service.</string>
     <string name="ledger_sync_enable">Enable sync</string>
     <string name="ledger_sync_now">Sync now</string>
-    <string name="ledger_sync_status_synced">Synced %1$s</string>
-    <string name="ledger_sync_status_waiting">%1$d changes waiting</string>
-    <string name="ledger_sync_status_offline">Offline</string>
-    <string name="ledger_sync_status_error">Sign in again to sync</string>
-    <string name="ledger_sync_status_syncing">Syncing…</string>
+    <string name="settings_sync_signed_out_hint">Sync is paused while you\'re signed out. Your changes stay on this device and sync when you sign in again.</string>
+    <string name="settings_sync_sign_in">Sign in to sync</string>
     <plurals name="sync_issues_count">
         <item quantity="one">%1$d change couldn\'t sync</item>
         <item quantity="other">%1$d changes couldn\'t sync</item>
@@ -943,6 +946,7 @@
     <!-- Sync Errors -->
     <string name="ledger_sync_error_toggle">Could not toggle sync. Try again.</string>
     <string name="ledger_sync_error_signed_out">Sign in with your account to turn on online sync.</string>
+    <string name="ledger_sync_error_signed_out_now">You\'re signed out. Sign in to sync.</string>
     <string name="ledger_sync_error_no_personal">Your personal ledger isn\'t linked to this account yet. Sign out and sign in again, then retry.</string>
     <string name="ledger_sync_error_now">Sync failed. Try again later.</string>
     <string name="sync_error_permission_denied">Access denied to ledger</string>
@@ -1062,4 +1066,46 @@
     <string name="reset_warning_action_empty_detail">Everything in it is removed; the ledger is kept.</string>
     <string name="reset_warning_action_delete_detail">Deleted for everyone.</string>
     <string name="reset_warning_action_leave_detail">You\'re removed; others keep it.</string>
+    <!-- Account-link notice (S1), Online sync account line (S2), Ledger Details account row (S3), first-sync confirmation (S4) -->
+    <string name="account_link_title">Your Personal ledger is linked to %1$s</string>
+    <string name="account_link_title_rebind">Your Personal ledger moved to the new %1$s account</string>
+    <string name="account_link_title_move">Your Personal ledger now syncs to %1$s</string>
+    <string name="account_link_owner">Only this account can sync it, or bring it back on another phone. Shared ledgers and trips use this account too.</string>
+    <string name="account_link_rebind_note">Shared ledgers and trips from the old account need a new invite.</string>
+    <string name="account_link_syncs_title">Goes to the cloud when Online sync is on</string>
+    <string name="account_link_syncs_body">Transactions, categories, budgets, recurring rules, shared ledgers and trips</string>
+    <string name="account_link_device_title">Stays on this phone</string>
+    <string name="account_link_device_body">Passcode, appearance, preferences, place reminders and app toggles. A JSON backup includes them.</string>
+    <string name="account_link_sync_off">Online sync is off, so your data is only on this phone for now.</string>
+    <string name="account_link_sync_on">Online sync is on. Your Personal ledger syncs to this account.</string>
+    <string name="account_link_turn_on">Turn on sync</string>
+    <string name="account_link_got_it">Got it</string>
+    <string name="account_link_fallback_google">your Google account</string>
+    <string name="account_link_fallback_email">your email account</string>
+    <string name="account_sync_signed_out">Linked to %1$s · Sign in to sync</string>
+    <string name="account_sync_off">Linked to %1$s · Online sync is off</string>
+    <string name="account_sync_syncing">Syncing to %1$s…</string>
+    <string name="account_sync_offline">Offline · syncs to %1$s when online</string>
+    <string name="account_sync_error">Couldn\'t sync to %1$s</string>
+    <plurals name="account_sync_waiting">
+        <item quantity="one">%1$d change waiting to sync to %2$s</item>
+        <item quantity="other">%1$d changes waiting to sync to %2$s</item>
+    </plurals>
+    <string name="account_sync_synced">Synced to %1$s · %2$s</string>
+    <string name="account_sync_never">Linked to %1$s · Not synced yet</string>
+    <string name="ledger_details_account">Linked account</string>
+    <string name="ledger_details_sync_signed_out">Sign in to sync</string>
+    <string name="ledger_details_sync_off">Online sync is off</string>
+    <string name="ledger_details_sync_syncing">Syncing…</string>
+    <string name="ledger_details_sync_offline">Offline · syncs when online</string>
+    <string name="ledger_details_sync_error">Couldn\'t sync</string>
+    <plurals name="ledger_details_sync_waiting">
+        <item quantity="one">%1$d change waiting to sync</item>
+        <item quantity="other">%1$d changes waiting to sync</item>
+    </plurals>
+    <string name="ledger_details_sync_synced">Synced %1$s</string>
+    <string name="ledger_details_sync_never">Not synced yet</string>
+    <string name="account_first_sync_title">Your Personal ledger is in the cloud</string>
+    <string name="account_first_sync_body">It\'s synced to %1$s. Sign in with this account on another phone to get it back. Preferences and place reminders stay on this phone; use a JSON backup to move them.</string>
+    <string name="account_first_sync_ok">OK</string>
 </resources>
