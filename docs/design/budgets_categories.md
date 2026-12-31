@@ -79,7 +79,7 @@ flowchart LR
 
 *Budget tab with expandable parent categories and progress bars*
 
-<img src="../images/set_budget.png" alt="Set budget" width="30%">
+<img src="../images/budget_set.png" alt="Set budget" width="30%">
 
 *Set budget dialog for a category*
 

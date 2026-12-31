@@ -1,6 +1,6 @@
 # Checklist: after the rename to Wallet@Ease
 
-Date: 2026-12-31 · Branch: `feature/onboarding` · Related plan: `plan_must_improvements_20261231_0145.md`
+Date: 2026-12-31 · Branch: `feature/onboarding` · Related plan: `plan_must_improvements_20261231_0145.md` (completed and removed in the 2026-12-31 cleanup; recoverable from git history)
 
 New ids:
 
@@ -79,5 +79,6 @@ The new id is a **separate app**. The old "WalletIQ Dev" (`com.app.walletiq.dev`
 - [ ] Screenshots: the captions are fine, but recapture once the renamed app runs (the in-app wordmark changed), then `node render.mjs` + `node check.mjs`.
 - [ ] Skill folders `.claude/skills/walletiq-*` keep their names (rename is optional).
 - [ ] `docs/design/architecture.html` should be regenerated (archify) for the new paths.
-- [ ] 11 deleted plan files in `.claude/plan/`: restore from git or commit the deletion.
-- [ ] Commit the rename (separate permission) and, later, push (separate permission).
+- [x] 11 old plan files in `.claude/plan/`: deletion kept (committed in `6893604`; recoverable from `6f59394`).
+- [x] Rename committed as `f334976`.
+- [ ] Push (separate permission).

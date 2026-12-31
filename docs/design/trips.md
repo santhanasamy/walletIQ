@@ -99,7 +99,7 @@ flowchart LR
 
 *Trip ledger Home showing balances and who owes whom*
 
-<img src="../images/trip_details.png" alt="Trip details" width="30%">
+<img src="../images/trip_detail.png" alt="Trip details" width="30%">
 
 *Trip details page with the details card, trip summary, per-person paid and share, and the trip budget card*
 

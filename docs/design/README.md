@@ -25,6 +25,7 @@
 | [security.md](security.md) | Security model, legal pages and WebView hardening, data-safety summary |
 | [testing.md](testing.md) | Test layers, commands, runner, results, suites per area |
 | [../deployment.md](../deployment.md) | Build types, Firebase config, SHA registration, App Distribution, rules deploy, signing, Play Console |
+| [../external_services.md](../external_services.md) | Inventory of external services: Firebase project and apps, Firestore, Auth, Crashlytics, App Distribution, Google Cloud, keys and local settings |
 
 The backlog lives in [../backlogs.md](../backlogs.md).
 

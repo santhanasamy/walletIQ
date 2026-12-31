@@ -114,6 +114,7 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
   - [`docs/design/security.md`](docs/design/security.md): security model, legal pages and WebView hardening, data-safety summary.
   - [`docs/design/testing.md`](docs/design/testing.md): test layers, commands, runner, suites per area.
   - [`docs/deployment.md`](docs/deployment.md): build types, Firebase config, SHA registration, App Distribution, rules deploy, signing, versioning, Play Console.
+  - [`docs/external_services.md`](docs/external_services.md): inventory of external services and config: Firebase project and apps, Firestore database, Auth, Crashlytics, App Distribution, Google Cloud, signing keys and local settings (no secret values).
 - **DI wiring** is in `di/DataModule.kt`.
 
 **Domain conventions:**

@@ -26,7 +26,7 @@ An offline-first personal finance app for Android 8.0+ with optional cloud sync,
 |---|---|---|
 | ![New Trip](docs/images/new_trip.png) | ![Settings](docs/images/settings.png) | ![Sign-in](docs/images/signin.png) |
 | ![Trip Home](docs/images/trip_home.png) | ![Connected Accounts](docs/images/connected_accounts.png) | ![Terms](docs/images/terms_acceptance.png) |
-| ![Trip Details](docs/images/trip_details.png) | ![Backup](docs/images/backup.png) | ![Set Budget](docs/images/set_budget.png) |
+| ![Trip Details](docs/images/trip_detail.png) | ![Backup](docs/images/backup.png) | ![Set Budget](docs/images/budget_set.png) |
 | ![Settle Up](docs/images/settle_up.png) | ![Export Confirm](docs/images/export_confirm.png) | ![Recurring](docs/images/recurring.png) |
 
 ## Documentation

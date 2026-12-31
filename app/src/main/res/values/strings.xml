@@ -17,9 +17,6 @@
     <string name="signin_error_rebind_failed">Account data migration failed. Please contact support.</string>
     <string name="signin_biometric_subtitle">Use device biometrics</string>
     <string name="signin_biometric_negative">Use PIN</string>
-    <string name="signin_title">Sign In</string>
-    <string name="signin_passcode_login">Passcode login</string>
-    <string name="signin_google">Sign in with Google</string>
     <string name="signin_enter_pin">Enter your PIN</string>
     <string name="signin_setup_pin">Set up app PIN</string>
     <string name="signin_pin_label">PIN (4–8 digits)</string>
@@ -273,15 +270,12 @@
     <string name="category_manage_income">Income</string>
     <string name="category_manage_search">Search categories</string>
     <string name="category_manage_no_results">No categories found</string>
-    <string name="category_manage_new">New category</string>
     <string name="category_add_new">Add New Category</string>
     <string name="category_add_subcategory">Add Sub-Category</string>
     <string name="category_manage_add_subcategory">Add sub-category</string>
     <string name="category_manage_custom_tag">Custom</string>
-    <string name="category_manage_edit_title">Edit Category</string>
     <string name="category_manage_name_locked">Built-in names can\'t be changed</string>
     <string name="category_manage_reset_icon">Reset to default icon</string>
-    <string name="category_manage_custom_icons">Custom icons</string>
     <string name="category_edit_title">Edit Category</string>
     <string name="category_new_title">New Category</string>
     <string name="category_new_subcategory_title">New Sub-Category</string>
@@ -302,8 +296,6 @@
 
     <!-- Transaction Preview -->
     <string name="preview_transaction_details">Transaction details</string>
-    <string name="preview_amount">Amount</string>
-    <string name="preview_category">Category</string>
     <string name="preview_type">Type</string>
     <string name="preview_type_expense">Expense</string>
     <string name="preview_type_income">Income</string>
@@ -312,7 +304,6 @@
     <string name="preview_note">Note</string>
     <string name="preview_split_member">Member</string>
     <string name="preview_split_share">Share</string>
-    <string name="preview_payment_method">Payment method</string>
 
     <!-- Plan / Budget / Recurring -->
     <string name="plan_error_save_failed">Could not save. Please try again.</string>
@@ -430,17 +421,10 @@
     <string name="ledger_sync_use_cloud_confirm_message">This deletes all data on this device and replaces it with the cloud version. Save a rescue backup first to keep your device data.</string>
     <string name="ledger_sync_rescue_backup">Save rescue backup</string>
     <string name="ledger_sync_skip_backup">Skip backup and replace</string>
-    <string name="ledger_sync_merging">Merging data…</string>
-    <string name="ledger_sync_replacing">Replacing device data…</string>
     <string name="ledger_sync_error_resolve">Could not resolve sync conflict. Try again.</string>
     <string name="ledger_preferences">Preferences</string>
     <string name="ledger_recurring_payments">Recurring Payments</string>
     <string name="ledger_location_reminders">Location Reminders</string>
-
-    <!-- Category Management -->
-    <string name="ledger_categories">Categories</string>
-    <string name="ledger_add_category">Add category</string>
-    <string name="ledger_add_subcategory">Add subcategory</string>
 
     <!-- Recurring Payments -->
     <string name="ledger_recurring_income">Recurring Income</string>
@@ -486,10 +470,6 @@
     <string name="budget_monthly_subtitle">Monthly limits that repeat every month. Set them on a category, or on its subcategories.</string>
     <string name="budget_set_label">Set</string>
     <string name="budget_edit_desc">Edit budget for %1$s</string>
-    <plurals name="budget_children_set">
-        <item quantity="one">%1$d of %2$d set</item>
-        <item quantity="other">%1$d of %2$d set</item>
-    </plurals>
     <string name="budget_expand_desc">Expand %1$s</string>
     <string name="budget_collapse_desc">Collapse %1$s</string>
 
@@ -510,13 +490,9 @@
     <string name="editor_subcategory_name_label">Sub-category name</string>
     <string name="editor_choose_parent">Choose parent category</string>
     <string name="editor_top_level">Top-level category</string>
-    <string name="editor_add_new_category">Add new Category</string>
-    <string name="editor_add_new_subcategory">Add new Sub-Category</string>
     <string name="editor_amount_label">Amount (%1$s)</string>
     <string name="editor_new_transaction">New Transaction</string>
     <string name="editor_edit_transaction">Edit Transaction</string>
-    <string name="editor_expense">Expense</string>
-    <string name="editor_income">Income</string>
     <string name="editor_amount">Amount</string>
     <string name="editor_amount_error">Enter an amount greater than zero, with up to two decimal places.</string>
     <string name="editor_transaction_date">Transaction date</string>
@@ -527,9 +503,7 @@
     <string name="editor_notes_optional">Notes (optional)</string>
     <string name="editor_income_type">Income type</string>
     <string name="editor_quick_notes">Quick notes</string>
-    <string name="editor_save_transaction">Save transaction</string>
     <string name="editor_add_another">Add another</string>
-    <string name="editor_save_and_add_another">Save and add another</string>
     <string name="editor_duplicate_title">Possible duplicate</string>
     <string name="editor_duplicate_message">A transaction for %1$s already exists on %2$s.</string>
     <string name="editor_duplicate_discard_note">Discarding clears only this draft.</string>
@@ -541,8 +515,6 @@
 
     <!-- Plan / Budget Dialog -->
     <string name="plan_set_monthly_budget">Set monthly budget</string>
-    <string name="plan_recurring_income">Recurring income</string>
-    <string name="plan_recurring_expense">Recurring expense</string>
     <string name="plan_description">Description</string>
     <string name="plan_first_date">First date</string>
     <string name="plan_end_date_optional">End date (optional)</string>
@@ -687,10 +659,6 @@
     <string name="ledger_v1_role_owner">You own it</string>
     <string name="ledger_v1_role_member">Joined</string>
     <string name="ledger_v1_personal_default">Default · Only you</string>
-    <plurals name="ledger_v1_members">
-        <item quantity="one">%1$d member</item>
-        <item quantity="other">%1$d members</item>
-    </plurals>
     <plurals name="ledger_v1_members_short">
         <item quantity="one">%1$d member</item>
         <item quantity="other">%1$d members</item>
@@ -721,7 +689,6 @@
     <string name="ledger_v1_add_shared_button">New shared ledger</string>
     <string name="ledger_v1_add_trip_button">New trip</string>
     <!-- Ledger type info pager -->
-    <string name="ledger_info_open">Ledger type information</string>
     <string name="ledger_info_done">Done</string>
     <string name="ledger_info_personal_title">Personal Ledger</string>
     <string name="ledger_info_personal_summary">Your default ledger that only you can access. Perfect for tracking everyday expenses, income, and budgets privately.</string>
@@ -776,11 +743,9 @@
     <string name="collab_rename">Rename</string>
     <string name="collab_create_ledger_title">New Shared Ledger</string>
     <string name="collab_create_ledger_name">Name</string>
-    <string name="collab_create_ledger_emoji">Emoji</string>
     <string name="collab_create">Create</string>
     <string name="collab_error_invite_failed">Failed to send invite</string>
     <string name="collab_error_accept_failed">Failed to accept invite</string>
-    <string name="collab_error_decline_failed">Failed to decline invite</string>
     <string name="collab_error_remove_failed">Failed to remove member</string>
     <string name="collab_error_leave_failed">Failed to leave ledger</string>
     <string name="collab_error_delete_failed">Failed to delete ledger</string>
@@ -794,7 +759,6 @@
     <string name="trip_create_button">Create trip</string>
     <string name="trip_name_label">Trip name</string>
     <string name="trip_name_placeholder">Goa trip, Weekend getaway, etc.</string>
-    <string name="trip_emoji_label">Emoji</string>
     <string name="trip_start_date_label">Start date</string>
     <string name="trip_end_date_label">End date</string>
     <string name="trip_currency_label">Currency</string>
@@ -844,9 +808,7 @@
     <string name="trip_reports_spent_share">Share (owed)</string>
     <string name="trip_reports_paid_label">Paid</string>
     <string name="trip_reports_net_label">Net</string>
-    <string name="trip_reports_paid_by">Paid by %1$s</string>
     <string name="trip_reports_owes">Owes %1$s</string>
-    <string name="trip_reports_balance">Balance: %1$s</string>
     <string name="trip_budget_title">Trip Budget</string>
     <string name="trip_budget_set">Set a trip budget</string>
     <string name="trip_budget_none">No trip budget yet</string>
@@ -861,7 +823,6 @@
         <item quantity="other">%1$d participants</item>
     </plurals>
     <!-- Trip details -->
-    <string name="trip_details_title">Trip Details</string>
     <string name="trip_details_open">Open trip details</string>
     <string name="trip_details_edit">Edit Trip</string>
     <string name="trip_details_section_details">Details</string>
@@ -906,7 +867,6 @@
     <string name="trip_details_pick_start">Pick start date</string>
     <string name="trip_details_pick_end">Pick end date</string>
     <string name="trip_details_error_name">Enter a trip name</string>
-    <string name="trip_details_error_emoji">Pick an emoji</string>
     <string name="trip_details_error_start">Pick a start date</string>
     <string name="trip_details_error_end">Pick an end date</string>
     <string name="trip_details_error_end_before_start">The end date can\'t be before the start date</string>
@@ -956,13 +916,6 @@
     <string name="ledger_sync_error_signed_out_now">You\'re signed out. Sign in to sync.</string>
     <string name="ledger_sync_error_no_personal">Your personal ledger isn\'t linked to this account yet. Sign out and sign in again, then retry.</string>
     <string name="ledger_sync_error_now">Sync failed. Try again later.</string>
-    <string name="sync_error_permission_denied">Access denied to ledger</string>
-    <string name="sync_error_session_expired">Sign in again to sync</string>
-    <string name="sync_error_network_unavailable">Network unavailable</string>
-    <string name="sync_error_removed_from_ledger">You were removed from this ledger</string>
-    <string name="sync_error_offline">No internet connection</string>
-    <string name="sync_error_account_unavailable">Account unavailable. Sign in again.</string>
-    <string name="sync_error_sync_unavailable">Sync is currently unavailable</string>
     <string name="trip_icon_label">Icon</string>
     <string name="trip_icon_pick">Pick trip icon</string>
     <string name="trip_icon_picker_title">Choose Trip Icon</string>
@@ -1007,10 +960,6 @@
     <string name="reset_warning_soft_title">Remove Transactions?</string>
     <string name="reset_warning_hard_title">Delete Ledgers?</string>
     <string name="reset_warning_will_remove">This will remove:</string>
-    <plurals name="reset_warning_entries_settlements">
-        <item quantity="one">%1$d transaction and %2$d settle-up</item>
-        <item quantity="other">%1$d transactions and %2$d settle-ups</item>
-    </plurals>
     <plurals name="reset_warning_entries_only">
         <item quantity="one">%1$d transaction</item>
         <item quantity="other">%1$d transactions</item>
@@ -1035,11 +984,6 @@
     <string name="reset_progress_title">Resetting…</string>
     <string name="reset_progress_status">%1$d of %2$d</string>
     <string name="reset_result_title">Reset Complete</string>
-    <string name="reset_result_done_soft">Removed %1$s</string>
-    <plurals name="reset_result_transactions_settlements">
-        <item quantity="one">%1$d transaction and %2$d settle-up</item>
-        <item quantity="other">%1$d transactions and %2$d settle-ups</item>
-    </plurals>
     <string name="reset_result_done_empty">Emptied %1$s</string>
     <string name="reset_result_done_delete">Deleted %1$s</string>
     <string name="reset_result_done_leave">Left %1$s</string>
