@@ -24,13 +24,13 @@ val distributionCredentials = localProps.getProperty("firebase.distribution.cred
 val distributionGroups = localProps.getProperty("firebase.distribution.groups") ?: "qa"
 val distributionReleaseNotes = rootProject.file("distribution/release-notes.txt").path
 android {
-    namespace = "com.app.walletiq";
+    namespace = "com.sparkwave.walletatease";
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.app.walletiq"; minSdk = 26;
+        applicationId = "com.sparkwave.walletatease"; minSdk = 26;
         targetSdk = 35; versionCode =
         4; versionName = "1.3"
-        testInstrumentationRunner = "com.app.walletiq.TrackerTestRunner"
+        testInstrumentationRunner = "com.sparkwave.walletatease.TrackerTestRunner"
     }
     buildTypes {
         debug {

@@ -1,6 +1,6 @@
 # Security, privacy and legal pages
 
-Part of the [WalletIQ design](README.md). Related: [sync.md](sync.md#security-rules-summary) (Firestore rules), [auth.md](auth.md) (binding, wipe, Terms gate), [../deployment.md](../deployment.md) (rules deploy, Play data safety).
+Part of the [Wallet@Ease design](README.md). Related: [sync.md](sync.md#security-rules-summary) (Firestore rules), [auth.md](auth.md) (binding, wipe, Terms gate), [../deployment.md](../deployment.md) (rules deploy, Play data safety).
 
 ## HLD
 

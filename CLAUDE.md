@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-WalletIQ is an offline-first personal finance app for Android 8.0+ (minSdk 26, compileSdk 36, targetSdk 35). It's a single `:app` module, package `com.app.walletiq`.
+Wallet@Ease is an offline-first personal finance app for Android 8.0+ (minSdk 26, compileSdk 36, targetSdk 35). It's a single `:app` module, package `com.sparkwave.walletatease`.
 
 **Stack:**
 - Kotlin, Jetpack Compose and Material 3.
@@ -19,8 +19,8 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
 
 ```bash
 ./gradlew :app:assembleDebug :app:testDebugUnitTest        # build + all unit tests (the standard check)
-./gradlew :app:testDebugUnitTest --tests "com.app.walletiq.SignInViewModelTest"   # one test class
-./gradlew :app:testDebugUnitTest --tests "com.app.walletiq.SignInViewModelTest.someTestName"  # one test
+./gradlew :app:testDebugUnitTest --tests "com.sparkwave.walletatease.SignInViewModelTest"   # one test class
+./gradlew :app:testDebugUnitTest --tests "com.sparkwave.walletatease.SignInViewModelTest.someTestName"  # one test
 ./gradlew :app:connectedDebugAndroidTest                    # instrumented tests (needs a device/emulator)
 ./gradlew :app:compileDebugAndroidTestKotlin                # compile-check instrumented tests without a device
 ./gradlew :app:lintDebug
@@ -28,7 +28,7 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
 ```
 
 - **APK output:** the debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
-- **Instrumented tests** use the custom runner `com.app.walletiq.TrackerTestRunner`, which runs them with Hilt.
+- **Instrumented tests** use the custom runner `com.sparkwave.walletatease.TrackerTestRunner`, which runs them with Hilt.
   - Compose UI tests use `createComposeRule()` (ui-test-junit4; espresso-core is pinned to 3.7.0, because 3.5.x breaks on API 35+).
   - Use JUnit assertions (`assertTrue`, `assertEquals`, …). Kotlin `assert()` is a no-op on Android, so a test built on it can never fail.
   - `connectedDebugAndroidTest` uninstalls the app when it finishes, which wipes the dev app's local data on the device.
@@ -38,10 +38,11 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
 
 | Build | Application ID | Label | Config file |
 |---|---|---|---|
-| debug | `com.app.walletiq.dev` | "WalletIQ Dev" | `app/src/debug/google-services.json` |
-| release | `com.app.walletiq` | — | `app/src/release/google-services.json` |
+| debug | `com.sparkwave.walletatease.dev` | "Wallet@Ease Dev" | `app/src/debug/google-services.json` |
+| release | `com.sparkwave.walletatease` | — | `app/src/release/google-services.json` |
 
 - Don't print, copy or edit the `google-services*.json` files.
+- **Old name:** the app was WalletIQ (`com.app.walletiq`) until 2026-12-31. The Firebase project id stays `walletiq-46bf4`, and restore still accepts `walletiq_…` backups with `meta.app = "WalletIQ"`.
 - **Signing:** there is no release signing key in the repo.
 - **Google sign-in** only works when the signing SHA-1 and SHA-256 are registered in Firebase.
 - **App Distribution** reads two settings, from `local.properties` or from environment variables:
@@ -77,12 +78,12 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
   - The sections live in `feature/settings/sections/`, and the sub-pages in `feature/settings/{categories,recurring,reminders,connectedaccounts,syncissues}/`.
 - **Navigation:** `navigate(tab)` (which also closes Settings), `openSettings(page)`, `closeSettings()`, `openCategoryEditor()`/`closeCategoryEditor()`, `openTripDetails()`/`closeTripDetails()`, `openLedgerDetails(id)`/`closeLedgerDetails()` and `back()` drive it; there is no Navigation-Compose.
 - **Shared UI:**
-  - `core/designsystem/` holds `WalletIQTheme`, `ExpensePalette`, `AppIcon`/`AppGlyph` (hand-drawn canvas icons, no icon library), `ScreenContent`, `PanelCard`, `SectionTitle` and `MonthSwitcher`.
+  - `core/designsystem/` holds `WalletAtEaseTheme`, `ExpensePalette`, `AppIcon`/`AppGlyph` (hand-drawn canvas icons, no icon library), `ScreenContent`, `PanelCard`, `SectionTitle` and `MonthSwitcher`.
   - `core/ui/components/` holds `TransactionRow`, `BudgetLine` and the Settings list rows (`SettingsRow`, `SettingsSwitchRow`, `SettingsRowGroup`).
   - Category UI lives in `feature/categories/`.
   - The transaction dialogs live in `feature/transactioneditor/`, one file per dialog.
   - Place reminders live in `feature/reminders/`.
-- **Root package:** only `MainActivity`, `WalletIQApplication` and `TypeAliases.kt`. The aliases keep `Entry`/`RecurringRule` resolvable through `import com.app.walletiq.*`. Don't add `import com.app.walletiq.core.model.*` in the same file, because two star imports for the same name are ambiguous.
+- **Root package:** only `MainActivity`, `WalletAtEaseApplication` and `TypeAliases.kt`. The aliases keep `Entry`/`RecurringRule` resolvable through `import com.sparkwave.walletatease.*`. Don't add `import com.sparkwave.walletatease.core.model.*` in the same file, because two star imports for the same name are ambiguous.
 - **Nesting:** `ScreenContent` scrolls vertically. Call it once per screen; nesting it crashes at runtime.
 
 **Data:**
@@ -93,7 +94,7 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
   - `feature/reminders/PlaceReminders.kt`: the `expense_places` file.
 - **Chart preferences** use DataStore (`DataStoreChartPreferences`).
 - **Built-in categories** come from `app/src/main/assets/catelog_categories_default.json` (`CategoryCatalogSource.ASSET_FILE`), the single source of truth for names, sub-categories, icons and default emoji.
-  - `CategoryCatalogSource` (`core/model/CategoryCatalog.kt`) reads it once through `AssetManager`. `WalletIQApplication.onCreate` installs it, and `WalletIQTheme` installs it in Compose Preview, which never runs the Application.
+  - `CategoryCatalogSource` (`core/model/CategoryCatalog.kt`) reads it once through `AssetManager`. `WalletAtEaseApplication.onCreate` installs it, and `WalletAtEaseTheme` installs it in Compose Preview, which never runs the Application.
   - Tests reach the same file through the class loader. JVM unit tests get it because `src/main/assets` is a `test` resource dir in `app/build.gradle.kts`.
   - Don't read it with `getResourceAsStream` from `src/main/resources` (Preview can't see Java resources), and don't compute catalog values in top-level initializers. Use getters or `by lazy`.
 - **Sync** (`core/sync/`): `SyncController` (enable, disable, `syncNow()` serialized by a mutex, WorkManager scheduling) runs `SyncEngine` (push dirty rows, cursor pull, last writer wins per row) through `FirestoreSyncAdapter`. `RealtimeSyncCoordinator` attaches Firestore snapshot listeners to every local ledger while the app is in the foreground, sync is on and a user is signed in; a remote change triggers a debounced (800 ms), serialized `syncNow()`. In the background, `SyncWorker` runs a one-time job after writes and a 15-minute periodic job.

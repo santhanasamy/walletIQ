@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">WalletIQ</string>
+    <string name="app_name">Wallet@Ease</string>
     <string name="splash_version">v%1$s</string>
 
     <!-- Sign In / Authentication -->
@@ -47,7 +47,7 @@
     <string name="signin_forgot_password">Forgot password?</string>
     <string name="signin_email_submit">Sign in</string>
     <string name="signin_email_create">Create account</string>
-    <string name="signin_new_here">New to WalletIQ?</string>
+    <string name="signin_new_here">New to Wallet@Ease?</string>
     <string name="signin_have_account">Already have an account?</string>
     <string name="signin_switch_to_signup">Create account</string>
     <string name="signin_switch_to_signin">Sign in</string>
@@ -71,8 +71,8 @@
 
     <!-- Sign In / Switch account -->
     <string name="signin_switch_title">Switch Account</string>
-    <string name="signin_switch_warning">This device has WalletIQ data for %1$s. Signing in as %2$s erases it from this device.</string>
-    <string name="signin_switch_warning_settings">Save the WalletIQ data for %1$s before you switch. It is erased from this device when the other account signs in.</string>
+    <string name="signin_switch_warning">This device has Wallet@Ease data for %1$s. Signing in as %2$s erases it from this device.</string>
+    <string name="signin_switch_warning_settings">Save the Wallet@Ease data for %1$s before you switch. It is erased from this device when the other account signs in.</string>
     <string name="signin_switch_unknown_account">your previous account</string>
     <string name="signin_switch_backup_body">Save a backup file first. You can import it later from Settings › Restore JSON backup.</string>
     <string name="signin_switch_save_backup">Save rescue backup</string>
@@ -110,7 +110,7 @@
     <string name="settings_error_change_pin">Could not change PIN. Please try again.</string>
     <string name="settings_your_name">Your Name</string>
     <string name="settings_profile_add_name">Add your name</string>
-    <string name="settings_profile_name_hint">Tap + to set how WalletIQ greets you</string>
+    <string name="settings_profile_name_hint">Tap + to set how Wallet@Ease greets you</string>
     <string name="settings_profile_edit_name">Edit name</string>
     <string name="settings_profile_photo">Profile picture</string>
     <string name="settings_profile_google">Signed in with Google</string>
@@ -152,10 +152,10 @@
     <string name="legal_load_error">Couldn\'t load this page. Check your connection and try again.</string>
     <string name="legal_retry">Retry</string>
     <string name="terms_gate_title">Before You Continue</string>
-    <string name="terms_gate_summary">WalletIQ keeps your finances on this device unless you turn on cloud sync or share a ledger. Please read and accept our terms to continue.</string>
+    <string name="terms_gate_summary">Wallet@Ease keeps your finances on this device unless you turn on cloud sync or share a ledger. Please read and accept our terms to continue.</string>
     <string name="terms_gate_agree">I agree to the Terms &amp; Conditions and Privacy Policy</string>
     <string name="terms_gate_continue">Continue</string>
-    <string name="onboarding_welcome_title">Welcome to WalletIQ</string>
+    <string name="onboarding_welcome_title">Welcome to Wallet@Ease</string>
     <string name="onboarding_welcome_summary">Track spending, plan budgets, and see where your money goes. Your data stays on this device unless you turn on cloud sync or share a ledger.</string>
     <string name="onboarding_welcome_bullet_1">Log expenses and income in seconds</string>
     <string name="onboarding_welcome_bullet_2">Set monthly budgets by category</string>
@@ -391,7 +391,7 @@
     <string name="ledger_restore_backup">Restore JSON backup</string>
     <string name="ledger_export_csv_button">Export CSV</string>
     <string name="ledger_sync">Online sync</string>
-    <string name="ledger_sync_description">Store data in the cloud and sync across devices. Data is readable by the WalletIQ service.</string>
+    <string name="ledger_sync_description">Store data in the cloud and sync across devices. Data is readable by the Wallet@Ease service.</string>
     <string name="ledger_sync_enable">Enable sync</string>
     <string name="ledger_sync_now">Sync now</string>
     <string name="settings_sync_signed_out_hint">Sync is paused while you\'re signed out. Your changes stay on this device and sync when you sign in again.</string>
@@ -423,7 +423,7 @@
     <string name="sync_issues_type_settlement">Settlement</string>
     <string name="sync_issues_type_ledger">Ledger</string>
     <string name="ledger_sync_merge_title">Data Found on This Device and in the Cloud</string>
-    <string name="ledger_sync_merge_message">This device and the cloud both have WalletIQ data. Choose how to sync them.</string>
+    <string name="ledger_sync_merge_message">This device and the cloud both have Wallet@Ease data. Choose how to sync them.</string>
     <string name="ledger_sync_merge_both">Merge both (recommended)</string>
     <string name="ledger_sync_use_cloud">Use cloud data</string>
     <string name="ledger_sync_use_cloud_confirm_title">Replace Device Data With Cloud Data?</string>
@@ -645,7 +645,7 @@
     </plurals>
     <string name="recurring_expense_empty">No recurring expenses yet</string>
     <string name="recurring_income_empty">No recurring income yet</string>
-    <string name="recurring_expense_empty_hint">Use the button below to add rent, bills or subscriptions. WalletIQ schedules them for you.</string>
+    <string name="recurring_expense_empty_hint">Use the button below to add rent, bills or subscriptions. Wallet@Ease schedules them for you.</string>
     <string name="recurring_income_empty_hint">Use the button below to add a salary or other regular income.</string>
     <string name="ledger_no_transactions_hint">Add an expense or income to see it here.</string>
     <string name="ledger_no_spending_hint">Expenses you record for this period show up here.</string>
@@ -655,7 +655,7 @@
     <string name="ledger_no_transactions_in_range_hint">Try another range or add a transaction.</string>
     <string name="ledger_no_transactions_for_date_hint">Tap Add expense to record one for this day.</string>
     <string name="places_empty">No place reminders yet</string>
-    <string name="places_empty_hint">Save a place and WalletIQ reminds you to log expenses when you get there.</string>
+    <string name="places_empty_hint">Save a place and Wallet@Ease reminds you to log expenses when you get there.</string>
     <string name="ledger_no_alerts_title">All within budget</string>
     <string name="ledger_no_budgets_title">No budgets yet</string>
     <string name="insights_no_budgets_hint">Set category budgets to compare them with what you spend.</string>
@@ -702,6 +702,13 @@
     <string name="ledger_v1_tab_shared">Shared (%1$d)</string>
     <string name="ledger_v1_shared_explanation">Collaborate with others on a shared budget</string>
     <string name="ledger_v1_tab_trips">Trips (%1$d)</string>
+    <!-- Create ledger gating -->
+    <string name="ledger_create_needs_account_title">Shared ledgers and trips need an online account</string>
+    <string name="ledger_create_needs_account_body">Sign in with your account and turn on Online sync to share ledgers and plan trips.</string>
+    <string name="ledger_create_needs_sync_title">Shared ledgers and trips need Online sync</string>
+    <string name="ledger_create_needs_sync_body">Turn on Online sync so members can see the same ledger.</string>
+    <string name="ledger_create_learn_more">Learn more</string>
+    <string name="ledger_create_enable_sync">Enable sync</string>
     <string name="ledger_v1_trips_explanation">Track group travel expenses with splits</string>
     <string name="ledger_v1_shared_empty_title">Shared Ledgers</string>
     <string name="ledger_v1_shared_benefit_1">Invite people by email</string>

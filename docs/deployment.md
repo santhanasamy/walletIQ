@@ -1,6 +1,6 @@
 # Deployment and publishing
 
-How WalletIQ is built, configured in Firebase, sent to testers, and published. Design context: [design/README.md](design/README.md). Security and data-safety facts: [design/security.md](design/security.md).
+How Wallet@Ease is built, configured in Firebase, sent to testers, and published. Design context: [design/README.md](design/README.md). Security and data-safety facts: [design/security.md](design/security.md).
 
 > **Production actions need explicit confirmation.** Uploading to App Distribution, deploying Firestore rules and uploading to Play Console are never run without the owner's go-ahead for that specific run.
 
@@ -8,8 +8,8 @@ How WalletIQ is built, configured in Firebase, sent to testers, and published. D
 
 | Build | Application ID | Label | Version name | Config file |
 |---|---|---|---|---|
-| debug | `com.app.walletiq.dev` | "WalletIQ Dev" | `<versionName>-dev` | `app/src/debug/google-services.json` |
-| release | `com.app.walletiq` | — | `<versionName>` | `app/src/release/google-services.json` |
+| debug | `com.sparkwave.walletatease.dev` | "Wallet@Ease Dev" | `<versionName>-dev` | `app/src/debug/google-services.json` |
+| release | `com.sparkwave.walletatease` | — | `<versionName>` | `app/src/release/google-services.json` |
 
 - The two builds install side by side.
 - **Never print, copy or edit the `google-services*.json` files.** Download them from the Firebase console and place them at the paths above. They are not documentation.
@@ -24,12 +24,26 @@ How WalletIQ is built, configured in Firebase, sent to testers, and published. D
 ## Firebase project setup (once per project)
 
 1. Create or choose a Firebase project (separate projects for dev and prod are recommended).
-2. Add an Android app: `com.app.walletiq.dev` for debug, `com.app.walletiq` for release.
+2. Add an Android app: `com.sparkwave.walletatease.dev` for debug, `com.sparkwave.walletatease` for release.
 3. Register the signing certificate fingerprints (next section).
 4. Authentication, Sign-in method: enable **Google** and **Email/Password**.
 5. Enable **Cloud Firestore** (production mode) and deploy the rules (below).
 6. Enable **Crashlytics**.
 7. Download `google-services.json` **after** the steps above and save it to the build type's path.
+
+## App rename: WalletIQ to Wallet@Ease (2026-12-31)
+
+The app was renamed before it was published on Play (it had only gone to testers through App Distribution). The application id changed from `com.app.walletiq` (`.dev`) to `com.sparkwave.walletatease` (`.dev`), so Android, Firebase and Play treat it as a new app.
+
+- **Firebase project:** stays `walletiq-46bf4` (`.firebaserc`). A project id can't be renamed, and it is never shown to users. Firestore paths and rules have no app name in them and don't change.
+- **Firebase Android apps:** in that project, add `com.sparkwave.walletatease.dev` and `com.sparkwave.walletatease`, register their SHA-1 and SHA-256 (next section), then download each `google-services.json` to `app/src/debug/` and `app/src/release/`. Until the files list the new package, the build fails with `No matching client found for package name 'com.sparkwave.walletatease.dev'`.
+- **Old apps:** the `com.app.walletiq*` Firebase apps can be removed once no tester needs the old build.
+- **Testers:** the new build installs next to the old one; it doesn't upgrade it. Local data, the account binding and the passcode stay in the old app. Move data with a JSON backup (Settings) and restore it in the new app, or sign in with cloud sync on. Old `walletiq_…` backups and `meta.app = "WalletIQ"` restore as before ([design/backup_restore.md](design/backup_restore.md)).
+- **Terms:** `LegalDocuments.VERSION` went to 2 with the new name, so every account accepts the terms once more.
+- **App Distribution:** uploads now go to the new Firebase app (taken from the new `google-services.json`). Testers in the `qa` group get a fresh invite for the new app id, and earlier releases stay under the old app. Set the new app id in the distribution config if it's referenced.
+- **Crashlytics:** crash-report history starts again under the new Firebase app.
+- **Google sign-in:** download the `google-services.json` **after** adding the SHA-1 and SHA-256 (next section) **and** enabling the Google provider, or the `default_web_client_id` string resource is missing and sign-in fails. See the general setup steps above.
+- **Play Console:** no Play Console action is needed because the app is not yet published.
 
 ## SHA-1 and SHA-256 registration
 
@@ -103,8 +117,8 @@ firebase deploy --only firestore:rules
 
 There is no release signing key or `signingConfig` in the repository. To set one up:
 
-1. Create an upload keystore outside the repo, for example `keytool -genkeypair -v -keystore ~/keys/walletiq-upload.jks -alias walletiq -keyalg RSA -keysize 4096 -validity 10000`. Back it up; losing it blocks updates unless Play App Signing can reset the upload key.
-2. Keep the passwords out of git: put `walletiq.signing.storeFile`, `walletiq.signing.storePassword`, `walletiq.signing.keyAlias` and `walletiq.signing.keyPassword` in `local.properties` (or CI environment variables). These key names are a suggestion; nothing reads them yet.
+1. Create an upload keystore outside the repo, for example `keytool -genkeypair -v -keystore ~/keys/walletatease-upload.jks -alias walletatease -keyalg RSA -keysize 4096 -validity 10000`. Back it up; losing it blocks updates unless Play App Signing can reset the upload key.
+2. Keep the passwords out of git: put `walletatease.signing.storeFile`, `walletatease.signing.storePassword`, `walletatease.signing.keyAlias` and `walletatease.signing.keyPassword` in `local.properties` (or CI environment variables). These key names are a suggestion; nothing reads them yet.
 3. In `app/build.gradle.kts`, read those properties the same way the distribution settings are read, add `signingConfigs { create("release") { … } }`, and set `signingConfig = signingConfigs.getByName("release")` in the `release` build type.
 4. Register the key's SHA-1 and SHA-256 in Firebase (above), and enroll in Play App Signing when creating the Play app.
 5. Build the bundle: `./gradlew :app:bundleRelease` (output in `app/build/outputs/bundle/release/`).

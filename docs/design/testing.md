@@ -1,6 +1,6 @@
 # Testing
 
-Part of the [WalletIQ design](README.md). Each topic doc lists the tests that encode its rules; this doc covers the layers, commands and how to read results.
+Part of the [Wallet@Ease design](README.md). Each topic doc lists the tests that encode its rules; this doc covers the layers, commands and how to read results.
 
 ## HLD
 
@@ -72,8 +72,8 @@ No screens. `UIScreenshotTest`, `BudgetScreenshotTest`, `BudgetRollupScreenshotT
 
 ```bash
 ./gradlew :app:assembleDebug :app:testDebugUnitTest        # build + all unit tests (the standard check)
-./gradlew :app:testDebugUnitTest --tests "com.app.walletiq.SignInViewModelTest"   # one test class
-./gradlew :app:testDebugUnitTest --tests "com.app.walletiq.SignInViewModelTest.someTestName"  # one test
+./gradlew :app:testDebugUnitTest --tests "com.sparkwave.walletatease.SignInViewModelTest"   # one test class
+./gradlew :app:testDebugUnitTest --tests "com.sparkwave.walletatease.SignInViewModelTest.someTestName"  # one test
 ./gradlew :app:compileDebugAndroidTestKotlin                # compile-check instrumented tests without a device
 ./gradlew :app:connectedDebugAndroidTest                    # instrumented tests (needs a device or emulator)
 ./gradlew :app:lintDebug
@@ -88,7 +88,7 @@ cd firestore-tests && npm install && npm test  # in a second terminal
 
 ### Runner and conventions
 
-- **Runner:** `com.app.walletiq.TrackerTestRunner` (set as `testInstrumentationRunner`), which runs instrumented tests with Hilt.
+- **Runner:** `com.sparkwave.walletatease.TrackerTestRunner` (set as `testInstrumentationRunner`), which runs instrumented tests with Hilt.
 - **Compose UI tests** use `createComposeRule()` (ui-test-junit4). `espresso-core` is pinned to 3.7.0, because 3.5.x breaks on API 35+.
 - **Assertions:** use JUnit assertions (`assertTrue`, `assertEquals`, …). Kotlin `assert()` is a no-op on Android, so a test built on it can never fail.
 - **Assets in JVM tests:** `src/main/assets` is a `test` resource dir in `app/build.gradle.kts`, so JVM tests read `catelog_categories_default.json` through the class loader.

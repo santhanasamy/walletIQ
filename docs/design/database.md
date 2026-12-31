@@ -1,6 +1,6 @@
 # Database (Room v13 and local stores)
 
-Part of the [WalletIQ design](README.md). Related: [sync.md](sync.md) (how the sync columns are used), [backup_restore.md](backup_restore.md).
+Part of the [Wallet@Ease design](README.md). Related: [sync.md](sync.md) (how the sync columns are used), [backup_restore.md](backup_restore.md).
 
 ## HLD
 
@@ -89,7 +89,7 @@ No screens of its own; every tab reads the active ledger from Room.
 
 ### Tables (schema v13)
 
-Source: `app/schemas/com.app.walletiq.core.data.database.ExpenseDatabase/13.json` and `V13Entities.kt` / `V12Entities.kt`. `@Database(version = 13)` in `ExpenseDatabase.kt`. "S" in the last column means the table has the six sync columns.
+Source: `app/schemas/com.sparkwave.walletatease.core.data.database.ExpenseDatabase/13.json` (Room names the folder after the database class, so it moved with the package rename) and `V13Entities.kt` / `V12Entities.kt`. `@Database(version = 13)` in `ExpenseDatabase.kt`. "S" in the last column means the table has the six sync columns.
 
 | Table | Primary key | Columns (type, default) | Sync |
 |---|---|---|---|

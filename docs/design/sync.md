@@ -1,6 +1,6 @@
 # Sync
 
-Part of the [WalletIQ design](README.md). Related: [database.md](database.md) (sync columns, row lifecycle), [ledgers.md](ledgers.md) (membership writes), [security.md](security.md).
+Part of the [Wallet@Ease design](README.md). Related: [database.md](database.md) (sync columns, row lifecycle), [ledgers.md](ledgers.md) (membership writes), [security.md](security.md).
 
 ## HLD
 
@@ -110,7 +110,7 @@ flowchart LR
 | `SyncTable` + `tables/*Table.kt` | `core/sync/SyncTable.kt`, `core/sync/tables/` | row to record mappers and LWW apply |
 | `SyncStatus` | `core/sync/SyncStatus.kt` | UI status |
 | `SyncIssuesViewModel`, `SyncIssuesScreen` | `feature/settings/syncissues/` | Couldn't sync page (Settings page 8): grouped quarantined rows, Retry, Retry all, Discard, Discard all |
-| `QuarantineReleaseOnUpdate` | `core/sync/quarantine/QuarantineReleaseOnUpdate.kt` | clears the quarantine once after an install or update (`WalletIQApplication.onCreate`, background thread) |
+| `QuarantineReleaseOnUpdate` | `core/sync/quarantine/QuarantineReleaseOnUpdate.kt` | clears the quarantine once after an install or update (`WalletAtEaseApplication.onCreate`, background thread) |
 | `SyncWorker` | `core/sync/SyncWorker.kt` | `@HiltWorker`; calls `controller.syncNow()` |
 | `RealtimeSyncCoordinator` | `core/sync/RealtimeSyncCoordinator.kt` | foreground listeners, debounce, single consumer |
 | `FirestoreSyncAdapter` | `core/sync/firestore/FirestoreSyncAdapter.kt` | Firestore push, pull, observe, discovery query |
@@ -337,7 +337,7 @@ No `setBackoffCriteria` is set, so WorkManager defaults apply.
 
 ### Foreground realtime sync
 
-`core/sync/RealtimeSyncCoordinator.kt` (`@Singleton`) makes sync near real time while the app is open. `WalletIQApplication.onCreate` calls `initialize()`, which registers a `ProcessLifecycleOwner` observer, starts the single sync consumer and collects `GoogleAuthenticator.authStateFlow()`. All coordinator state runs on one single-threaded dispatcher (`Dispatchers.IO.limitedParallelism(1)`).
+`core/sync/RealtimeSyncCoordinator.kt` (`@Singleton`) makes sync near real time while the app is open. `WalletAtEaseApplication.onCreate` calls `initialize()`, which registers a `ProcessLifecycleOwner` observer, starts the single sync consumer and collects `GoogleAuthenticator.authStateFlow()`. All coordinator state runs on one single-threaded dispatcher (`Dispatchers.IO.limitedParallelism(1)`).
 
 ```mermaid
 sequenceDiagram
@@ -455,7 +455,7 @@ sequenceDiagram
   - `REMOVED` rows follow the same rules; their pull is denied, so nothing comes back, and once nothing dirty is left the next sync removes the ledger (see the removal rows above).
   - The discard step itself never triggers the personal-ledger self-heal, also not for the personal ledger row; the `syncNow()` that follows can, like any sync that is denied on the own personal ledger.
 - **Result of Retry and Discard:** both return the result of the local step only. The follow-up `syncNow()` still runs (and is awaited), but its outcome shows through the sync status, not as a failed action: Discard all on a `REMOVED` ledger ends in "You were removed from a ledger", and an unrelated ledger's error is that ledger's, so neither shows "Couldn't finish. Try again."
-- **Release on install or update** (`QuarantineReleaseOnUpdate.runOnce()`, from `WalletIQApplication.onCreate` on a background thread): compares `PackageInfo.lastUpdateTime` with `last_install_time` in the `sync_quarantine` SharedPreferences file. When they differ (or nothing is stored yet, the first run) it clears the whole quarantine, then stores the new value, so rows rejected because of an app bug get one fresh try with the fixed payload on the next sync. `lastUpdateTime` changes on every install, including a debug reinstall without a `versionCode` bump.
+- **Release on install or update** (`QuarantineReleaseOnUpdate.runOnce()`, from `WalletAtEaseApplication.onCreate` on a background thread): compares `PackageInfo.lastUpdateTime` with `last_install_time` in the `sync_quarantine` SharedPreferences file. When they differ (or nothing is stored yet, the first run) it clears the whole quarantine, then stores the new value, so rows rejected because of an app bug get one fresh try with the fixed payload on the next sync. `lastUpdateTime` changes on every install, including a debug reinstall without a `versionCode` bump.
 - `SyncStatus.error` is shown raw in Settings (English exception text), not through `UiText` and `strings.xml` (R14).
 - `SyncStatus.dirtyCount` is recomputed only when the state, the error, the active ledger or the quarantine count changes, so "N changes waiting" can be stale.
 
@@ -521,7 +521,7 @@ A last-resort rescue, not built yet: keep a verified copy of the device's data, 
 
 ### Tests
 
-- Unit: `SyncEngineTest`, `SyncEnginePushTest` (chunks, fallback, quarantine, owner and viewer checks), `SyncEngineMembershipTest` (membership check, `REMOVED`), `PersonalLedgerSelfHealTest` (re-upload of a deleted personal ledger, and no re-upload for a single denied row), `LocalLedgerRemovalTest` (leave and delete remove the quarantine entries), `SyncControllerStatusTest` (ATTENTION), `QuarantineActionsTest` (Retry, Discard, Discard all, release on update), `SyncIssuesViewModelTest` (grouping, actions, `describe` titles and fallbacks, in `app/src/test/java/com/app/walletiq/settings/`), `TwoDeviceSyncTest` (propagation, LWW tie-break, edit during push, recurring posted on both devices, built-ins not duplicated, trip entries with splits), `TripSyncTest`, `LedgerDiscoveryTest`, `SyncAccountGuardTest`, `RealtimeSyncCoordinatorTest`, `JsonConverterTest`, `SyncDataSafetyGateTest`, `SettingsViewModelTest`. The sync suites live in `app/src/test/java/com/app/walletiq/sync/` and use `FakeSyncAdapter`.
+- Unit: `SyncEngineTest`, `SyncEnginePushTest` (chunks, fallback, quarantine, owner and viewer checks), `SyncEngineMembershipTest` (membership check, `REMOVED`), `PersonalLedgerSelfHealTest` (re-upload of a deleted personal ledger, and no re-upload for a single denied row), `LocalLedgerRemovalTest` (leave and delete remove the quarantine entries), `SyncControllerStatusTest` (ATTENTION), `QuarantineActionsTest` (Retry, Discard, Discard all, release on update), `SyncIssuesViewModelTest` (grouping, actions, `describe` titles and fallbacks, in `app/src/test/java/com/sparkwave/walletatease/settings/`), `TwoDeviceSyncTest` (propagation, LWW tie-break, edit during push, recurring posted on both devices, built-ins not duplicated, trip entries with splits), `TripSyncTest`, `LedgerDiscoveryTest`, `SyncAccountGuardTest`, `RealtimeSyncCoordinatorTest`, `JsonConverterTest`, `SyncDataSafetyGateTest`, `SettingsViewModelTest`. The sync suites live in `app/src/test/java/com/sparkwave/walletatease/sync/` and use `FakeSyncAdapter`.
 - Rules: `firestore-tests/rules.test.js` (see [testing.md](testing.md)).
 
 ### Known limitations

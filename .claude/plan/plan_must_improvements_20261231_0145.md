@@ -134,3 +134,5 @@ Switcher pill: show the pill as a loading placeholder in place of the app name w
 4. One combined review + `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin` + targeted instrumented tests on `emulator-5554` only.
 
 - [ ] Plan approved (with the order above)
+
+**Update 02:03 (user):** the app is not published on Play (Firebase QA only), so `applicationId` changes to `com.sparkwave.walletatease` (debug `.dev`) in this batch, not later. The build after the flip needs the new `google-services.json` files; the final checklist lists the Firebase/SHA steps.

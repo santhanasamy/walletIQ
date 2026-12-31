@@ -1,6 +1,6 @@
 # Feature Toggles
 
-Part of the [WalletIQ design](README.md).
+Part of the [Wallet@Ease design](README.md).
 
 ## HLD
 

@@ -1,6 +1,6 @@
 # Ledgers
 
-Part of the [WalletIQ design](README.md). Related: [trips.md](trips.md) (trip ledgers), [sync.md](sync.md) (membership writes, discovery), [database.md](database.md).
+Part of the [Wallet@Ease design](README.md). Related: [trips.md](trips.md) (trip ledgers), [sync.md](sync.md) (membership writes, discovery), [database.md](database.md).
 
 ## HLD
 
@@ -173,12 +173,13 @@ flowchart LR
 - **Tabs:** "Shared (N)" and "Trips (N)" with count badges, each with an icon (Person / Calendar).
 - **Shared / Trips tab content:** an explanation line, a "Learn more" text button, the ledger cards (or an empty state card with art, title, 3 benefit bullets and a "Learn more" button).
 - **Ledger cards:** emoji tile, name, one meta line (role · members, or trip dates · currency), Archived badge, "✓ In use" pill, ⋯ menu (same items and rules as the sheet).
-- **Bottom action bar:** pinned, one primary button ("New shared ledger" or "New trip" depending on the selected tab), sync-off hint when disabled.
+- **Bottom action bar:** pinned, one primary button ("New shared ledger" or "New trip" depending on the selected tab). The button stays enabled; when tapped while signed out or sync is off, it shows a warning dialog instead of creating. The dialog explains the requirement ("Shared ledgers and trips need an online account" when signed out, "…need Online sync" when sync is off) and offers "Learn more" (opens the guide at the matching page: 1 for Shared, 2 for Trip) and "Cancel". When signed in and sync is off, the dialog also shows "Enable sync" (same first-sync merge path as the sync-required dialog).
 - **Learn more:** opens the info pager at the correct initial page (0 Personal, 1 Shared, 2 Trip).
-- **Info pager:** `ModalBottomSheet` with a `HorizontalPager` of 3 pages, page dots, and a "Continue" or "Done" button. Each page has an art illustration (canvas-drawn like the switcher screen), title, 1-line summary, and 3 short bullets. Content from `ledger_info_*` strings.
-- **Behaviour:** identical to the sheet (select, Edit/Delete for owners, Details/Leave for members, create with sync-off lock, same confirm dialogs reused through `LedgerActionDialogs`). Selecting a ledger / create / details call `onBack()` to close V1, like the sheet dismisses.
+- **Info pager:** `ModalBottomSheet` with a `HorizontalPager` of 3 pages, page dots, and a "Continue" or "Done" button. Each page has an art illustration (canvas-drawn like the switcher screen), title, 1-line summary, and 3 short bullets. Content from `ledger_info_*` strings. When signed out, the Shared and Trip pages show "Sign in to sync" instead of "Enable sync"; tapping it calls `LocalSignOut`, which locks the app and returns to the sign-in screen.
+- **Behaviour:** identical to the sheet (select, Edit/Delete for owners, Details/Leave for members, same confirm dialogs reused through `LedgerActionDialogs`). Selecting a ledger / create / details call `onBack()` to close V1, like the sheet dismisses.
 - **Back:** closes V1 and stays on the current tab (doesn't leave the app).
 - **Layout:** content max 720dp wide on tablets, like other full-screen pages.
+- **Pill placeholder:** while `activeLedger == null` (the first load), `MainScaffold` shows a pill-shaped loading placeholder (same size as `LedgerSwitcherPill`, no text, not clickable, testTag `ledger_pill_placeholder`) in the TopAppBar title slot instead of the app name. This keeps the left slot always occupied by the switcher UI.
 
 ### Ledger Details screen
 

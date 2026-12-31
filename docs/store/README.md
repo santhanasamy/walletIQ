@@ -61,7 +61,7 @@ From the repo root:
 ./gradlew :app:installDebug
 ```
 
-1. Open **WalletIQ Dev** and sign in with the demo account.
+1. Open **Wallet@Ease Dev** and sign in with the demo account.
 2. Load the demo data from **Settings → Developer Settings**, so every screen has realistic content.
 3. Close any banners or sync messages.
 
@@ -150,7 +150,7 @@ This is what a real phone looked like when checked on 2026-12-28.
 | Screen | `adb shell wm size` / `wm density` | 1080×2400, 420 dpi |
 | Navigation | `adb shell cmd overlay list \| grep navbar` | 3-button is on; the `gestural` overlay is listed, so `start` can switch to it |
 | Demo mode | `adb shell settings get global sysui_demo_allowed` | `0`; `start` sets it to `1`, and `end` puts it back |
-| App | `adb shell pm list packages --user 0 \| grep walletiq` | `com.app.walletiq.dev` is installed |
+| App | `adb shell pm list packages --user 0 \| grep walletatease` | `com.sparkwave.walletatease.dev` is installed |
 
 For this phone:
 

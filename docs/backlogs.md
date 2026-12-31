@@ -1,4 +1,4 @@
-# Backlogs in `WalletIQ`
+# Backlogs in `Wallet@Ease`
 
 ## Must improvements
 
@@ -17,10 +17,10 @@
         - Or is that good enough to change only the "namespace" in build.gradle.kts to reduce the change radius.
     [x] Rename all the places.
     [x] Generate/Update the google play assets accordingly.
-        - Play store descriptions (May be include like simple & easy to use ledgers/wallets for personal, trip, shared etc.,)
-        - Image assets update.
+        - [x] Play store descriptions (May be include like simple & easy to use ledgers/wallets for personal, trip, shared etc.,)
+        - [ ] Image assets update (templates renamed; PNGs to regenerate)
     [x] Update all the application name references and paths.
-    [x] Any other dependencies needs to be updated like google-play, firebase, 
+    [ ] Any other dependencies needs to be updated like google-play, firebase (waiting for new Firebase Android apps + google-services.json) 
 
 ## common Improvements
 [ ] Record who created each entry (`created_by`) so reset "Only me / Choose" in shared ledgers is exact instead of matching the last editor (`updated_by`). See [data_reset.md](design/data_reset.md#known-limitations).

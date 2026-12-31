@@ -1,8 +1,8 @@
 # Sync failures and recovery
 
-Part of the [WalletIQ design](README.md). Related: [sync.md](sync.md) (the sync contract, cycle and engine tables), [ledgers.md](ledgers.md) (roles and the viewer guard), [backup_restore.md](backup_restore.md) (JSON backup and rescue backup), [auth.md](auth.md) (sign-in and Switch account), [testing.md](testing.md).
+Part of the [Wallet@Ease design](README.md). Related: [sync.md](sync.md) (the sync contract, cycle and engine tables), [ledgers.md](ledgers.md) (roles and the viewer guard), [backup_restore.md](backup_restore.md) (JSON backup and rescue backup), [auth.md](auth.md) (sign-in and Switch account), [testing.md](testing.md).
 
-This doc explains, in plain words, what WalletIQ does when cloud sync goes wrong and what the user should do about it. It describes the app as built. [sync.md](sync.md) stays the reference for the sync contract; this doc is the "what happens and what do I do" view on top of it.
+This doc explains, in plain words, what Wallet@Ease does when cloud sync goes wrong and what the user should do about it. It describes the app as built. [sync.md](sync.md) stays the reference for the sync contract; this doc is the "what happens and what do I do" view on top of it.
 
 ## In short
 
@@ -241,7 +241,7 @@ A parked row is skipped only while its `local_rev` is the same as when it was re
 |---|---|---|
 | **The row is edited** | Any edit raises `local_rev`, so the next cycle no longer sees it as parked and pushes it. | If the cloud accepts it, the entry is removed. If it refuses again, the entry is replaced with the new `local_rev`. |
 | **Retry** | The user taps Retry or Retry all on the Couldn't sync page. | Runs a sync at once. |
-| **App installed or updated** | `QuarantineReleaseOnUpdate.runOnce()`, called from `WalletIQApplication.onCreate` on a background thread, compares the install time (`PackageInfo.lastUpdateTime`) with the value stored in the `sync_quarantine` preferences file. When it changed, it clears the whole quarantine once. | It does **not** start a sync itself. The rows go up with the next sync, usually the one that runs when the app comes to the foreground; if that sync starts before the release finishes, they go up with the one after. A debug reinstall counts as an update. |
+| **App installed or updated** | `QuarantineReleaseOnUpdate.runOnce()`, called from `WalletAtEaseApplication.onCreate` on a background thread, compares the install time (`PackageInfo.lastUpdateTime`) with the value stored in the `sync_quarantine` preferences file. When it changed, it clears the whole quarantine once. | It does **not** start a sync itself. The rows go up with the next sync, usually the one that runs when the app comes to the foreground; if that sync starts before the release finishes, they go up with the one after. A debug reinstall counts as an update. |
 
 Nothing else retries a parked row. Viewer rows are parked again at once on Retry while the user is still a viewer.
 
@@ -324,23 +324,23 @@ Restored rows will keep their original `updated_at`, be marked dirty and go up t
 ### Logcat
 
 ```bash
-adb logcat -s WalletIQ SyncController
+adb logcat -s WalletAtEase SyncController
 ```
 
 | Tag | Lines worth reading |
 |---|---|
-| `WalletIQ` | `RealtimeSyncCoordinator: sync failed` (with the exception), `Sync action failed` (Settings toggle or Sync now), `Removed from a ledger with N unsynced change(s)`, `Ledger discovery failed`, `Discovered N remote ledger(s)`, `Quarantine release on update failed`, `Could not read the install time; quarantine kept` |
+| `WalletAtEase` | `RealtimeSyncCoordinator: sync failed` (with the exception), `Sync action failed` (Settings toggle or Sync now), `Removed from a ledger with N unsynced change(s)`, `Ledger discovery failed`, `Discovered N remote ledger(s)`, `Quarantine release on update failed`, `Could not read the install time; quarantine kept` |
 | `SyncController` | `Quarantine action failed` (a Retry or Discard whose local step threw) |
 | `Firestore` | the Firestore SDK's own warnings |
 
 ### Inspect `sync_quarantine` on a device
 
-The debug build is `com.app.walletiq.dev` and the database file is `expenses.db`. Either use Android Studio's App Inspection → Database Inspector, or copy the files and open them locally:
+The debug build is `com.sparkwave.walletatease.dev` and the database file is `expenses.db`. Either use Android Studio's App Inspection → Database Inspector, or copy the files and open them locally:
 
 ```bash
-mkdir -p /tmp/walletiq-db && cd /tmp/walletiq-db
+mkdir -p /tmp/walletatease-db && cd /tmp/walletatease-db
 for f in expenses.db expenses.db-wal expenses.db-shm; do
-  adb exec-out run-as com.app.walletiq.dev cat databases/$f > $f
+  adb exec-out run-as com.sparkwave.walletatease.dev cat databases/$f > $f
 done
 sqlite3 expenses.db "SELECT ledger_id, collection, row_id, local_rev, reason, detail, datetime(rejected_at/1000,'unixepoch') FROM sync_quarantine ORDER BY rejected_at;"
 sqlite3 expenses.db "SELECT ledger_id, collection, cursor_ms, last_success_at, last_error FROM sync_state;"

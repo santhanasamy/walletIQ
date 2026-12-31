@@ -1,4 +1,4 @@
-/* Shared styles for the WalletIQ store artwork. Offline only: system fonts, no external assets. */
+/* Shared styles for the Wallet@Ease store artwork. Offline only: system fonts, no external assets. */
 :root {
   --primary: #047857;
   --accent: #34D399;
@@ -102,11 +102,26 @@ body {
 
 /* ---------- Feature graphic (1024 x 500) ---------- */
 
-.feature { width: 1024px; height: 500px; display: flex; align-items: center; justify-content: center; gap: 56px; }
+/* Safe area: everything sits inside the central ~924 x 400 (50 px margins), because Play may crop
+   or overlay the edges. The column is centred, so the bottom-right corner stays empty. */
+.feature { width: 1024px; height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 46px; }
 
-.feature .mark { width: 220px; height: 220px; border-radius: 52px; background: var(--primary); box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.5), 0 30px 60px rgba(2, 6, 23, 0.5); }
+.feature .brand { display: flex; align-items: center; gap: 40px; }
+
+.feature .mark { flex: none; width: 168px; height: 168px; border-radius: 40px; background: var(--primary); box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.5), 0 24px 48px rgba(2, 6, 23, 0.5); }
 .feature .mark svg { width: 100%; height: 100%; display: block; }
 
-.feature .name { font-size: 112px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+.feature .name { font-size: 96px; font-weight: 800; letter-spacing: -2.5px; line-height: 1; white-space: nowrap; }
 .feature .name .iq { color: var(--accent); }
-.feature .tagline { margin-top: 22px; font-size: 40px; font-weight: 500; color: #D1FAE5; }
+.feature .tagline { margin-top: 16px; font-size: 34px; font-weight: 500; color: #D1FAE5; white-space: nowrap; }
+
+.feature .chips { list-style: none; display: flex; gap: 14px; }
+.feature .chips li {
+  display: flex; align-items: center; gap: 10px;
+  height: 48px; padding: 0 20px 0 16px;
+  border-radius: 24px;
+  background: rgba(2, 44, 34, 0.55);
+  box-shadow: inset 0 0 0 1.5px rgba(52, 211, 153, 0.45);
+  font-size: 21px; font-weight: 600; color: #ECFDF5; white-space: nowrap;
+}
+.feature .chips svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

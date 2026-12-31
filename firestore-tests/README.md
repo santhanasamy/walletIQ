@@ -1,6 +1,6 @@
 # Firestore Security Rules Tests
 
-This directory contains unit tests for WalletIQ's Firestore security rules (`../firestore.rules`).
+This directory contains unit tests for Wallet@Ease's Firestore security rules (`../firestore.rules`).
 
 ## How it works
 

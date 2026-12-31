@@ -1,4 +1,4 @@
-# WalletIQ
+# Wallet@Ease
 
 An offline-first personal finance app for Android 8.0+ with optional cloud sync, shared ledgers, trip expense tracking, and split settlement. Built with Kotlin, Jetpack Compose, Material 3, Room, Firebase Auth and Cloud Firestore.
 
@@ -53,12 +53,12 @@ The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest
 ```
 
-The instrumented tests require a device or emulator and use the custom Hilt runner `TrackerTestRunner`. **Warning:** `connectedDebugAndroidTest` uninstalls the app when it finishes, which wipes the dev app's local data on that device. To keep the data, install with `./gradlew :app:installDebug :app:installDebugAndroidTest` and run a class with `adb shell am instrument -w -e class com.app.walletiq.<TestClass> com.app.walletiq.dev.test/com.app.walletiq.TrackerTestRunner`.
+The instrumented tests require a device or emulator and use the custom Hilt runner `TrackerTestRunner`. **Warning:** `connectedDebugAndroidTest` uninstalls the app when it finishes, which wipes the dev app's local data on that device. To keep the data, install with `./gradlew :app:installDebug :app:installDebugAndroidTest` and run a class with `adb shell am instrument -w -e class com.sparkwave.walletatease.<TestClass> com.sparkwave.walletatease.dev.test/com.sparkwave.walletatease.TrackerTestRunner`.
 
 **Build types:**
 
-- **Debug:** application ID `com.app.walletiq.dev`, label "WalletIQ Dev", config `app/src/debug/google-services.json`
-- **Release:** application ID `com.app.walletiq`, config `app/src/release/google-services.json`
+- **Debug:** application ID `com.sparkwave.walletatease.dev`, label "Wallet@Ease Dev", config `app/src/debug/google-services.json`
+- **Release:** application ID `com.sparkwave.walletatease`, config `app/src/release/google-services.json`
 
 ## Distribution
 

@@ -1,14 +1,14 @@
 # Third-Party Notices
 
-This document contains the licences for third-party software used in WalletIQ.
+This document contains the licences for third-party software used in Wallet@Ease.
 
 ## Lucide Icons
 
-WalletIQ uses path data from Lucide icons in:
+Wallet@Ease uses path data from Lucide icons in:
 
 - Hand-drawn app glyphs (`core/designsystem/AppIcon.kt`): Lock, Fingerprint, Backup, Restore, Pencil, Location, Utilities, Gas, Water, Eye, User
 - Icon packs (`app/src/main/assets/icon_packs.json`): ~136 icons for category markers and user customization, including shopping-cart, house, plug, zap, flame, fuel, wifi, smartphone, droplet, trash-2, utensils, coffee, croissant, sandwich, pizza, cake-slice, cookie, soup, graduation-cap, book-open, calculator, music, trophy, car, sparkles, shopping-bag, heart-pulse, clapperboard, hand-heart, shield, repeat, scissors, paw-print, plane, gift, dumbbell, hammer, bug, tag, banknote, wallet, briefcase, badge-dollar-sign, handshake, percent, receipt, piggy-bank, and others.
-- Not a Lucide icon: `house-dollar` (Mortgage) in `icon_packs.json` is WalletIQ's own work. It reuses the Lucide `house` outline path and adds a dollar mark drawn for WalletIQ.
+- Not a Lucide icon: `house-dollar` (Mortgage) in `icon_packs.json` is Wallet@Ease's own work. It reuses the Lucide `house` outline path and adds a dollar mark drawn for Wallet@Ease.
 
 Lucide is licensed under the ISC License:
 

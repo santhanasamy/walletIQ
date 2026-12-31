@@ -1,6 +1,6 @@
 # Authentication, account binding and the Terms gate
 
-Part of the [WalletIQ design](README.md). Related: [backup_restore.md](backup_restore.md) (rescue backup), [sync.md](sync.md) (account guard), [security.md](security.md) (legal pages). The skill `.claude/skills/walletiq-auth/SKILL.md` holds the hard rules checklist and points here.
+Part of the [Wallet@Ease design](README.md). Related: [backup_restore.md](backup_restore.md) (rescue backup), [sync.md](sync.md) (account guard), [security.md](security.md) (legal pages). The skill `.claude/skills/walletiq-auth/SKILL.md` holds the hard rules checklist and points here.
 
 ## HLD
 
@@ -190,13 +190,13 @@ stateDiagram-v2
 
 - **Offline.** A PIN or fingerprint unlocks the bound account's local data without calling Firebase. The session may have expired, but the data is still usable offline.
 - **Availability:** only when the device is bound and a PIN is configured. Setting up a PIN requires a successful account sign-in first.
-- **Never remembered.** WalletIQ itself never stores the Firebase session; Firebase keeps its own. That remembered Firebase session is the only thing that can unlock at launch, and only when its uid matches the bound uid (`checkRememberedSession`). A Firebase user that doesn't match is signed out. Otherwise the user sees the sign-in screen, and passcode/fingerprint is offered.
+- **Never remembered.** Wallet@Ease itself never stores the Firebase session; Firebase keeps its own. That remembered Firebase session is the only thing that can unlock at launch, and only when its uid matches the bound uid (`checkRememberedSession`). A Firebase user that doesn't match is signed out. Otherwise the user sees the sign-in screen, and passcode/fingerprint is offered.
 - **Create account** is never blocked. A new account on a bound device goes to SwitchAccount.
 - **Sign out** (Settings, through `LocalSignOut`) only locks the app. The binding and the data stay. While the app is locked, `SecureApp` resets navigation (`LedgerViewModel.navigate(0)`), so the next unlock always opens Home. What a passcode unlock after sign-out can and can't do is in [Sign out and the offline session](#sign-out-and-the-offline-session).
 
 ### Sign out and the offline session
 
-**Two separate things.** WalletIQ keeps two kinds of "signed in" apart:
+**Two separate things.** Wallet@Ease keeps two kinds of "signed in" apart:
 
 | | **Local unlock** | **Online session** |
 |---|---|---|
@@ -353,7 +353,7 @@ into ledgers/newUid`"]
 
 - **Remote deletes still arrive.** Data deleted on another device, or by Reset Data, syncs down on the next sign-in. Signing out doesn't undo or block that.
 - **Background retries.** While signed out with sync on, every `SyncWorker` run fails "Not signed in" and retries with backoff ([sync.md](sync.md) R5).
-- **Google access isn't revoked.** Sign out ends the Firebase session and clears Credential Manager's saved choice; it doesn't revoke WalletIQ's access in the user's Google account.
+- **Google access isn't revoked.** Sign out ends the Firebase session and clears Credential Manager's saved choice; it doesn't revoke Wallet@Ease's access in the user's Google account.
 - **The passcode protects only local data.** It never proves identity to Firebase and can't open an online session.
 - **Shared-ledger edits made offline can conflict.** They are pushed later and resolved by last writer wins per row ([sync.md](sync.md#conflict-resolution-last-writer-wins-per-row)).
 - **Viewer edits offline.** The viewer guard needs a uid, so a viewer's offline edits are rejected on the next sync and quarantined.
@@ -548,7 +548,7 @@ sequenceDiagram
 
 - `ownerVerified` is true for the Settings origin and when `switch_clearance` is set.
 - On the sign-in path with a passcode on the device, it starts false. The rescue step shows a passcode field (`switch_owner_pin_field`, button `switch_owner_pin_button`). `SignInViewModel.verifySwitchPin(pin)` checks it with `PinStore.verify` and sets `ownerVerified`, or shows `signin_error_incorrect_pin`.
-- **Deliberate user decision (2026-12-25):** on the sign-in path with **no** passcode on the device, `ownerVerified` is true from the start, and the rescue backup works as normal (save, verify, then type ERASE). This means anyone holding an unlocked phone can save a backup of the WalletIQ data. Setting a passcode protects against that.
+- **Deliberate user decision (2026-12-25):** on the sign-in path with **no** passcode on the device, `ownerVerified` is true from the start, and the rescue backup works as normal (save, verify, then type ERASE). This means anyone holding an unlocked phone can save a backup of the Wallet@Ease data. Setting a passcode protects against that.
 
 **UI:** `SwitchAccountScreen` shows the from/to email hints, the safety assessment, the passcode step when the owner isn't verified yet, a "Save rescue backup" button (disabled once verified), the typed `ERASE` confirmation field (enabled only when data is safe), and Cancel (hidden once the wipe starts). The Settings origin shows Continue instead of ERASE.
 

@@ -1,6 +1,6 @@
 # Trips
 
-Part of the [WalletIQ design](README.md). Related: [ledgers.md](ledgers.md) (a trip is a `TRIP` ledger), [sync.md](sync.md), [budgets_categories.md](budgets_categories.md).
+Part of the [Wallet@Ease design](README.md). Related: [ledgers.md](ledgers.md) (a trip is a `TRIP` ledger), [sync.md](sync.md), [budgets_categories.md](budgets_categories.md).
 
 ## HLD
 
@@ -161,7 +161,7 @@ flowchart LR
 
 ### Tests
 
-- Unit: `SplitRulesTest`, `BalancesTest`, `TripRepositoryTest`, `TripValidationTest`, `TripDefaultIconTest` (in `app/src/test/java/com/app/walletiq/trip/`), `TripAggregationTest`, `EditorTripSplitTest`, `ParticipantNameTest`, `CollaborationViewModelTripTest`, `TripSyncTest`.
+- Unit: `SplitRulesTest`, `BalancesTest`, `TripRepositoryTest`, `TripValidationTest`, `TripDefaultIconTest` (in `app/src/test/java/com/sparkwave/walletatease/trip/`), `TripAggregationTest`, `EditorTripSplitTest`, `ParticipantNameTest`, `CollaborationViewModelTripTest`, `TripSyncTest`.
 
 ### Known limitations
 
