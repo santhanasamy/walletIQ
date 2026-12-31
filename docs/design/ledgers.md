@@ -168,10 +168,10 @@ flowchart LR
 ### Switch Ledger V1 (full screen)
 
 - **When shown:** when the `ledger_switcher_fullscreen_v1` feature toggle is on (the default; Settings → Developer Settings → App Toggles). The pill opens V1 as a full-screen page (like Ledger Details / Trip details) instead of the sheet.
-- **Top bar:** back arrow, title "Ledgers".
+- **Top bar:** back arrow, title "My Ledgers".
 - **Personal section:** title "Personal" with a "Learn more" text button, an explanation ("Your default ledger. Only you can see it, and it works offline."), and the personal ledger card. A full-width divider separates it from the tabs below.
 - **Tabs:** "Shared (N)" and "Trips (N)" with count badges, each with an icon (Person / Calendar).
-- **Shared / Trips tab content:** an explanation line, a "Learn more" text button, the ledger cards (or an empty state card with art, title, 3 benefit bullets and a "Learn more" button).
+- **Shared / Trips tab content:** an explanation line, the ledger cards (or an empty state card with art, title, 3 benefit bullets and a "Learn more" button).
 - **Ledger cards:** emoji tile, name, one meta line (role · members, or trip dates · currency), Archived badge, "✓ In use" pill, ⋯ menu (same items and rules as the sheet).
 - **Bottom action bar:** pinned, one primary button ("New shared ledger" or "New trip" depending on the selected tab). The button stays enabled; when tapped while signed out or sync is off, it shows a warning dialog instead of creating. The dialog explains the requirement ("Shared ledgers and trips need an online account" when signed out, "…need Online sync" when sync is off) and offers "Learn more" (opens the guide at the matching page: 1 for Shared, 2 for Trip) and "Cancel". When signed in and sync is off, the dialog also shows "Enable sync" (same first-sync merge path as the sync-required dialog).
 - **Learn more:** opens the info pager at the correct initial page (0 Personal, 1 Shared, 2 Trip).

@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import com.sparkwave.walletatease.feature.main.ledgerswitcher.LEARN_MORE_BAR_TAG
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -248,9 +250,8 @@ class LedgerSwitcherV1InteractionTest {
         composeTestRule.onNodeWithText(tripsTab).performClick()
         composeTestRule.waitForIdle()
 
-        // Personal has its own "Learn more"; the Trips tab's link is the last one in the tree.
-        val learnMore = context.getString(R.string.ledger_v1_learn_more)
-        composeTestRule.onAllNodesWithText(learnMore).onLast().performClick()
+        // The empty Trips tab shows "Learn more" in the bottom bar, next to New trip.
+        composeTestRule.onNodeWithTag(LEARN_MORE_BAR_TAG).performClick()
         composeTestRule.waitForIdle()
 
         // The info pager opens on the Trip page.

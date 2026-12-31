@@ -20,12 +20,12 @@ class LegalDocumentsTest {
             val html = asset(it)
             assertTrue(html.contains("prefers-color-scheme"))
             assertFalse(html.contains("<script", ignoreCase = true))
-            listOf("{{PUBLISHER_NAME}}", "{{CONTACT_EMAIL}}", "{{EFFECTIVE_DATE}}").forEach { p -> assertTrue("$it $p", html.contains(p)) }
+            assertFalse("$it has an unfilled {{placeholder}}", html.contains("{{"))
+            assertFalse("$it still highlights a placeholder", html.contains("class=\"placeholder\""))
             assertTrue(html.contains("<!-- Draft – not legal advice -->"))
         }
         val privacy = asset("legal/privacy_policy.html")
         listOf("Crashlytics", "Firestore", "location", "backup").forEach { assertTrue(it, privacy.contains(it, ignoreCase = true)) }
-        assertTrue(asset("legal/terms_and_conditions.html").contains("{{GOVERNING_LAW}}"))
     }
 
     @Test

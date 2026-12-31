@@ -98,7 +98,7 @@ flowchart LR
 
 | Piece | File | Notes |
 |---|---|---|
-| Documents | `app/src/main/assets/legal/privacy_policy.html`, `legal/terms_and_conditions.html` | Self-contained HTML with inline CSS, `color-scheme: light dark` and a `prefers-color-scheme: dark` block. Placeholders `{{PUBLISHER_NAME}}`, `{{CONTACT_EMAIL}}`, `{{GOVERNING_LAW}}`, `{{EFFECTIVE_DATE}}` are highlighted for the owner to fill in. Marked as a draft only in an HTML comment. |
+| Documents | `app/src/main/assets/legal/privacy_policy.html`, `legal/terms_and_conditions.html` | Self-contained HTML with inline CSS, `color-scheme: light dark` and a `prefers-color-scheme: dark` block. The publisher, contact email, governing law and effective date were filled in on 2026-12-31 (they were `{{…}}` placeholders); `LegalDocumentsTest` fails if any `{{` or `class="placeholder"` remains. Marked as a draft only in an HTML comment. |
 | Config | `core/legal/LegalDocuments.kt` | `VERSION = 1`, `PRIVACY_URL = "file:///android_asset/legal/privacy_policy.html"`, `TERMS_URL = "file:///android_asset/legal/terms_and_conditions.html"` |
 | Link policy | `core/legal/LegalDocuments.kt` | `opensExternally(documentUrl, target)`, `externalSchemeAllowed(target)` |
 | Screen | `feature/legal/LegalDocumentScreen.kt` | `LegalDocumentScreen(title, url, onBack)`; Back goes back inside the WebView first when a followed link added history |
@@ -132,7 +132,7 @@ What the Privacy Policy states, matched to the code. Use it for the Play Console
 | Backups and CSV exports | files the user chooses; not uploaded | on request | `BackupService`, `LedgerDocuments` |
 
 - No ads, no advertising or analytics SDKs, no selling of data. Not directed at children under 13.
-- **Retention:** uninstall removes local data; Switch account erases the previous account's data first (display settings kept); deletes sync as tombstones; deleting a shared ledger or trip removes its `ledgers/{L}` document (sub-collections may remain, L10); turning sync off stops syncing this device, but membership actions still reach Firestore; account and cloud data deletion is by request to `{{CONTACT_EMAIL}}`.
+- **Retention:** uninstall removes local data; Switch account erases the previous account's data first (display settings kept); deletes sync as tombstones; deleting a shared ledger or trip removes its `ledgers/{L}` document (sub-collections may remain, L10); turning sync off stops syncing this device, but membership actions still reach Firestore; account and cloud data deletion is by request to the contact email in the privacy policy.
 
 ### Invariants
 
@@ -150,5 +150,5 @@ What the Privacy Policy states, matched to the code. Use it for the Play Console
 ### Known limitations
 
 - S2, S3 and S7 above.
-- The legal text is a draft with placeholders, not reviewed legal advice; the placeholders must be filled before publishing.
+- The legal text is a draft, not reviewed legal advice; have it reviewed before publishing.
 - The rules are deployed by hand; the deployed copy can lag `firestore.rules`.

@@ -655,7 +655,7 @@
     <string name="ledger_trips_edu_title">Track a Trip</string>
     <string name="ledger_trips_edu_body">A trip is its own ledger with dates, participants, a budget and split expenses. Settle up at the end.</string>
     <!-- Ledger Switcher V1 (full screen) -->
-    <string name="ledger_v1_title">Ledgers</string>
+    <string name="ledger_v1_title">My Ledgers</string>
     <string name="ledger_v1_role_owner">You own it</string>
     <string name="ledger_v1_role_member">Joined</string>
     <string name="ledger_v1_personal_default">Default · Only you</string>

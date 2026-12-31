@@ -40,7 +40,7 @@ Download the json only **after** step 2, so the file contains the fingerprints' 
 ## 4. Build and test (Claude, after step 3)
 
 - [ ] `./gradlew :app:clean` once, because Hilt caches the old Application class.
-- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`. Expected: green except the known `LegalDocumentsTest.urlsPointAtBundledAssets` (`{{PUBLISHER_NAME}}` in `privacy_policy.html`).
+- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin`. Expected: all green (the `LegalDocumentsTest` placeholder failure was fixed on 2026-12-31).
 - [ ] Instrumented tests on the **emulator only** (`ANDROID_SERIAL=emulator-5554`). `connectedDebugAndroidTest` uninstalls the app. Include `MigrationV12Test` (needs the moved schema folder), `LedgerSwitcherV1InteractionTest`, `LedgerTypeInfoScreenTest`, `MainScaffoldTest`, `AccountLinkNoticeScreenTest`, `SettingsProfileTest`, `TermsAcceptanceScreenTest`.
 - [ ] Read results from `app/build/outputs/androidTest-results/connected/**/*.xml`, not from "BUILD SUCCESSFUL".
 

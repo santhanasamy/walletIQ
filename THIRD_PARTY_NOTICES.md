@@ -71,9 +71,9 @@ The Settings profile header shows one of these photos, resized and drawn at low 
 
 ## Onboarding Illustrations
 
-The one-time onboarding pages show four illustrations from `app/src/main/res/drawable-nodpi/`, taken from the Figma Community file "App Onboarding Prototype" (https://www.figma.com/community, by https://dribbble.com/gandom_gk). Figma Community files are shared under CC BY 4.0. The artwork appears to come from Storyset (https://storyset.com) by Freepik, whose free license requires visible attribution: "Illustrations by Storyset".
+The one-time onboarding pages show four illustrations from `app/src/main/res/drawable/`, taken from the Figma Community file "App Onboarding Prototype" (https://www.figma.com/community, by https://dribbble.com/gandom_gk). Figma Community files are shared under CC BY 4.0. The artwork appears to come from Storyset (https://storyset.com) by Freepik, whose free license requires visible attribution: "Illustrations by Storyset".
 
-- `onboarding_welcome.png`: person reading a checklist, with a receipt and a coin
-- `onboarding_personal.png`: person at a desk with receipts, a notebook and a calculator
-- `onboarding_shared.png`: two people reviewing a notebook together
-- `onboarding_trip.png`: traveller with a suitcase and a trip checklist
+- `onboarding_welcome.xml`: person reading a checklist, with a receipt and a coin
+- `onboarding_personal.xml`: person at a desk with receipts, a notebook and a calculator
+- `onboarding_shared.xml`: two people reviewing a notebook together
+- `onboarding_trip.xml`: traveller with a suitcase and a trip checklist

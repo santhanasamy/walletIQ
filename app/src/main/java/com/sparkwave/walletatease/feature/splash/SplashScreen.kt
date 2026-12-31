@@ -2,6 +2,7 @@
 
 import com.sparkwave.walletatease.core.designsystem.BrandFont
 import com.sparkwave.walletatease.core.designsystem.LightStatusBarIcons
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
 import android.content.res.Configuration
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,7 +39,11 @@ import com.sparkwave.walletatease.core.designsystem.WalletAtEaseTheme
 private val SplashGold = Color(0xFFF6B93B)
 
 @Composable
-internal fun SplashScreen(version: String, modifier: Modifier = Modifier) {
+internal fun SplashScreen(
+    version: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes art: Int = R.drawable.ic_wallet_mark
+) {
     val colors = MaterialTheme.colorScheme
     val arc = colors.onPrimary.copy(alpha = 0.05f)
     LightStatusBarIcons()
@@ -55,11 +62,11 @@ internal fun SplashScreen(version: String, modifier: Modifier = Modifier) {
                 drawCircle(arc, radius = w * 0.75f, center = Offset(-w * 0.35f, h * 0.95f))
             }
     ) {
-        // Same mark as the system splash, so the hand-off from it is seamless.
+        // Centre artwork. Default is the same mark as the system splash for seamless hand-off.
         Image(
-            painter = painterResource(R.drawable.ic_wallet_mark),
+            painter = painterResource(art),
             contentDescription = null,
-            // Matches how large the system splash draws the same mark (measured on device), so it does not jump at the hand-off.
+            // Matches how large the system splash draws the default mark (measured on device), so it does not jump at the hand-off.
             modifier = Modifier.align(Alignment.Center).size(286.dp)
         )
 
@@ -107,5 +114,49 @@ private fun SplashScreenPreview() {
 private fun SplashScreenDarkPreview() {
     WalletAtEaseTheme(dark = true, palette = ExpensePalette.Emerald) {
         SplashScreen("1.0.0")
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, name = "Splash - Alt wallet dollar (light)")
+@Composable
+private fun SplashScreenAltLightPreview() {
+    WalletAtEaseTheme(palette = ExpensePalette.Emerald) {
+        SplashScreen(version = "1.0.0", art = R.drawable.splash_wallet_dollar)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, uiMode = Configuration.UI_MODE_NIGHT_YES, name = "Splash - Alt wallet dollar (dark)")
+@Composable
+private fun SplashScreenAltDarkPreview() {
+    WalletAtEaseTheme(dark = true, palette = ExpensePalette.Emerald) {
+        SplashScreen(version = "1.0.0", art = R.drawable.splash_wallet_dollar)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 850, name = "Splash - Alt wallet dollar (Ocean palette)")
+@Composable
+private fun SplashScreenAltOceanPreview() {
+    WalletAtEaseTheme(palette = ExpensePalette.Ocean) {
+        SplashScreen(version = "1.0.0", art = R.drawable.splash_wallet_dollar)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 240, heightDp = 240, name = "System splash mark - Alt wallet dollar")
+@Composable
+private fun SystemSplashMarkPreview() {
+    WalletAtEaseTheme(palette = ExpensePalette.Emerald) {
+        Surface(
+            modifier = Modifier.size(240.dp),
+            color = MaterialTheme.colorScheme.primary,
+            shape = CircleShape
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(R.drawable.ic_wallet_dollar_mark),
+                    contentDescription = null,
+                    modifier = Modifier.size(240.dp)
+                )
+            }
+        }
     }
 }

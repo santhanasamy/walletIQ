@@ -134,7 +134,7 @@ There is no release signing key or `signingConfig` in the repository. To set one
 ## Play Console checklist
 
 1. **App and listing:** create the app (default language, app, free). Fill the store listing from `docs/store/listing.md` (title up to 30 characters, short description up to 80, full description up to 4,000), with the screenshots in `docs/store/screenshots/`, the 512×512 icon and the 1024×500 feature graphic from `docs/store/`.
-2. **Privacy policy URL:** Play needs a public https URL. Host `app/src/main/assets/legal/privacy_policy.html` (with its placeholders filled), then switch `PRIVACY_URL` and `TERMS_URL` in `core/legal/LegalDocuments.kt` to the hosted URLs and bump `VERSION` ([design/security.md](design/security.md#legal-pages)).
+2. **Privacy policy URL:** Play needs a public https URL. Host `app/src/main/assets/legal/privacy_policy.html` (its placeholders are filled), then switch `PRIVACY_URL` and `TERMS_URL` in `core/legal/LegalDocuments.kt` to the hosted URLs and bump `VERSION` ([design/security.md](design/security.md#legal-pages)).
 3. **Data safety form:** answer from the data-safety summary in [design/security.md](design/security.md#data-safety-summary) and the answers in `docs/store/listing.md`: email, name and user id (account management); financial info (app functionality, only stored in the cloud when sync or sharing is used); crash logs and diagnostics (Crashlytics); approximate or precise location used on device only; data encrypted in transit; account and data deletion by request.
 4. **Content rating:** complete the IARC questionnaire (finance utility, no user-generated public content, no ads).
 5. **Target audience:** not directed at children under 13.

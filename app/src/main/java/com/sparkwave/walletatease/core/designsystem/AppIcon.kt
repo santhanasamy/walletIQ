@@ -37,7 +37,7 @@ internal enum class AppGlyph {
     Overview, History, Reports, More, Add, Previous, Next, Options, Inflow, Outflow, Calendar, Settings, Alerts, Budget,
     Lock, Fingerprint, SignOut, Backup, Restore, Export, Currency, Category, Location,
     Utilities, Electric, Gas, Internet, Mobile, Water, Trash, Eye, Edit, Person, Grid, Drag, Check, Close, Search, Cloud, Refresh,
-    Delete, Send, People, Suitcase, Repeat
+    Delete, Send, People, Suitcase, Repeat, Info
 }
 
 @Composable
@@ -245,6 +245,12 @@ internal fun AppIcon(glyph: AppGlyph, modifier: Modifier = Modifier, description
                     drawPath(parsePath("M3 11v-1a4 4 0 0 1 4-4h14"), color, style = pathStroke)
                     drawPath(parsePath("M7 22l-4-4 4-4"), color, style = pathStroke)
                     drawPath(parsePath("M21 13v1a4 4 0 0 1-4 4H3"), color, style = pathStroke)
+                }
+                AppGlyph.Info -> {
+                    // Circled "i": more information about something.
+                    drawCircle(color, 9f, Offset(12f, 12f), style = stroke)
+                    line(12f, 11f, 12f, 16.5f)
+                    dot(12f, 7.75f, 1.1f)
                 }
                 AppGlyph.Suitcase -> {
                     // Travel suitcase: a trip ledger.
