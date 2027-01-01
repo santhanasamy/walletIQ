@@ -1,4 +1,4 @@
-# WalletIQ
+# Wallet@Ease
 
 An offline-first personal finance app for Android 8.0+ with optional cloud sync, shared ledgers, trip expense tracking, and split settlement. Built with Kotlin, Jetpack Compose, Material 3, Room, Firebase Auth and Cloud Firestore.
 
@@ -26,13 +26,14 @@ An offline-first personal finance app for Android 8.0+ with optional cloud sync,
 |---|---|---|
 | ![New Trip](docs/images/new_trip.png) | ![Settings](docs/images/settings.png) | ![Sign-in](docs/images/signin.png) |
 | ![Trip Home](docs/images/trip_home.png) | ![Connected Accounts](docs/images/connected_accounts.png) | ![Terms](docs/images/terms_acceptance.png) |
-| ![Trip Details](docs/images/trip_details.png) | ![Backup](docs/images/backup.png) | ![Set Budget](docs/images/set_budget.png) |
+| ![Trip Details](docs/images/trip_detail.png) | ![Backup](docs/images/backup.png) | ![Set Budget](docs/images/budget_set.png) |
 | ![Settle Up](docs/images/settle_up.png) | ![Export Confirm](docs/images/export_confirm.png) | ![Recurring](docs/images/recurring.png) |
 
 ## Documentation
 
 - **[Design docs](docs/design/README.md)**: Core HLD, topic docs for every area (auth, ledgers, trips, sync, budgets, backup, security)
-- **[Deployment guide](docs/deployment.md)**: Build types, Firebase config, App Distribution, Play Console
+- **[Deployment guide](docs/deployment.md)**: Build types, Firebase config, App Distribution, Play Console, CI/CD with GitHub Actions
+- **[CI/CD workflows](.github/workflows/)**: Automated pipelines for testing, distribution and Play uploads
 - **[Play Store assets](docs/store/listing.md)**: Store listing, data safety form, screenshots
 - **[Store screenshots](docs/store/README.md)**: How to retake the Play Store screenshots on a device
 - **[Store rendering](docs/store/src/README.md)**: How the Play Store images are built
@@ -53,12 +54,12 @@ The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:connectedDebugAndroidTest
 ```
 
-The instrumented tests require a device or emulator and use the custom Hilt runner `TrackerTestRunner`. **Warning:** `connectedDebugAndroidTest` uninstalls the app when it finishes, which wipes the dev app's local data on that device. To keep the data, install with `./gradlew :app:installDebug :app:installDebugAndroidTest` and run a class with `adb shell am instrument -w -e class com.app.walletiq.<TestClass> com.app.walletiq.dev.test/com.app.walletiq.TrackerTestRunner`.
+The instrumented tests require a device or emulator and use the custom Hilt runner `TrackerTestRunner`. **Warning:** `connectedDebugAndroidTest` uninstalls the app when it finishes, which wipes the dev app's local data on that device. To keep the data, install with `./gradlew :app:installDebug :app:installDebugAndroidTest` and run a class with `adb shell am instrument -w -e class com.sparkwave.walletatease.<TestClass> com.sparkwave.walletatease.dev.test/com.sparkwave.walletatease.TrackerTestRunner`.
 
 **Build types:**
 
-- **Debug:** application ID `com.app.walletiq.dev`, label "WalletIQ Dev", config `app/src/debug/google-services.json`
-- **Release:** application ID `com.app.walletiq`, config `app/src/release/google-services.json`
+- **Debug:** application ID `com.sparkwave.walletatease.dev`, label "Wallet@Ease Dev", config `app/src/debug/google-services.json`
+- **Release:** application ID `com.sparkwave.walletatease`, config `app/src/release/google-services.json`
 
 ## Distribution
 

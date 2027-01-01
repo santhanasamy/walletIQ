@@ -1,6 +1,6 @@
 # Budgets, categories, recurring, reminders and money
 
-Part of the [WalletIQ design](README.md). Related: [database.md](database.md) (`budgets` and `categories` tables), [trips.md](trips.md) (trip budget). The skill `.claude/skills/walletiq-budget-logic/SKILL.md` holds the hard rules checklist and points here.
+Part of the [Wallet@Ease design](README.md). Related: [database.md](database.md) (`budgets` and `categories` tables), [trips.md](trips.md) (trip budget). The skill `.claude/skills/walletiq-budget-logic/SKILL.md` holds the hard rules checklist and points here.
 
 ## HLD
 
@@ -15,7 +15,7 @@ Monthly budgets per category (parent, child or both), the category tree they han
 | **Default category** | `ledgers.default_category_id` exists and syncs, but the app still reads `default_category` from `finance_preferences`. |
 | **Recurring posting** | `generateDue(today)` (on resume and after restore) posts due occurrences with id `uuidv5(rule.id, date)`. A live or tombstoned id is skipped (a tombstone is revived only on restore). Every device posts the same ids, and the partial unique index prevents duplicates. Recurring is available in shared and trip ledgers. |
 | **Place reminders** | `feature/reminders/PlaceReminders.kt`, `expense_places` SharedPreferences, geofences. Device-local, not synced, included in backups from format 10. |
-| **Built-in catalog** | `app/src/main/assets/catelog_categories_default.json`, plus `icon_packs.json`. Installed in `WalletIQApplication.onCreate` (and by `WalletIQTheme` in Compose Preview). |
+| **Built-in catalog** | `app/src/main/assets/catelog_categories_default.json`, plus `icon_packs.json`. Installed in `WalletAtEaseApplication.onCreate` (and by `WalletAtEaseTheme` in Compose Preview). |
 | **Money** | Integer cents everywhere; `expenseMoney` formats `"<symbol> <amount>"`. |
 
 ### Flow: spending attribution
@@ -79,7 +79,7 @@ flowchart LR
 
 *Budget tab with expandable parent categories and progress bars*
 
-<img src="../images/set_budget.png" alt="Set budget" width="30%">
+<img src="../images/budget_set.png" alt="Set budget" width="30%">
 
 *Set budget dialog for a category*
 

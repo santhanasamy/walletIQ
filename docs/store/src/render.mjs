@@ -1,6 +1,7 @@
 // Renders the Play Store screenshots and feature graphic from the HTML templates.
 //   node render.mjs                 every source image in shots.json must exist
 //   node render.mjs --placeholder   a grey placeholder screen stands in for missing sources
+//   node render.mjs --feature-only  only the feature graphic; screenshots and render-report.json are left as they are
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
@@ -14,6 +15,7 @@ const docsDir = resolve(here, '../..'); // served root, so ../../images/... sour
 const shotsDir = join(storeDir, 'screenshots');
 const featureFile = join(storeDir, 'feature_graphic_1024x500.png');
 const usePlaceholder = process.argv.includes('--placeholder');
+const featureOnly = process.argv.includes('--feature-only');
 const shots = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8'));
 
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.js': 'text/javascript', '.mjs': 'text/javascript' };
@@ -48,7 +50,8 @@ async function capture(page, decoder, url, out) {
 
 const reportFile = join(here, 'render-report.json');
 // A failed or partial render must never leave an old report behind for check.mjs to trust.
-rmSync(reportFile, { force: true });
+// --feature-only does not touch the screenshots, so it leaves the report alone.
+if (!featureOnly) rmSync(reportFile, { force: true });
 mkdirSync(shotsDir, { recursive: true });
 const server = await serve();
 const base = `http://127.0.0.1:${server.address().port}/store/src`;
@@ -60,7 +63,7 @@ const screenCrop = {};
 try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   const decoder = await browser.newPage();
-  for (const shot of shots) {
+  for (const shot of featureOnly ? [] : shots) {
     const sourceExists = existsSync(resolve(here, shot.source));
     if (!sourceExists && !usePlaceholder) throw new Error(`Missing source for ${shot.id}: ${shot.source} (use --placeholder)`);
     const url = `${base}/shot.html?id=${encodeURIComponent(shot.id)}${sourceExists ? '' : '&placeholder=1'}`;
@@ -90,5 +93,6 @@ try {
 }
 
 // Written last, so its mtime is newer than every PNG of this run (check.mjs relies on that).
+if (featureOnly) process.exit(0);
 const placeholder = shots.some((s) => !existsSync(resolve(here, s.source)));
 writeFileSync(reportFile, JSON.stringify({ placeholder, headlines, headlineLines, screenCrop }, null, 2) + '\n');

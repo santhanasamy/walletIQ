@@ -1,6 +1,6 @@
 # Reset data
 
-Part of the [WalletIQ design](README.md). Related: [ledgers.md](ledgers.md) (types, roles, ownership, leave and delete), [trips.md](trips.md) (payer and settlements), [sync.md](sync.md) (tombstones and last writer wins), [sync_failures_recovery.md](sync_failures_recovery.md) (quarantine and Discard), [backup_restore.md](backup_restore.md) (JSON backup), [budgets_categories.md](budgets_categories.md) (recurring and built-in categories).
+Part of the [Wallet@Ease design](README.md). Related: [ledgers.md](ledgers.md) (types, roles, ownership, leave and delete), [trips.md](trips.md) (payer and settlements), [sync.md](sync.md) (tombstones and last writer wins), [sync_failures_recovery.md](sync_failures_recovery.md) (quarantine and Discard), [backup_restore.md](backup_restore.md) (JSON backup), [budgets_categories.md](budgets_categories.md) (recurring and built-in categories).
 
 This doc describes the Reset Data page as built. It is reached from **Settings → Data management → Reset Data** (Settings page 10, `PAGE_RESET`).
 
@@ -164,7 +164,7 @@ Only **Delete** and **Leave** need the network. Soft reset and Empty are local w
 
 ### Classes and files
 
-Paths are relative to `app/src/main/java/com/app/walletiq/`.
+Paths are relative to `app/src/main/java/com/sparkwave/walletatease/`.
 
 | Class or file | Path | Role |
 |---|---|---|

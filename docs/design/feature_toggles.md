@@ -1,6 +1,6 @@
 # Feature Toggles
 
-Part of the [WalletIQ design](README.md).
+Part of the [Wallet@Ease design](README.md).
 
 ## HLD
 
@@ -71,7 +71,7 @@ flowchart LR
   "toggles": [
     {
       "key": "ledger_switcher_fullscreen_v1",
-      "default": false,
+      "default": true,
       "title": "Full-screen ledger switcher (V1)",
       "description": "Open Switch Ledger as a full-screen page with ledger details and a ledger-type guide."
     }
@@ -79,7 +79,10 @@ flowchart LR
 }
 ```
 
-- **Keys** (use `FeatureToggleKeys` constants): `ledger_switcher_fullscreen_v1`
+- **Keys** (use `FeatureToggleKeys` constants):
+  - `ledger_switcher_fullscreen_v1` (default on: Switch Ledger opens full screen; off: the bottom sheet)
+  - `onboarding_figma_style` (default on: onboarding uses the Figma prototype colours; off: the app theme)
+  - `account_link_notice` (default on: shows the account-link notice S1 and first-sync confirmation S4; off: hides both but keeps the status line S2 and Ledger Details row S3)
 - **default**: the out-of-box value
 - **title** and **description**: English only, displayed in App Toggles page
 - Parsing uses `kotlinx-serialization` with `ignoreUnknownKeys`

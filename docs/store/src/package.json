@@ -1,8 +1,8 @@
 {
-  "name": "walletiq-store-artwork",
+  "name": "walletatease-store-artwork",
   "private": true,
   "type": "module",
-  "description": "Renders the WalletIQ Play Store screenshots and feature graphic from HTML templates.",
+  "description": "Renders the Wallet@Ease Play Store screenshots and feature graphic from HTML templates.",
   "scripts": {
     "render": "node render.mjs",
     "render:placeholder": "node render.mjs --placeholder",

@@ -1,12 +1,12 @@
 # Backup, restore and export
 
-Part of the [WalletIQ design](README.md). Related: [auth.md](auth.md) (rescue backup in Switch account), [database.md](database.md). The skill `.claude/skills/walletiq-backup-restore/SKILL.md` holds the hard rules checklist and points here.
+Part of the [Wallet@Ease design](README.md). Related: [auth.md](auth.md) (rescue backup in Switch account), [database.md](database.md). The skill `.claude/skills/walletiq-backup-restore/SKILL.md` holds the hard rules checklist and points here.
 
 ## HLD
 
 ### Purpose
 
-Let the user keep a verified copy of the active ledger, restore it, export transactions as CSV, and save a rescue backup before an account wipe. Backups are JSON files the user saves through the system file picker; WalletIQ never uploads them.
+Let the user keep a verified copy of the active ledger, restore it, export transactions as CSV, and save a rescue backup before an account wipe. Backups are JSON files the user saves through the system file picker; Wallet@Ease never uploads them.
 
 | Output | Kind | Started from | Scope |
 |---|---|---|---|
@@ -146,7 +146,7 @@ The `format` field (an integer) identifies the schema version. Restore supports 
 
 ```json
 "meta": {
-  "app": "WalletIQ",
+  "app": "Wallet@Ease",
   "appVersion": "1.4.0",
   "kind": "rescue",
   "exportedAt": "2026-12-25T21:24:05-05:00",
@@ -167,7 +167,7 @@ The `format` field (an integer) identifies the schema version. Restore supports 
 
 | Field | Type | Description |
 |---|---|---|
-| `app` | string | Always `"WalletIQ"`. |
+| `app` | string | `"Wallet@Ease"` (`BackupBrand.APP_NAME`). Backups made before the rename say `"WalletIQ"`; restore and verify never read this field, so both (and a missing value) are accepted. |
 | `appVersion` | string | `BuildConfig.VERSION_NAME` at export time. |
 | `kind` | string | `"backup"` (manual), `"rescue"` (account switch), or `"transactions"` (CSV, but CSV files have no `meta`). |
 | `exportedAt` | string | ISO 8601 offset date-time, truncated to seconds. |
@@ -204,13 +204,13 @@ The `format` field (an integer) identifies the schema version. Restore supports 
 
 ### Category name mapping
 
-WalletIQ renamed some built-in categories in the v11 migration: `Dining → Eat Out` (and all children, `Dining › Restaurant → Eat Out › Restaurant`, etc.) and `Utilities › Gas → Utilities › Home Gas`. The renames are stored in `core/model/CategoryRenames.kt` (`categoryRenamePairs`, `migratedCategoryName`). Every restore and the v10→v11 Room migration use this mapping.
+Wallet@Ease renamed some built-in categories in the v11 migration: `Dining → Eat Out` (and all children, `Dining › Restaurant → Eat Out › Restaurant`, etc.) and `Utilities › Gas → Utilities › Home Gas`. The renames are stored in `core/model/CategoryRenames.kt` (`categoryRenamePairs`, `migratedCategoryName`). Every restore and the v10→v11 Room migration use this mapping.
 
 **Rule:** built-in category names are **persisted data keys**. Never rename them in `assets/catelog_categories_default.json`. To rename one, add it to `categoryRenamePairs` and bump the Room schema version.
 
 ### Rescue backup and verify-by-reread
 
-A rescue backup is the same JSON as a manual backup with `meta.kind = "rescue"` and a `walletiq_rescue_...` file name. It is used in the Switch account flow ([auth.md](auth.md#switchaccount-two-entry-paths)) and in the **Use cloud data** confirmation of the first-sync merge ([sync.md](sync.md#turning-sync-on-and-the-first-sync-merge)).
+A rescue backup is the same JSON as a manual backup with `meta.kind = "rescue"` and a `walletatease_rescue_...` file name. It is used in the Switch account flow ([auth.md](auth.md#switchaccount-two-entry-paths)) and in the **Use cloud data** confirmation of the first-sync merge ([sync.md](sync.md#turning-sync-on-and-the-first-sync-merge)).
 
 `BackupService.saveVerified(uri, kind)` builds the JSON, writes it through `LedgerDocuments`, **reads it back**, and checks with `BackupVerifier.verify(raw, expected)` that the JSON is readable and that `counts.entries`, `counts.rules`, `counts.budgets` and `counts.categories` match. If verification fails, ERASE stays disabled, the user sees an error and retry is offered.
 
@@ -221,7 +221,7 @@ A rescue backup is the same JSON as a manual backup with `meta.kind = "rescue"` 
 All backups and exports use one schema, built only in `BackupFileName.build`:
 
 ```
-walletiq_<kind>_<account>_<scope>_<yyyyMMdd-HHmm>[_f<format>].<ext>
+walletatease_<kind>_<account>_<scope>_<yyyyMMdd-HHmm>[_f<format>].<ext>
 ```
 
 | Part | Rule | Example |
@@ -233,7 +233,9 @@ walletiq_<kind>_<account>_<scope>_<yyyyMMdd-HHmm>[_f<format>].<ext>
 | `f<format>` | Backup JSON format number. **Omitted for CSV**: `build` requires `format == null` exactly when `kind == Transactions`. | `f11` |
 | `ext` | `json` or `csv` | `json` |
 
-**Examples:** `walletiq_rescue_santhana-k-3f9a1c_all_20261225-2124_f11.json`; range CSV (15 June to 31 December 2026): `walletiq_transactions_santhana-k-4a49ac_20260615-20261231_20261226-1152.csv`.
+**Examples:** `walletatease_rescue_santhana-k-3f9a1c_all_20261225-2124_f11.json`; range CSV (15 June to 31 December 2026): `walletatease_transactions_santhana-k-4a49ac_20260615-20261231_20261226-1152.csv`.
+
+**Before the rename** (app id `com.app.walletiq`) files started with `walletiq_`. The prefix (`BackupBrand.FILE_PREFIX`) only names new files: restore reads whatever file the user picks and never checks its name, so old `walletiq_…` backups still restore.
 
 **Account tag rules** (`BackupFileName.accountTag(email, uid)`):
 

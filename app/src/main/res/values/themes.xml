@@ -6,7 +6,7 @@
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
-    <style name="Theme.WalletIQ.Starting" parent="Theme.SplashScreen">
+    <style name="Theme.WalletAtEase.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#047857</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_wallet_mark</item>
         <item name="postSplashScreenTheme">@style/Theme.ExpenseTracker</item>

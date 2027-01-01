@@ -2,3 +2,4 @@
 - Ledger support.
 - Real time sync.
 - Multi user support.
+- App renamed to Wallet@Ease (new app id com.sparkwave.walletatease). It installs next to the old WalletIQ build; move your data with a backup and restore, or by turning on cloud sync.

@@ -43,3 +43,4 @@ firebase-distribution-credentials.json
 
 node_modules/
 /firestore-tests/test_sample/
+/local/

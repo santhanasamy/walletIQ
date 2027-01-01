@@ -1,0 +1,252 @@
+name: Google Play Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Release track'
+        required: true
+        type: choice
+        # Play API track names: internal = Internal testing, alpha = Closed testing,
+        # beta = Open testing, production = Production.
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+        default: 'internal'
+      status:
+        description: 'Release status'
+        required: true
+        type: choice
+        options:
+          - completed
+          - draft
+          - halted
+          - inProgress
+        default: 'completed'
+      user_fraction:
+        description: 'Staged rollout fraction, 0 < f < 1 (e.g. 0.1), only with status inProgress or halted'
+        required: false
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/android-ci.yml
+    secrets: inherit
+
+  # Play uploads ship only from main or a v* tag. A dispatch from any other ref fails here
+  # with a clear message; play-upload is skipped by its own guard.
+  play-ref-guard:
+    if: |
+      github.event_name == 'workflow_dispatch' &&
+      github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject Play upload from this ref
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          {
+            echo "### Google Play Upload skipped"
+            echo "- Ref $REF is not allowed. Play uploads run only from refs/heads/main or a v* tag."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Google Play upload runs only from main or a v* tag (got $REF)"
+          exit 1
+
+  play-upload:
+    needs: ci
+    if: |
+      github.repository == 'santhanasamy/walletIQ' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    environment: google-play
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Calculate version code
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: echo "code=$((100 + RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      - name: Validate required secrets
+        env:
+          GOOGLE_SERVICES_RELEASE_JSON_B64: ${{ secrets.GOOGLE_SERVICES_RELEASE_JSON_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_RELEASE_JSON_B64" ]; then
+            echo "::error::GOOGLE_SERVICES_RELEASE_JSON_B64 secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_UPLOAD_KEYSTORE_B64 secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" ]; then
+            echo "::error::ANDROID_UPLOAD_KEYSTORE_PASSWORD secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEY_ALIAS" ]; then
+            echo "::error::ANDROID_UPLOAD_KEY_ALIAS secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEY_PASSWORD" ]; then
+            echo "::error::ANDROID_UPLOAD_KEY_PASSWORD secret is not configured"
+            exit 1
+          fi
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON secret is not configured"
+            exit 1
+          fi
+
+      - name: Decode release google-services.json
+        env:
+          GOOGLE_SERVICES_RELEASE_JSON_B64: ${{ secrets.GOOGLE_SERVICES_RELEASE_JSON_B64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_RELEASE_JSON_B64" | base64 --decode > "$RUNNER_TEMP/google-services-release.json"
+          mkdir -p app/src/release
+          cp "$RUNNER_TEMP/google-services-release.json" app/src/release/google-services.json
+
+      - name: Decode Android upload keystore
+        env:
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          echo "$ANDROID_UPLOAD_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: Determine track, status, and validate user fraction
+        id: release-config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TRACK: ${{ inputs.track }}
+          INPUT_STATUS: ${{ inputs.status }}
+          INPUT_USER_FRACTION: ${{ inputs.user_fraction }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then
+            # Safe default: a published GitHub release goes to Internal testing. Promote it
+            # to closed (alpha), open (beta) and production in Play Console.
+            {
+              echo "track=internal"
+              echo "status=completed"
+              echo "user_fraction="
+            } >> "$GITHUB_OUTPUT"
+          else
+            # Validate user_fraction if provided
+            if [ -n "$INPUT_USER_FRACTION" ]; then
+              # Must be a decimal strictly between 0 and 1: the Play API rejects
+              # inProgress with a fraction of 1.0. To finish a rollout use status completed.
+              if ! awk -v frac="$INPUT_USER_FRACTION" 'BEGIN {
+                if (frac !~ /^0?\.[0-9]+$/) exit 1;
+                if (frac + 0 <= 0 || frac + 0 >= 1) exit 1;
+                exit 0
+              }'; then
+                echo "::error::user_fraction must be a number greater than 0 and less than 1 (e.g. 0.1). To roll out to everyone, use status completed without a fraction."
+                exit 1
+              fi
+              # Fraction requires inProgress or halted status
+              if [ "$INPUT_STATUS" != "inProgress" ] && [ "$INPUT_STATUS" != "halted" ]; then
+                echo "::error::user_fraction requires status to be inProgress or halted"
+                exit 1
+              fi
+            fi
+            # A staged rollout (inProgress) needs a fraction.
+            if [ "$INPUT_STATUS" = "inProgress" ] && [ -z "$INPUT_USER_FRACTION" ]; then
+              echo "::error::status inProgress needs user_fraction (0 < f < 1)"
+              exit 1
+            fi
+            {
+              echo "track=$INPUT_TRACK"
+              echo "status=$INPUT_STATUS"
+              echo "user_fraction=$INPUT_USER_FRACTION"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release AAB
+        env:
+          WALLETATEASE_SIGNING_STORE_FILE: ${{ runner.temp }}/upload-keystore.jks
+          WALLETATEASE_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          WALLETATEASE_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          WALLETATEASE_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          WALLETATEASE_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          if [ ! -s "$WALLETATEASE_SIGNING_STORE_FILE" ]; then
+            echo "::error::Decoded keystore file is empty or missing"
+            exit 1
+          fi
+          ./gradlew :app:bundleRelease \
+            -Pwalletatease.versionCode="$WALLETATEASE_VERSION_CODE"
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+
+      - name: Check for mapping file
+        id: mapping
+        run: |
+          MAPPING_PATH="app/build/outputs/mapping/release/mapping.txt"
+          if [ -f "$MAPPING_PATH" ]; then
+            echo "path=$MAPPING_PATH" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.sparkwave.walletatease
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: ${{ steps.release-config.outputs.track }}
+          status: ${{ steps.release-config.outputs.status }}
+          userFraction: ${{ steps.release-config.outputs.user_fraction }}
+          whatsNewDirectory: distribution/whatsnew
+          mappingFile: ${{ steps.mapping.outputs.path }}
+
+      - name: Job summary
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          TRACK: ${{ steps.release-config.outputs.track }}
+          STATUS: ${{ steps.release-config.outputs.status }}
+          USER_FRACTION: ${{ steps.release-config.outputs.user_fraction }}
+        run: |
+          {
+            echo "### Google Play Upload"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Track: $TRACK"
+            echo "- Status: $STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$USER_FRACTION" ]; then
+            echo "- User fraction: $USER_FRACTION" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Clean up secrets
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/google-services-release.json"
+          rm -f "$RUNNER_TEMP/upload-keystore.jks"
+          rm -f app/src/release/google-services.json

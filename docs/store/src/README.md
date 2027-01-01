@@ -3,7 +3,7 @@
 HTML/CSS templates plus Playwright scripts that turn raw app screenshots into the Google Play listing art:
 
 - `../screenshots/01_home.png` … `06_shared_sync.png`: 1080×1920 captioned phone shots.
-- `../feature_graphic_1024x500.png`: 1024×500 feature graphic (wallet mark, name, tagline).
+- `../feature_graphic_1024x500.png`: 1024×500 feature graphic (wallet mark, name, tagline, three feature chips).
 
 Everything renders offline: system fonts only, no network assets.
 
@@ -23,6 +23,7 @@ npm install
 ```bash
 node render.mjs                # every source image in shots.json must exist
 node render.mjs --placeholder  # grey placeholder screens stand in for missing sources (layout preview)
+node render.mjs --feature-only # only feature_graphic_1024x500.png; screenshots and render-report.json untouched
 node check.mjs                 # exit 0 only if all 7 files exist, have the exact size, have no alpha,
                                # every headline fits in 2 lines and the report is fresh
 node check.mjs --allow-placeholder  # accept a --placeholder render (layout preview only)
@@ -30,6 +31,7 @@ node check.mjs --allow-placeholder  # accept a --placeholder render (layout prev
 
 `render.mjs` serves `docs/` on a local port, captures `shot.html?id=<id>` for each entry and `feature.html`, and writes the measured headline line counts to `render-report.json` (git-ignored), which `check.mjs` reads. Always run `check.mjs` after a render.
 
+- `--feature-only` skips the screenshots and leaves `render-report.json` as it was, so `check.mjs` then reports the report as stale (the feature PNG is newer). Check the feature graphic with `sips -g pixelWidth -g pixelHeight -g hasAlpha ../feature_graphic_1024x500.png`, or run a full render before `check.mjs`.
 - Chromium screenshots are re-encoded as 24-bit RGB PNGs without loss (`png.mjs`), because Play rejects alpha.
 - `render.mjs` deletes `render-report.json` first and writes it last, so a failed render leaves no report.
 - `check.mjs` fails when the report is older than any output PNG or `shots.json`, when its headlines differ from `shots.json`, when a measurement is missing or not a number, or when the render used placeholders (unless `--allow-placeholder`).

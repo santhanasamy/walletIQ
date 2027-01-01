@@ -1,6 +1,6 @@
 # Ledgers
 
-Part of the [WalletIQ design](README.md). Related: [trips.md](trips.md) (trip ledgers), [sync.md](sync.md) (membership writes, discovery), [database.md](database.md).
+Part of the [Wallet@Ease design](README.md). Related: [trips.md](trips.md) (trip ledgers), [sync.md](sync.md) (membership writes, discovery), [database.md](database.md).
 
 ## HLD
 
@@ -95,8 +95,8 @@ flowchart LR
 
 ### Screens
 
-- **Switch Ledger sheet** (`LedgerSwitcherSheet`): header, three sections, education cards, row menus. When the `ledger_switcher_fullscreen_v1` toggle is off, this sheet shows.
-- **Switch Ledger V1** (`LedgerSwitcherScreenV1`): full-screen page with Personal section (explanation, Learn more), tabbed Shared/Trips sections with empty states and Learn more links, and a pinned bottom action bar for creating new ledgers. The info pager is a bottom sheet with 3 pages (Personal, Shared, Trip), opened from Learn more links with the correct initial page. When the toggle is on, the ledger pill opens V1 instead of the sheet.
+- **Switch Ledger sheet** (`LedgerSwitcherSheet`): header, three sections, education cards, row menus. When the `ledger_switcher_fullscreen_v1` toggle is turned off (it is on by default), this sheet shows.
+- **Switch Ledger V1** (`LedgerSwitcherScreenV1`): full-screen page with Personal section (explanation, Learn more), tabbed Shared/Trips sections with empty states and Learn more links, and a pinned bottom action bar for creating new ledgers. The ledger-type guide is a full-screen pager with 3 pages (Personal, Shared, Trip), opened from Learn more links with the correct initial page; the Shared and Trip pages offer Enable sync (same path as the sync-required dialog) while sync is off. When the toggle is on, the ledger pill opens V1 instead of the sheet.
 - **Ledger Details** (full screen, personal or shared): details card, members, manage section.
 - **Connected accounts** (Settings page 5): unchanged; lists ledgers and invites.
 
@@ -115,9 +115,9 @@ flowchart LR
 | Class or function | File | Role |
 |---|---|---|
 | `LedgerSwitcherPill`, `LedgerSwitcherSheet`, `LedgerSwitcherContent`, `LedgerRow`, `EducationCard`, `CreateSharedLedgerDialog` | `feature/main/LedgerSwitcher.kt` | the sheet; `LedgerActionDialogs` and `LedgerMenuItem` made `internal` for V1 reuse |
-| `LedgerSwitcherScreenV1`, `LedgerTypeInfoSheet` | `feature/main/ledgerswitcher/LedgerSwitcherScreenV1.kt`, `LedgerTypeInfoPager.kt` | full-screen V1 switcher, pager with 3 pages (Personal, Shared, Trip) |
+| `LedgerSwitcherScreenV1`, `LedgerTypeInfoScreen` | `feature/main/ledgerswitcher/LedgerSwitcherScreenV1.kt`, `LedgerTypeInfoPager.kt` | full-screen V1 switcher; full-screen ledger-type guide (Personal, Shared, Trip) built on the onboarding `IllustratedPager` (same illustrations and per-page colours), with Enable sync on the Shared and Trip pages while sync is off |
 | `tripMetaLine`, `activeMemberCount`, `memberInitials` | `feature/main/ledgerswitcher/LedgerMeta.kt` | pure formatting helpers for V1 cards |
-| `LedgerBadgeArt`, `SharedLedgerArt`, `TripLedgerArt` | `feature/main/components/LedgerIllustrations.kt` | Canvas illustrations drawn with palette colours (follow dark mode, no image assets) |
+| `LedgerBadgeArt`, `SharedLedgerArt`, `TripLedgerArt` | `feature/main/components/LedgerIllustrations.kt` | Canvas badges for the switcher sheet and V1 cards, drawn with palette colours (follow dark mode, no image assets) |
 | `LedgerDetailsScreen` | `feature/ledgers/LedgerDetailsScreen.kt` | full-screen details for personal and shared ledgers (values and callbacks only) |
 | `isLedgerOwner`, `resolveDetailsLedger`, `shouldCloseDetails` | `feature/ledgers/LedgerDetailsRouting.kt` | pure routing rules |
 | `LedgerViewModel.openLedgerDetails`, `closeLedgerDetails`, `selectLedger` | `feature/main/LedgerViewModel.kt` | SavedStateHandle key `ledgerDetails` |
@@ -142,7 +142,7 @@ flowchart LR
 
 ### Switch Ledger sheet (V0)
 
-- **When shown:** when the `ledger_switcher_fullscreen_v1` feature toggle is off (default).
+- **When shown:** when the `ledger_switcher_fullscreen_v1` feature toggle is off.
 - **Pill:** `LedgerSwitcherPill` in the top bar shows the active ledger.
 - **Header:** `LedgerBadgeArt` beside the Title Case title "Switch Ledger" and the subtitle "Choose where new transactions go".
 - **Three sections, always shown:** Personal, Shared, Trips. Each row shows emoji, name, member summary ("Only you" or a member count) and a check mark on the active ledger. Archived ledgers are listed (`allLedgers()` doesn't filter `archived`).
@@ -167,23 +167,26 @@ flowchart LR
 
 ### Switch Ledger V1 (full screen)
 
-- **When shown:** when the `ledger_switcher_fullscreen_v1` feature toggle is on (Settings → Developer Settings → App Toggles). The pill opens V1 as a full-screen page (like Ledger Details / Trip details) instead of the sheet.
-- **Top bar:** back arrow, title "Ledgers".
-- **Personal section:** title "Personal" with a "Learn more" text button, an explanation ("Your default ledger. Only you can see it, and it works offline."), and the personal ledger card.
+- **When shown:** when the `ledger_switcher_fullscreen_v1` feature toggle is on (the default; Settings → Developer Settings → App Toggles). The pill opens V1 as a full-screen page (like Ledger Details / Trip details) instead of the sheet.
+- **Top bar:** back arrow, title "My Ledgers".
+- **Personal section:** title "Personal" with a "Learn more" text button, an explanation ("Your default ledger. Only you can see it, and it works offline."), and the personal ledger card. A full-width divider separates it from the tabs below.
 - **Tabs:** "Shared (N)" and "Trips (N)" with count badges, each with an icon (Person / Calendar).
-- **Shared / Trips tab content:** an explanation line, a "Learn more" text button, the ledger cards (or an empty state card with art, title, 3 benefit bullets and a "Learn more" button).
+- **Shared / Trips tab content:** an explanation line, the ledger cards (or an empty state card with art, title, 3 benefit bullets and a "Learn more" button).
 - **Ledger cards:** emoji tile, name, one meta line (role · members, or trip dates · currency), Archived badge, "✓ In use" pill, ⋯ menu (same items and rules as the sheet).
-- **Bottom action bar:** pinned, one primary button ("New shared ledger" or "New trip" depending on the selected tab), sync-off hint when disabled.
+- **Bottom action bar:** pinned, one primary button ("New shared ledger" or "New trip" depending on the selected tab). The button stays enabled; when tapped while signed out or sync is off, it shows a warning dialog instead of creating. The dialog explains the requirement ("Shared ledgers and trips need an online account" when signed out, "…need Online sync" when sync is off) and offers "Learn more" (opens the guide at the matching page: 1 for Shared, 2 for Trip) and "Cancel". When signed in and sync is off, the dialog also shows "Enable sync" (same first-sync merge path as the sync-required dialog).
 - **Learn more:** opens the info pager at the correct initial page (0 Personal, 1 Shared, 2 Trip).
-- **Info pager:** `ModalBottomSheet` with a `HorizontalPager` of 3 pages, page dots, and a "Continue" or "Done" button. Each page has an art illustration (canvas-drawn like the switcher screen), title, 1-line summary, and 3 short bullets. Content from `ledger_info_*` strings.
-- **Behaviour:** identical to the sheet (select, Edit/Delete for owners, Details/Leave for members, create with sync-off lock, same confirm dialogs reused through `LedgerActionDialogs`). Selecting a ledger / create / details call `onBack()` to close V1, like the sheet dismisses.
+- **Info pager:** `ModalBottomSheet` with a `HorizontalPager` of 3 pages, page dots, and a "Continue" or "Done" button. Each page has an art illustration (canvas-drawn like the switcher screen), title, 1-line summary, and 3 short bullets. Content from `ledger_info_*` strings. When signed out, the Shared and Trip pages show "Sign in to sync" instead of "Enable sync"; tapping it calls `LocalSignOut`, which locks the app and returns to the sign-in screen.
+- **Behaviour:** identical to the sheet (select, Edit/Delete for owners, Details/Leave for members, same confirm dialogs reused through `LedgerActionDialogs`). Selecting a ledger / create / details call `onBack()` to close V1, like the sheet dismisses.
 - **Back:** closes V1 and stays on the current tab (doesn't leave the app).
 - **Layout:** content max 720dp wide on tablets, like other full-screen pages.
+- **Pill placeholder:** while `activeLedger == null` (the first load), `MainScaffold` shows a pill-shaped loading placeholder (same size as `LedgerSwitcherPill`, no text, not clickable, testTag `ledger_pill_placeholder`) in the TopAppBar title slot instead of the app name. This keeps the left slot always occupied by the switcher UI.
 
 ### Ledger Details screen
 
 - **Navigation:** SavedStateHandle key `ledgerDetails` holds the ledger id; `back()` closes it before anything else; `navigate(tab)` clears it. `resolveDetailsLedger(id, ledgers)` returns null for a missing id, a ledger that is gone, or a trip. `MainRoute` calls `closeLedgerDetails()` when `shouldCloseDetails(id, ledgers, loaded)` is true; it waits for the ledger list to load, so a page restored after process death isn't dropped.
-- **Details card:** emoji avatar, name, type (Personal or Shared), owner. Owners get an inline name and emoji edit (`onSave` → `collaborationViewModel.editLedger`). Personal shows the "can't be shared" note.
+- **Details card:** emoji avatar, name, type (Personal or Shared), owner. Owners get an inline name and emoji edit (`onSave` → `collaborationViewModel.editLedger`).
+  - **Personal only:** a "Linked account" row (testTag `ledger_details_account`) below Owner, showing the masked email and a second line with the sync status without the email (e.g. "Synced 2 minutes ago", "Online sync is off", "Sign in to sync"). This is S3 from [auth.md](auth.md#which-account-is-my-personal-ledger-linked-to).
+  - **Personal only:** the "can't be shared" note.
 - **Members card (shared only):** member rows with status, pending invites, "Invite member" for owners (`AddParticipantDialog` → `invite`), remove for owners (never the OWNER row).
 - **Manage card:** Delete (owner, shared) or Leave (non-owner), each with a confirm dialog.
 - **Read-only for non-owners:** no edit, no invite, no remove, no delete; details, members and Leave are shown. Trip Details applies the same rule through its own `isOwner`.

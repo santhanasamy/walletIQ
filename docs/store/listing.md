@@ -1,6 +1,6 @@
-# WalletIQ — Google Play Store Listing
+# Wallet@Ease — Google Play Store Listing
 
-All text and metadata for the WalletIQ listing on Google Play.
+All text and metadata for the Wallet@Ease listing on Google Play.
 
 > **Before publishing:** replace every `{{CONTACT_EMAIL}}` with the developer support email. Play rejects a listing without a contact email.
 
@@ -16,7 +16,7 @@ All text and metadata for the WalletIQ listing on Google Play.
 ## Title
 
 ```
-WalletIQ: Budget & Expenses
+Wallet@Ease: Budget & Expenses
 ```
 
 **Limit:** 30 · **Count:** 27 (`wc -m`)
@@ -36,7 +36,7 @@ Track expenses, set budgets, split trips — your finances, your way.
 ## Full description
 
 ```
-Take control of your money with WalletIQ, an offline-first personal finance app built for privacy and flexibility. Track every expense, stay on budget, and share ledgers with family — all without ads or unnecessary data collection.
+Take control of your money with Wallet@Ease, an offline-first personal finance app built for privacy and flexibility. Track every expense, stay on budget, and share ledgers with family — all without ads or unnecessary data collection.
 
 ✓ Your finances, offline by default
 All your transactions, categories, and budgets stay on your device. Turn on cloud sync only when you want to restore data across devices or share a ledger with others.
@@ -52,7 +52,7 @@ All your transactions, categories, and budgets stay on your device. Turn on clou
 Create a shared ledger for household expenses, or start a trip ledger to split costs fairly among friends. Choose from four split modes (equal, exact amounts, percentages or shares), track who paid what, and settle up with built-in balance calculations.
 
 ✓ Smart reminders and recurring payments
-Set up place reminders so the app prompts you to log an expense when you arrive at a saved location (your location never leaves your device). Mark payments as recurring — daily, weekly, monthly, yearly and more — and WalletIQ tracks them automatically.
+Set up place reminders so the app prompts you to log an expense when you arrive at a saved location (your location never leaves your device). Mark payments as recurring — daily, weekly, monthly, yearly and more — and Wallet@Ease tracks them automatically.
 
 ✓ Backup and restore
 Export a full JSON backup of your active ledger or a CSV of any date range. Backups are yours to keep and restore whenever you need them.
@@ -61,7 +61,7 @@ Export a full JSON backup of your active ledger or a CSV of any date range. Back
 Protect your data with a passcode or fingerprint. Your finances stay private, even if someone else picks up your phone.
 
 ✓ No ads, no tracking, no selling your data
-WalletIQ shows no ads and contains no advertising or analytics SDKs. Your financial data is not sold or shared with third parties. Only crash reports (device model, Android version, stack trace) are collected to fix bugs.
+Wallet@Ease shows no ads and contains no advertising or analytics SDKs. Your financial data is not sold or shared with third parties. Only crash reports (device model, Android version, stack trace) are collected to fix bugs.
 
 ✓ Privacy you can trust
 • Sign in with Google or email
@@ -71,7 +71,7 @@ WalletIQ shows no ads and contains no advertising or analytics SDKs. Your financ
 • Clear transactions or delete whole ledgers anytime in Settings → Reset Data
 • Delete your account and all cloud data on request
 
-WalletIQ is built for people who want a powerful, private way to manage their money — without compromising on features or flexibility.
+Wallet@Ease is built for people who want a powerful, private way to manage their money — without compromising on features or flexibility.
 
 Download now and take your first step toward smarter spending.
 ```
@@ -88,7 +88,7 @@ Answers for Google Play's Data safety form. They match `app/src/main/assets/lega
 
 ### Summary
 
-All four data types are **not shared**, **not sold** and **encrypted in transit**. Google Firebase processes them for WalletIQ as a service provider, which Play does not count as sharing.
+All four data types are **not shared**, **not sold** and **encrypted in transit**. Google Firebase processes them for Wallet@Ease as a service provider, which Play does not count as sharing.
 
 | # | Data type | Purpose | Deletion |
 |---|---|---|---|
@@ -171,16 +171,16 @@ Screenshots are 1080×1920 renders of portrait app captures (1080 px wide) with 
 
 | Asset | File | Alt text |
 |---|---|---|
-| Feature graphic | `feature_graphic_1024x500.png` | WalletIQ brand lockup on gradient background |
-| Hi-res icon | `icon_512.png` | WalletIQ app icon, 512×512 |
+| Feature graphic | `feature_graphic_1024x500.png` | Wallet@Ease brand lockup on gradient background |
+| Hi-res icon | `icon_512.png` | Wallet@Ease app icon, 512×512 |
 
 ### Regenerating
 
 - **Screenshots and feature graphic:** follow [README.md](README.md) (capture on a device) and [src/README.md](src/README.md) (render pipeline).
-- **512×512 icon:** run the instrumented test `StoreArtworkCapture.icon512` (`app/src/androidTest/java/com/app/walletiq/StoreArtworkCapture.kt`) on the emulator, then pull the file:
+- **512×512 icon:** run the instrumented test `StoreArtworkCapture.icon512` (`app/src/androidTest/java/com/sparkwave/walletatease/StoreArtworkCapture.kt`) on the emulator, then pull the file:
 
   ```bash
-  adb -s emulator-5554 pull /sdcard/Android/data/com.app.walletiq.dev/files/walletiq_store/icon_512.png docs/store/icon_512.png
+  adb -s emulator-5554 pull /sdcard/Android/data/com.sparkwave.walletatease.dev/files/walletatease_store/icon_512.png docs/store/icon_512.png
   ```
 
 ---

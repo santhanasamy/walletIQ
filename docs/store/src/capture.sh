@@ -7,7 +7,7 @@
 #                           (also runs wm size reset, for phones left in an old size override)
 # ANDROID_SERIAL picks the device (default emulator-5554).
 # start saves the active nav overlay and sysui_demo_allowed to $CAPTURE_STATE
-# (default /tmp/walletiq_capture_state.<serial>); end restores them, falling back to
+# (default /tmp/walletatease_capture_state.<serial>); end restores them, falling back to
 # three-button nav and sysui_demo_allowed 0 when no state was saved.
 # If start fails or is interrupted, it runs end before exiting 1.
 set -Eeuo pipefail
@@ -15,7 +15,7 @@ set -Eeuo pipefail
 SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 OUT="$ROOT/docs/images"
-STATE="${CAPTURE_STATE:-/tmp/walletiq_capture_state.$SERIAL}"
+STATE="${CAPTURE_STATE:-/tmp/walletatease_capture_state.$SERIAL}"
 NAV_CATEGORY_PREFIX="com.android.internal.systemui.navbar."
 DEFAULT_NAV="${NAV_CATEGORY_PREFIX}threebutton"
 DEFAULT_DEMO_ALLOWED=0

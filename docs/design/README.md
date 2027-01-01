@@ -1,9 +1,9 @@
-# WalletIQ design (core HLD)
+# Wallet@Ease design (core HLD)
 
 - **Updated:** 2026-12-26 (docs restructure; describes the code at commit `c22dc36`).
 - **Status:** living design document. Start here, then open the topic doc for the area you are changing.
-- **Source of truth:** the code under `app/src/main/java/com/app/walletiq/`, `firestore.rules` and `app/schemas/`. Plans give intent only. Where code and plan differ, the docs say **Plan vs code**.
-- **Path convention:** code paths are relative to `app/src/main/java/com/app/walletiq/` unless they start at the repo root. References use file and function names, not line numbers.
+- **Source of truth:** the code under `app/src/main/java/com/sparkwave/walletatease/`, `firestore.rules` and `app/schemas/`. Plans give intent only. Where code and plan differ, the docs say **Plan vs code**.
+- **Path convention:** code paths are relative to `app/src/main/java/com/sparkwave/walletatease/` unless they start at the repo root. References use file and function names, not line numbers.
 - **Shape of every topic doc:** `## HLD` (purpose, one flow diagram, screens) and `## LLD` (classes and files, key code paths, invariants, tests, known limitations).
 - **Risk ids:** `R1`…`R15` (code review risks) and `L1`…`L17` (sync limitations) are defined in the "Known limitations" section of the topic doc that owns them; other docs cite them by id.
 
@@ -25,6 +25,7 @@
 | [security.md](security.md) | Security model, legal pages and WebView hardening, data-safety summary |
 | [testing.md](testing.md) | Test layers, commands, runner, results, suites per area |
 | [../deployment.md](../deployment.md) | Build types, Firebase config, SHA registration, App Distribution, rules deploy, signing, Play Console |
+| [../external_services.md](../external_services.md) | Inventory of external services: Firebase project and apps, Firestore, Auth, Crashlytics, App Distribution, Google Cloud, keys and local settings |
 
 The backlog lives in [../backlogs.md](../backlogs.md).
 
@@ -32,7 +33,7 @@ The backlog lives in [../backlogs.md](../backlogs.md).
 
 ### What the app is
 
-WalletIQ started as an offline, single-user finance app. It is now a **local-first, optionally synced, multi-ledger** app for Android 8.0+ (single `:app` module, package `com.app.walletiq`; Kotlin, Compose, Material 3, Hilt, Room, WorkManager, Firebase Auth, Cloud Firestore, Crashlytics).
+Wallet@Ease started as an offline, single-user finance app. It is now a **local-first, optionally synced, multi-ledger** app for Android 8.0+ (single `:app` module, package `com.sparkwave.walletatease`; Kotlin, Compose, Material 3, Hilt, Room, WorkManager, Firebase Auth, Cloud Firestore, Crashlytics).
 
 | Capability | Summary | Doc |
 |---|---|---|
@@ -166,8 +167,8 @@ The per-area screens are listed in each topic doc.
 
 | Area | Location |
 |---|---|
-| App entry | `MainActivity.kt`, `WalletIQApplication.kt`, `TypeAliases.kt` (root package holds only these) |
-| Sign-in and Terms gates | `feature/authentication/SignInScreen.kt` (`SecureApp`), `feature/legal/*`, `core/legal/*` |
+| App entry | `MainActivity.kt`, `WalletAtEaseApplication.kt`, `TypeAliases.kt` (root package holds only these) |
+| Sign-in and Terms gates | `feature/authentication/SignInScreen.kt` (`SecureApp`), `feature/legal/*`, `core/legal/*`, `feature/accountlink/*` |
 | Room schema v12 | `core/data/database/V12Entities.kt`, `ExpenseDatabase.kt`, `MigrationV12.kt`, `UuidUtils.kt` |
 | Ledger SQL (about 2,000 lines) | `core/data/database/LedgerStore.kt` |
 | Repository | `core/domain/repository/LedgerRepository.kt`, `core/data/repository/RoomLedgerRepository.kt` |
@@ -187,7 +188,7 @@ The per-area screens are listed in each topic doc.
 | Connected accounts UI | `feature/settings/connectedaccounts/*` (Settings page 5), `feature/home/components/InviteBanner.kt` |
 | Backup and export | `core/data/backup/*`, `core/domain/backup/BackupModels.kt`, `core/data/LedgerDocuments.kt` |
 | Account switch | `core/data/account/*`, `core/domain/account/*`, `feature/authentication/*` |
-| Shared UI | `core/designsystem/` (`WalletIQTheme`, `ExpensePalette`, `AppIcon`/`AppGlyph`, `ScreenContent`, `PanelCard`, `SectionTitle`, `MonthSwitcher`), `core/ui/components/`, `core/ui/Money.kt` |
+| Shared UI | `core/designsystem/` (`WalletAtEaseTheme`, `ExpensePalette`, `AppIcon`/`AppGlyph`, `ScreenContent`, `PanelCard`, `SectionTitle`, `MonthSwitcher`), `core/ui/components/`, `core/ui/Money.kt` |
 | Security rules | `firestore.rules`, `firebase.json`, `firestore-tests/rules.test.js` |
 
 ### Dependency injection
@@ -211,14 +212,14 @@ The per-area screens are listed in each topic doc.
 
 - `SyncController`, `SyncEngine`, `LedgerStore`, `LedgerOwnership`, `ActiveLedgerStore`, `RealtimeSyncCoordinator` and `TermsAcceptanceStore` are `@Singleton` classes with `@Inject` constructors.
 - **Cycles are broken with `dagger.Lazy`:** `FirestoreCollaborationService` takes `Lazy<SyncController>`, and `SyncController` takes `Lazy<RealtimeSyncCoordinator>`.
-- `SyncWorker` is a `@HiltWorker`. `WalletIQApplication` implements `Configuration.Provider` with the `HiltWorkerFactory`.
+- `SyncWorker` is a `@HiltWorker`. `WalletAtEaseApplication` implements `Configuration.Provider` with the `HiltWorkerFactory`.
 
 ### App start
 
 ```mermaid
 sequenceDiagram
     participant OS as Android
-    participant App as WalletIQApplication
+    participant App as WalletAtEaseApplication
     participant Act as MainActivity
     participant Gate as SecureApp
     participant SVM as SignInViewModel
@@ -257,6 +258,7 @@ There is no Navigation-Compose. `LedgerViewModel` keeps the state in `SavedState
 | `categoryEditorOpen` | full-screen category editor | `openCategoryEditor()`, `closeCategoryEditor()` |
 | `tripDetails` | full-screen Trip details (trip ledgers only) | `openTripDetails()`, `closeTripDetails()`. `selectLedger()` closes it, so the switcher selects the trip first and then opens details. |
 | `ledgerDetails` | the **ledger id** (String or null) shown on the full-screen Ledger Details page (personal or shared) | `openLedgerDetails(id)`, `closeLedgerDetails()`. Opening does **not** switch the active ledger. |
+| `settingsFocus` | one-shot Settings row to scroll to and highlight (`SETTINGS_FOCUS_ONLINE_SYNC` = the Online sync switch), or null | `openSettings(page, focus)`; cleared by `settingsFocusShown()` after the scroll and flash, and by `closeSettings()`. Used by the sync note link in the ledger-type guide (Switch Ledger → Learn more). |
 | `txFilter`, `txFrom`, `txTo` | Transactions range: `TxRange` name (`THIS_MONTH`, `PREVIOUS_MONTH`, `ALL_TIME`, `CUSTOM`) and inclusive ISO dates | `setTxFilter(filter)`. `selectLedger()` clears all three so the per-ledger default re-applies (All Time for a trip, This Month otherwise). |
 | `query`, `day`, `month`, `range` | Transactions search, Calendar day, selected month, Reports range | `search`, `selectDay`, `month`, `range` |
 

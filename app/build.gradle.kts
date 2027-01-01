@@ -21,16 +21,45 @@ if (localPropsFile.exists()) {
 }
 val distributionCredentials = localProps.getProperty("firebase.distribution.credentials")?.takeIf { it.isNotBlank() }
     ?: System.getenv("FIREBASE_DISTRIBUTION_CREDENTIALS")?.takeIf { it.isNotBlank() }
-val distributionGroups = localProps.getProperty("firebase.distribution.groups") ?: "qa"
+val distributionGroups = localProps.getProperty("firebase.distribution.groups")
+    ?: System.getenv("FIREBASE_DISTRIBUTION_GROUPS") ?: "qa"
 val distributionReleaseNotes = rootProject.file("distribution/release-notes.txt").path
+
+// Signing configuration
+val signingStoreFile = localProps.getProperty("walletatease.signing.storeFile")
+    ?: System.getenv("WALLETATEASE_SIGNING_STORE_FILE")
+val signingStorePassword = localProps.getProperty("walletatease.signing.storePassword")
+    ?: System.getenv("WALLETATEASE_SIGNING_STORE_PASSWORD")
+val signingKeyAlias = localProps.getProperty("walletatease.signing.keyAlias")
+    ?: System.getenv("WALLETATEASE_SIGNING_KEY_ALIAS")
+val signingKeyPassword = localProps.getProperty("walletatease.signing.keyPassword")
+    ?: System.getenv("WALLETATEASE_SIGNING_KEY_PASSWORD")
+
+// Version overrides
+val overrideVersionCode = (project.findProperty("walletatease.versionCode") as String?)
+    ?: System.getenv("WALLETATEASE_VERSION_CODE")
+val overrideVersionName = (project.findProperty("walletatease.versionName") as String?)
+    ?: System.getenv("WALLETATEASE_VERSION_NAME")
 android {
-    namespace = "com.app.walletiq";
+    namespace = "com.sparkwave.walletatease";
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.app.walletiq"; minSdk = 26;
+        applicationId = "com.sparkwave.walletatease"; minSdk = 26;
         targetSdk = 35; versionCode =
-        4; versionName = "1.3"
-        testInstrumentationRunner = "com.app.walletiq.TrackerTestRunner"
+        overrideVersionCode?.toIntOrNull() ?: 4; versionName = overrideVersionName ?: "1.3"
+        testInstrumentationRunner = "com.sparkwave.walletatease.TrackerTestRunner"
+    }
+    signingConfigs {
+        if (signingStoreFile != null && signingStorePassword != null &&
+            signingKeyAlias != null && signingKeyPassword != null &&
+            file(signingStoreFile).exists()) {
+            create("release") {
+                storeFile = file(signingStoreFile)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
@@ -44,6 +73,7 @@ android {
             }
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             configure<com.google.firebase.appdistribution.gradle.AppDistributionExtension> {
                 artifactType = "APK"
                 serviceCredentialsFile = distributionCredentials

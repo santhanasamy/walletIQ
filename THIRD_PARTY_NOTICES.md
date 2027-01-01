@@ -1,14 +1,14 @@
 # Third-Party Notices
 
-This document contains the licences for third-party software used in WalletIQ.
+This document contains the licences for third-party software used in Wallet@Ease.
 
 ## Lucide Icons
 
-WalletIQ uses path data from Lucide icons in:
+Wallet@Ease uses path data from Lucide icons in:
 
 - Hand-drawn app glyphs (`core/designsystem/AppIcon.kt`): Lock, Fingerprint, Backup, Restore, Pencil, Location, Utilities, Gas, Water, Eye, User
 - Icon packs (`app/src/main/assets/icon_packs.json`): ~136 icons for category markers and user customization, including shopping-cart, house, plug, zap, flame, fuel, wifi, smartphone, droplet, trash-2, utensils, coffee, croissant, sandwich, pizza, cake-slice, cookie, soup, graduation-cap, book-open, calculator, music, trophy, car, sparkles, shopping-bag, heart-pulse, clapperboard, hand-heart, shield, repeat, scissors, paw-print, plane, gift, dumbbell, hammer, bug, tag, banknote, wallet, briefcase, badge-dollar-sign, handshake, percent, receipt, piggy-bank, and others.
-- Not a Lucide icon: `house-dollar` (Mortgage) in `icon_packs.json` is WalletIQ's own work. It reuses the Lucide `house` outline path and adds a dollar mark drawn for WalletIQ.
+- Not a Lucide icon: `house-dollar` (Mortgage) in `icon_packs.json` is Wallet@Ease's own work. It reuses the Lucide `house` outline path and adds a dollar mark drawn for Wallet@Ease.
 
 Lucide is licensed under the ISC License:
 
@@ -68,3 +68,12 @@ The Settings profile header shows one of these photos, resized and drawn at low 
 - `profile_bg_travel_map.jpg`: https://images.unsplash.com/photo-1488646953014-85cb44e25828 (map, camera and notebook)
 - `profile_bg_savings.jpg`: https://images.unsplash.com/photo-1579621970563-ebec7560ff3e (coins with a sprout)
 - `profile_bg_ledger.jpg`: https://images.unsplash.com/photo-1554224155-6726b3ff858f (tax forms and calculator)
+
+## Onboarding Illustrations
+
+The one-time onboarding pages show four illustrations from `app/src/main/res/drawable/`, taken from the Figma Community file "App Onboarding Prototype" (https://www.figma.com/community, by https://dribbble.com/gandom_gk). Figma Community files are shared under CC BY 4.0. The artwork appears to come from Storyset (https://storyset.com) by Freepik, whose free license requires visible attribution: "Illustrations by Storyset".
+
+- `onboarding_welcome.xml`: person reading a checklist, with a receipt and a coin
+- `onboarding_personal.xml`: person at a desk with receipts, a notebook and a calculator
+- `onboarding_shared.xml`: two people reviewing a notebook together
+- `onboarding_trip.xml`: traveller with a suitcase and a trip checklist
