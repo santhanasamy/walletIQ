@@ -32,7 +32,8 @@ An offline-first personal finance app for Android 8.0+ with optional cloud sync,
 ## Documentation
 
 - **[Design docs](docs/design/README.md)**: Core HLD, topic docs for every area (auth, ledgers, trips, sync, budgets, backup, security)
-- **[Deployment guide](docs/deployment.md)**: Build types, Firebase config, App Distribution, Play Console
+- **[Deployment guide](docs/deployment.md)**: Build types, Firebase config, App Distribution, Play Console, CI/CD with GitHub Actions
+- **[CI/CD workflows](.github/workflows/)**: Automated pipelines for testing, distribution and Play uploads
 - **[Play Store assets](docs/store/listing.md)**: Store listing, data safety form, screenshots
 - **[Store screenshots](docs/store/README.md)**: How to retake the Play Store screenshots on a device
 - **[Store rendering](docs/store/src/README.md)**: How the Play Store images are built

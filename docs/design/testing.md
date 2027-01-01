@@ -110,7 +110,11 @@ cd firestore-tests && npm install && npm test  # in a second terminal
 
 Second-device first sync keeps cloud built-in customisations (R1); `isEmpty` across all ledgers in the gate (R2); `erase()` disables sync (R3); a refund in `BalancesTest` (R4, R8); a personal `PermissionDenied` maps to a non-retrying worker result (R5); restore into another ledger doesn't move rows (R7); `invite` makes the member visible locally (R9); split mode survives a round trip (R10); re-invite after decline in `rules.test.js` (L13).
 
-### Known limitations
+### CI runs
 
-- No CI is configured in the repo; the checks are run by hand.
-- The rules tests need the Firebase CLI and a running emulator.
+GitHub Actions runs the checks automatically:
+
+- **`android-ci.yml`** runs on every pull request and push: `assembleDebug`, `testDebugUnitTest`, `lintDebug` and Firestore rules tests (emulator). See `.github/workflows/` and `docs/deployment.md` "CI/CD with GitHub Actions".
+- **`android-instrumented.yml`** runs instrumented tests (`connectedDebugAndroidTest`) on an API 35 emulator nightly at 2 AM UTC. Takes about 15 minutes. Results are uploaded as XML artifacts.
+
+The rules tests need the Firebase CLI and a running emulator locally, but CI runs them in the `firestore-rules` job with Node.js 20 and `firebase-tools@13`.

@@ -154,7 +154,9 @@ internal fun SecureApp(activity: FragmentActivity, lock: SignInViewModel, ledger
   // Account-link notice state. Re-read on every unlock, while Terms or onboarding may still be up:
   // a rebind, switch or sign-out changes the bound account and the session.
   val notice: AccountNoticeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
-  remember { notice.refresh() }
+  // Refresh synchronously during the first composition so the first frame already has the
+  // current binding (LaunchedEffect would run after it). Returns true: remember must not return Unit.
+  remember { notice.refresh(); true }
   val noticeState by notice.state.collectAsStateWithLifecycle()
   // One-time legal acceptance. It sits after unlock and never changes the SignInViewModel state.
   val terms: TermsViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()

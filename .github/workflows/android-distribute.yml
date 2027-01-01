@@ -1,0 +1,274 @@
+name: Android Distribution
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Distribution target'
+        required: true
+        type: choice
+        options:
+          - qa
+          - prod
+          - both
+        default: 'qa'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: distribute-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/android-ci.yml
+    secrets: inherit
+
+  # Prod builds ship only from main or a v* tag. A manual prod/both dispatch from any
+  # other ref fails here with a clear message; distribute-prod is skipped by its own guard.
+  prod-ref-guard:
+    if: |
+      github.event_name == 'workflow_dispatch' &&
+      (inputs.target == 'prod' || inputs.target == 'both') &&
+      github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject prod dispatch from this ref
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          {
+            echo "### Prod Distribution skipped"
+            echo "- Ref $REF is not allowed. Prod builds ship only from refs/heads/main or a v* tag."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::Prod distribution runs only from main or a v* tag (got $REF)"
+          exit 1
+
+  distribute-qa:
+    needs: ci
+    if: |
+      github.repository == 'santhanasamy/walletIQ' &&
+      ((github.event_name == 'push' &&
+        (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) ||
+       (github.event_name == 'workflow_dispatch' && (inputs.target == 'qa' || inputs.target == 'both')))
+    runs-on: ubuntu-latest
+    environment: firebase-qa
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Calculate version code
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: echo "code=$((100 + RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      - name: Validate required secrets
+        env:
+          GOOGLE_SERVICES_DEBUG_JSON_B64: ${{ secrets.GOOGLE_SERVICES_DEBUG_JSON_B64 }}
+          FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64: ${{ secrets.FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64 }}
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_DEBUG_JSON_B64" ]; then
+            echo "::error::GOOGLE_SERVICES_DEBUG_JSON_B64 secret is not configured"
+            exit 1
+          fi
+          if [ -z "$DEBUG_KEYSTORE_B64" ]; then
+            echo "::error::DEBUG_KEYSTORE_B64 secret is not configured (shared team debug keystore; without it every QA build gets a new signing key)"
+            exit 1
+          fi
+          if [ -z "$FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64" ]; then
+            echo "::error::FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64 secret is not configured"
+            exit 1
+          fi
+
+      - name: Decode debug google-services.json
+        env:
+          GOOGLE_SERVICES_DEBUG_JSON_B64: ${{ secrets.GOOGLE_SERVICES_DEBUG_JSON_B64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_DEBUG_JSON_B64" | base64 --decode > "$RUNNER_TEMP/google-services-debug.json"
+          mkdir -p app/src/debug
+          cp "$RUNNER_TEMP/google-services-debug.json" app/src/debug/google-services.json
+
+      - name: Decode Firebase App Distribution credentials
+        env:
+          FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64: ${{ secrets.FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64 }}
+        run: |
+          echo "$FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64" | base64 --decode > "$RUNNER_TEMP/firebase-credentials.json"
+
+      # AGP signs debug builds with ~/.android/debug.keystore. Installing the shared team
+      # keystore there keeps one signing key across runs: testers can upgrade in place, and
+      # its registered SHA-1/SHA-256 keeps Google sign-in working on the .dev app.
+      - name: Install shared debug keystore
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$HOME/.android"
+          echo "$DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            echo "::error::Decoded debug keystore is empty"
+            exit 1
+          fi
+
+      - name: Build and distribute debug APK
+        env:
+          FIREBASE_DISTRIBUTION_CREDENTIALS: ${{ runner.temp }}/firebase-credentials.json
+          FIREBASE_DISTRIBUTION_GROUPS: ${{ vars.FIREBASE_QA_GROUPS || 'qa' }}
+          WALLETATEASE_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          ./gradlew :app:assembleDebug :app:appDistributionUploadDebug \
+            -Pwalletatease.versionCode="$WALLETATEASE_VERSION_CODE"
+
+      - name: Job summary
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          TESTER_GROUPS: ${{ vars.FIREBASE_QA_GROUPS || 'qa' }}
+        run: |
+          {
+            echo "### QA Distribution"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Groups: $TESTER_GROUPS"
+            echo "- Build type: Debug (.dev)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up secrets
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/google-services-debug.json"
+          rm -f "$RUNNER_TEMP/firebase-credentials.json"
+          rm -f app/src/debug/google-services.json
+          rm -f "$HOME/.android/debug.keystore"
+
+  distribute-prod:
+    needs: ci
+    if: |
+      github.repository == 'santhanasamy/walletIQ' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+       (github.event_name == 'workflow_dispatch' && (inputs.target == 'prod' || inputs.target == 'both')))
+    runs-on: ubuntu-latest
+    environment: firebase-prod
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Calculate version code
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: echo "code=$((100 + RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      - name: Validate required secrets
+        env:
+          GOOGLE_SERVICES_RELEASE_JSON_B64: ${{ secrets.GOOGLE_SERVICES_RELEASE_JSON_B64 }}
+          FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64: ${{ secrets.FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_RELEASE_JSON_B64" ]; then
+            echo "::error::GOOGLE_SERVICES_RELEASE_JSON_B64 secret is not configured"
+            exit 1
+          fi
+          if [ -z "$FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64" ]; then
+            echo "::error::FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64 secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_UPLOAD_KEYSTORE_B64 secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEYSTORE_PASSWORD" ]; then
+            echo "::error::ANDROID_UPLOAD_KEYSTORE_PASSWORD secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEY_ALIAS" ]; then
+            echo "::error::ANDROID_UPLOAD_KEY_ALIAS secret is not configured"
+            exit 1
+          fi
+          if [ -z "$ANDROID_UPLOAD_KEY_PASSWORD" ]; then
+            echo "::error::ANDROID_UPLOAD_KEY_PASSWORD secret is not configured"
+            exit 1
+          fi
+
+      - name: Decode release google-services.json
+        env:
+          GOOGLE_SERVICES_RELEASE_JSON_B64: ${{ secrets.GOOGLE_SERVICES_RELEASE_JSON_B64 }}
+        run: |
+          echo "$GOOGLE_SERVICES_RELEASE_JSON_B64" | base64 --decode > "$RUNNER_TEMP/google-services-release.json"
+          mkdir -p app/src/release
+          cp "$RUNNER_TEMP/google-services-release.json" app/src/release/google-services.json
+
+      - name: Decode Firebase App Distribution credentials
+        env:
+          FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64: ${{ secrets.FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64 }}
+        run: |
+          echo "$FIREBASE_DISTRIBUTION_CREDENTIALS_JSON_B64" | base64 --decode > "$RUNNER_TEMP/firebase-credentials.json"
+
+      - name: Decode Android upload keystore
+        env:
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+        run: |
+          echo "$ANDROID_UPLOAD_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
+
+      - name: Build and distribute release APK
+        env:
+          FIREBASE_DISTRIBUTION_CREDENTIALS: ${{ runner.temp }}/firebase-credentials.json
+          FIREBASE_DISTRIBUTION_GROUPS: ${{ vars.FIREBASE_PROD_GROUPS || 'prod' }}
+          WALLETATEASE_SIGNING_STORE_FILE: ${{ runner.temp }}/upload-keystore.jks
+          WALLETATEASE_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          WALLETATEASE_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          WALLETATEASE_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          WALLETATEASE_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          if [ ! -s "$WALLETATEASE_SIGNING_STORE_FILE" ]; then
+            echo "::error::Decoded keystore file is empty or missing"
+            exit 1
+          fi
+          ./gradlew :app:assembleRelease :app:appDistributionUploadRelease \
+            -Pwalletatease.versionCode="$WALLETATEASE_VERSION_CODE"
+
+      - name: Job summary
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          TESTER_GROUPS: ${{ vars.FIREBASE_PROD_GROUPS || 'prod' }}
+        run: |
+          {
+            echo "### Prod Distribution"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Groups: $TESTER_GROUPS"
+            echo "- Build type: Release (signed)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up secrets
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/google-services-release.json"
+          rm -f "$RUNNER_TEMP/firebase-credentials.json"
+          rm -f "$RUNNER_TEMP/upload-keystore.jks"
+          rm -f app/src/release/google-services.json

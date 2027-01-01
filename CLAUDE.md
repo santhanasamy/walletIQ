@@ -25,14 +25,18 @@ Finance data stays on the device unless the user turns on cloud sync or uses sha
 ./gradlew :app:compileDebugAndroidTestKotlin                # compile-check instrumented tests without a device
 ./gradlew :app:lintDebug
 ./gradlew assembleDebug appDistributionUploadDebug          # uploads to testers; never run without explicit confirmation
+./gradlew :app:bundleRelease                                # signed AAB for Play Console (requires signing config)
 ```
 
 - **APK output:** the debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
+- **AAB output:** the release bundle lands in `app/build/outputs/bundle/release/app-release.aab`.
+- **Version code override:** add `-Pwalletatease.versionCode=<n>` to any build command to override the version code. CI uses this with `100 + github.run_number`. Optional: `-Pwalletatease.versionName="1.4.0"` to override the version name.
 - **Instrumented tests** use the custom runner `com.sparkwave.walletatease.TrackerTestRunner`, which runs them with Hilt.
   - Compose UI tests use `createComposeRule()` (ui-test-junit4; espresso-core is pinned to 3.7.0, because 3.5.x breaks on API 35+).
   - Use JUnit assertions (`assertTrue`, `assertEquals`, …). Kotlin `assert()` is a no-op on Android, so a test built on it can never fail.
   - `connectedDebugAndroidTest` uninstalls the app when it finishes, which wipes the dev app's local data on the device.
   - Read the results from `app/build/outputs/androidTest-results/connected/**/*.xml`. "BUILD SUCCESSFUL" can appear even when no test ran.
+- **CI/CD:** GitHub Actions workflows automate builds, tests and distribution. See `.github/workflows/` and `docs/deployment.md`.
 
 ## Build types and Firebase config
 
