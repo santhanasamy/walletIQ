@@ -107,7 +107,7 @@ android {
 jacoco { toolVersion = "0.8.14" }
 ksp { arg("room.schemaLocation", file("schemas").absolutePath) }
 dependencies {
-    implementation("com.google.dagger:hilt-android:2.57.2")
+    implementation("com.google.dagger:hilt-android:2.61")
     ksp("com.google.dagger:hilt-compiler:2.57.2")
     implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.3.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
