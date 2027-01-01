@@ -129,7 +129,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.3")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
-    implementation("androidx.hilt:hilt-work:1.2.0")
+    implementation("androidx.hilt:hilt-work:1.4.0")
     ksp("androidx.hilt:hilt-compiler:1.2.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("io.mockk:mockk:1.14.6")
